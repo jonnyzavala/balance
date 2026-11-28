@@ -1,3 +1,6 @@
+## v0.12.5 released — 2026-11-28
+- PR #12 merged as fa26c365861b9fdceb30fb69136ba95f01983c71 after exact candidate e7a9d126ad1050e8f7f5ca9a26458367cac14082 passed browser run 46168604786 (job 141051664877: 101 passed, 1 skipped) and visual run 46168604808 succeeded. Main release marker 0.12.5 verified. Pages delivery and physical iPhone remain unverified. No live records or backend changes.
+
 ## v0.12.5 candidate — flexing home
 - PR #12 head e7a9d126ad1050e8f7f5ca9a26458367cac14082. Optional flexEnd on a dated shift preserves original start/end, adjusts countdown and progress, and displays scheduled time returned. Quick dialog on Today and calendar details; edits and restoration of original schedule supported. Rejects flex times outside the original shift and original schedule edits that would invalidate a saved flex time. Planned time only, not verified departure, pay or commute. No live records or backend changes. Regression and visual workflows pending; do not merge until verified.
 - v0.12.4 merged as 356a8ce203476447a285840f5f569bc51601da1d after exact candidate 3046765ac6df2479edc993edc984c49b41e8d3c2 passed browser run 46167374798, job 141047796380: 97 passed, 1 skipped; visual run 46167374847 succeeded. Main release marker 0.12.4 confirmed. Native iPhone and Pages delivery remain unverified.
