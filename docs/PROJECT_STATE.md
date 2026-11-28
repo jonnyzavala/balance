@@ -1,3 +1,6 @@
+## v0.12.6 candidate — compact schedule and original audio
+- PR #13 head b2a332166bb7d50122537e5ded33fc5e32a0d574. Separates schedule save and helper text, tightens work date rows, highlights selected presets and loads the selected date's own hours. Retains 44px targets. Adds Homeward Light, an original ~6s opening theme using plucked harmonics and soft woody percussion, ten differentiated cues, sound master switch, individual previews, stop, per-device intro preview opt-in and retained volume/touch/rain preferences. Actual routine/home completion, flex, undo, navigation, selection, sliders and save wired. No forced autoplay or copyrighted melody. Physical listening and native iPhone verification remain outstanding. Regression and visual checks pending; main remains v0.12.5 until verified. No personal data/backend changes. Future longer music and audio tuning after listening feedback.
+
 ## v0.12.5 released — 2026-11-28
 - PR #12 merged as fa26c365861b9fdceb30fb69136ba95f01983c71 after exact candidate e7a9d126ad1050e8f7f5ca9a26458367cac14082 passed browser run 46168604786 (job 141051664877: 101 passed, 1 skipped) and visual run 46168604808 succeeded. Main release marker 0.12.5 verified. Pages delivery and physical iPhone remain unverified. No live records or backend changes.
 
