@@ -1,6 +1,6 @@
 /* Balance offline shell. Never cache API calls, release probes or user records. */
-const CACHE='balance-shell-v0.12.12';
-const FILES=['./','./index.html','./icon.svg','./branding/balance-emblem-v03-transparent.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='balance-shell-v0.12.13';
+const FILES=['./','./index.html','./assets/v0.12.13/styles.css','./assets/v0.12.13/audio.js','./assets/v0.12.13/release.js','./assets/v0.12.13/app.js','./icon.svg','./branding/balance-emblem-v03-transparent.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const allowed=new Set(FILES.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
@@ -17,6 +17,8 @@ self.addEventListener('fetch',event=>{
   if(!allowed.has(shellURL))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
+    // Versioned assets are immutable; a cached shell must use its matching scripts.
+    if(url.pathname.includes('/assets/v')){const stored=await cache.match(shellURL);if(stored)return stored;}
     try {
       const response=await fetch(request,{cache:'no-store'});
       if(response.ok){await cache.put(shellURL,response.clone());return response}
