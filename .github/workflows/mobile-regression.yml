@@ -2,20 +2,13 @@ name: Mobile and browser regression
 on:
   push:
     branches: [main]
-    paths:
-      - 'index.html'
-      - 'sw.js'
-      - 'release.json'
-      - 'tests/**'
-      - '.github/workflows/mobile-regression.yml'
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  browser:
+  preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +16,42 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test tests/foundation.test.cjs
+  browser-suite:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            project: Chromium
+          - engine: webkit
+            project: WebKit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: balance-ubuntu24-${{ runner.arch }}-playwright-1.51.1-${{ matrix.engine }}
       - run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.51.1
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test --config=tests/playwright.config.cjs
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright test --config=tests/playwright.config.cjs --project=${{ matrix.project }}
+  browser:
+    if: ${{ always() }}
+    needs: [preflight, browser-suite]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all preflight and browser jobs to succeed
+        env:
+          PREFLIGHT: ${{ needs.preflight.result }}
+          SUITE: ${{ needs.browser-suite.result }}
+        run: test "$PREFLIGHT" = success && test "$SUITE" = success
