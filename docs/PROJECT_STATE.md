@@ -1,3 +1,6 @@
+## v0.12.12 candidate — quieter screens
+- Insights shows one of Activity, Sleep, Patterns. Plain titles, duplicate aggregate charts removed, optional detailed breakdowns and reminders retained; pattern counts are distinct logged dates across all seven days, with work/exception legend. Sticky audience counts only on Activity. Adventure plan and capture forms collapsed until needed; direct plan/calendar actions open the form and existing drafts remain recoverable. Date/time and short fields side-by-side, duration presets, compact spacing, fixed five-tab mobile navigation, 16px inputs. No user data, sync, schema or backend changes. Both required checks pending.
+
 ## v0.12.11 flexible timing clarification
 - Care actions default to whenever it fits; completion records an actual moment and becomes available again on another day without a fixed cadence. One-time and scheduled-repeat timing remains optional. New suggested rituals default to flexible; existing intervals stay available as gentle reminders and can be changed to flexible. Gaming weekday choices remain optional, not a quota. No live data rewritten.
 
