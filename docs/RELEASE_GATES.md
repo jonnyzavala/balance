@@ -1,6 +1,7 @@
 # Release gates and mobile verification
 
 ## Every release
+- Run the fast Node foundation preflight (version agreement, external script syntax and offline asset availability) first; run Chromium and WebKit in parallel and require both through the existing `browser` gate. Retain `snapshots` gate on every PR, including documentation-only changes, so required checks never remain missing. Cache Playwright browser binaries and npm downloads; retain dependency installation. Future targeted checks require verified change isolation and must not weaken sync/privacy coverage.
 - Use fictional records in tests; never include a live owner key, session or personal records in source, logs, screenshots or fixtures.
 - Run both Chromium and WebKit at 320/360/375/390/430 CSS-pixel phone widths, landscape, tablet and desktop; light/dark themes. Check document and form bounds, close controls, horizontal navigation, and interaction regressions. Keep the release marker, service-worker cache name, and UI version consistent.
 - Test saved records and in-memory drafts separately. Drafts survive rerenders but not a killed browser process. Never silently replace unreadable storage or automatically resolve a conflict. Validate backups before replacement; make destructive actions explicit.
