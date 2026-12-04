@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const ASSETS=['styles.css','audio.js','release.js','state.js','sync.js','app.js','startup.js'];
 const DOCS=p=>p==='README.md'||p==='docs/PROJECT_STATE.md'||p==='docs/PRODUCT_SPEC.md'||p==='branding/README.md';
 // Intentionally narrow: all unknown paths, code changes, test changes or failed comparisons require the full suite.
-function classify({paths,readBase,readHead}){
+function classify({paths,addedPaths=[],readBase,readHead}){
   try{
     if(!Array.isArray(paths)||!paths.length)return 'full';
     if(paths.every(DOCS))return 'docs';
@@ -13,7 +13,7 @@ function classify({paths,readBase,readHead}){
     const a='assets/v'+before+'/',z='assets/v'+after+'/';
     const permitted=new Set(['index.html','sw.js','release.json',...ASSETS.map(n=>z+n)]);
     if(paths.some(p=>!DOCS(p)&&!permitted.has(p)))return 'full';
-    if(!paths.includes('index.html')||!paths.includes('sw.js')||!paths.includes('release.json')||ASSETS.some(n=>!paths.includes(z+n)))return 'full';
+    if(!paths.includes('index.html')||!paths.includes('sw.js')||!paths.includes('release.json')||ASSETS.some(n=>!paths.includes(z+n)||!addedPaths.includes(z+n)))return 'full';
     if(readBase('release.json').replace('"'+before+'"','"'+after+'"')!==readHead('release.json'))return 'full';
     if(readBase('sw.js').replaceAll('v'+before,'v'+after)!==readHead('sw.js'))return 'full';
     for(const n of ASSETS.filter(n=>n!=='styles.css')){
@@ -59,7 +59,8 @@ function determineMode(env=process.env){
   try{
     execFileSync('git',['merge-base','--is-ancestor',base,'HEAD'],{stdio:'ignore'});
     const paths=git(['diff','--no-renames','--name-only','-z',base,'HEAD']).split('\0').filter(Boolean);
-    return classify({paths,readBase:p=>git(['show',base+':'+p]),readHead:p=>git(['show','HEAD:'+p])});
+    const addedPaths=git(['diff','--no-renames','--diff-filter=A','--name-only','-z',base,'HEAD']).split('\0').filter(Boolean);
+    return classify({paths,addedPaths,readBase:p=>git(['show',base+':'+p]),readHead:p=>git(['show','HEAD:'+p])});
   }catch{return 'full'}
 }
 if(require.main===module){
