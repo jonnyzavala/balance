@@ -8,6 +8,9 @@ Name Balance; repository balance. Gradient spectrum, cozy layered responsive int
 ## Visual interaction rules (v0.12.16)
 Distinguish actions from information at a glance: tactile button surface, visible outline, depth, contextual selected state, expandable summaries with chevrons, and obvious focus. Use consistent spacing between sections and smaller gaps within related controls. Avoid tiny text to achieve density; keep 44px interaction targets and 16px mobile text entry. Sliders must show an identifiable track, substantial handle and prominent current value, while preserving native keyboard/touch behavior and actual steps. Maintain cozy palette, reduced motion, and both light/dark themes. No extra screens or settings merely to style controls.
 
+## Audience-only logging (v0.12.17)
+Everyday and backdated logging ask what happened and who it was for (Me, Us, Her, or Other), with optional duration and reminder. No manual activity-type classification. Preserve legacy category metadata internally; only reuse unambiguous exact matches, otherwise Other. Existing history edits preserve category and filters use audience. Never equate household care with time spent together.
+
 ## Daily experience priority (v0.12.15)
 Daily use must be possible without opening menus or managing an app-generated task list. Today opens with a compact daylight/work context, one action log (optional audience and keep-as-action checkbox), and at most three suggestions from saved records (one on workdays; none on exception days). Optional timing/type and presets remain accessible but secondary. Work and exception settings are grouped under Day settings, with direct shift editing preserved. No catch-up demands, quotas, invented activities or forced entry. Care remains the saved-action library. Preserve all existing history and detailed tools; reduce competing content rather than adding features to address overwhelm.
 
