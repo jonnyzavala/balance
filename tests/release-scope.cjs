@@ -45,7 +45,7 @@ const STYLE_TESTS=[
   'layout ', 'mobile drafts, date fields and planning','paired sync menu compact controls and device list',
   'iPhone touch emulation and rotate with menu open','offline shell reload and local event persistence',
   '320px calendar navigation','phone Today exposes quick logging','ordered section colors',
-  'atmosphere changes every section','suggestion first, sliders','compact shift form',
+  'atmosphere changes every section','calendar first, optional ideas sliders','compact shift form',
   'intention direction, time weighting','Care groups existing actions','Today suggestions need no configuration',
   'one quick moment can create','quiet screens show one report'
 ];
