@@ -870,9 +870,8 @@ html.nav-compact #nav button.active::before{top:5px;right:5px;width:4px;height:4
 #view .choice-slider > label {grid-column:1;grid-row:1 / span 2;margin:0}
 #view .choice-slider:has(>label) > :is(.choice-range,.choice-labels) {grid-column:2}
 #view .choice-labels span {cursor:pointer;overflow-wrap:anywhere}
-#view .choice-range[max="1"] {width:3.2rem;justify-self:end}
-#view .choice-slider:has(.choice-range[max="1"]) .choice-labels {display:flex;justify-content:flex-end;gap:8px}
-#view .choice-slider:has(.choice-range[max="1"]) .choice-labels span:not(.selected){display:none}
+#view .together-detail {width:100%;max-width:100%}
+#view .balance-report-options .choice-slider {min-width:0}
 #view .history-moment {padding:4px 0;margin:0;border:0;border-bottom:1px solid var(--line);box-shadow:none}
 #view .record-edit,#view .back-to-section,#view .calendar-heading [data-cal-today] {width:fit-content;min-height:44px;background:transparent;box-shadow:none;border:0;text-decoration:underline;text-underline-offset:3px}
 #view .form-footer {margin-top:8px;padding-top:6px;border-top:1px solid var(--line);gap:8px}
