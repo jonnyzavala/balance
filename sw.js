@@ -1,6 +1,6 @@
 /* Balance offline shell. Never cache API calls, release probes or user records. */
-const CACHE='balance-shell-v0.13.2';
-const FILES=['./','./index.html','./assets/v0.13.2/styles.css','./assets/v0.13.2/audio.js','./assets/v0.13.2/release.js','./assets/v0.13.2/state.js','./assets/v0.13.2/sync.js','./assets/v0.13.2/app.js','./assets/v0.13.2/startup.js','./icon.svg','./branding/balance-emblem-v03-transparent.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='balance-shell-v0.13.3';
+const FILES=['./','./index.html','./assets/v0.13.3/styles.css','./assets/v0.13.3/audio.js','./assets/v0.13.3/release.js','./assets/v0.13.3/state.js','./assets/v0.13.3/sync.js','./assets/v0.13.3/app.js','./assets/v0.13.3/startup.js','./icon.svg','./branding/balance-emblem-v03-transparent.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const allowed=new Set(FILES.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
