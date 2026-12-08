@@ -1,3 +1,5 @@
+Size short fields to their values and align them with their labels. Use a focused history editor, independent day switches, and one full-width intention spectrum. Preserve optional togetherness and the distinction between saved defaults and logged records.
+
 ## Slider-first interactions (v0.13.5)
 Use a native stepped slider for ordered or short mutually exclusive choices instead of rows of oversized buttons. Togetherness is a separate optional three-position slider, independent of intention. Quick moments do not require legacy activity categories; keep historic data and compatibility logic intact. Calendar is the default Plans surface. Actions show a live intention slider that applies to the next completion, not retroactively or to the saved default. The title opens default settings; actual historical ratings are editable from Balance day details. Keep discrete actions (save, add, complete, close) compact and clearly differentiated. Preserve existing daylight and work-shift arcs and balance gauge.
 
