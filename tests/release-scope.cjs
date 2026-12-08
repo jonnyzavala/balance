@@ -46,7 +46,7 @@ const STYLE_TESTS=[
   'iPhone touch emulation and rotate with menu open','offline shell reload and local event persistence',
   '320px calendar navigation','phone Today exposes quick logging','ordered section colors',
   'atmosphere changes every section','suggestion first, sliders','compact shift form',
-  'sticky overview, day drill-down','Care groups existing actions','Today suggestions need no configuration',
+  'intention direction, time weighting','Care groups existing actions','Today suggestions need no configuration',
   'one quick moment can create','quiet screens show one report'
 ];
 const DOC_TESTS=['layout 390x844','paired sync menu compact controls','offline shell reload and local event persistence'];
