@@ -1,3 +1,8 @@
+## v0.13.5 candidate — slider-first daily workflows
+- Based on merged v0.13.4 (b1ebdd3). Native stepped sliders replace tab-like filter choices in Actions, Plans and Balance, and timing and togetherness selectors in editors. Calendar opens first. Quick moment requires no category; historic classifications remain stored for compatibility. Duration is optional, and scheduling is only exposed when saving a reusable action. Compact editor header no longer covers fields.
+- Inline saved-action sliders rate the next completion only (temporary session override); tapping the title edits the default intention, and editing a recorded moment from the Balance day detail changes only that historical record. No schema, sync, backend, private records, or other project changes. Existing daylight/shift arcs and rounded gauge retained.
+- Fictional mobile screenshots inspected; first Chromium run 71/74 with three outdated navigation selectors, corrected targeted rerun 3/3. Final full Chromium suite 74/74 and foundation/release checks 15/15 passed; required remote checks and native iPhone review pending.
+
 ## v0.13.4 candidate — command-center control design
 - Based on merged v0.13.3 (3f34fb5, PR #29). Adopt the reference project's layered control trays, raised keycaps, illuminated active rail and navigation status light while retaining Balance's own palette. Intrinsic-width selectors replace oversized distributed buttons, period and weighting selectors share a row when space allows, and the existing action editor has a more compact hierarchy with differentiated primary/destructive controls. No executable changes except release marker; no record, backend, sync, or other project changes.
 - Foundation/release-scope checks passed 15/15; Chromium regression suite passed 72/72 on the initial design. Fictional 390px dark/light screenshots inspected; final button contrast adjustment and required remote checks pending. Native iPhone visual acceptance remains pending.
@@ -197,7 +202,7 @@
 - SQL tests in rolled-back synthetic transaction passed: reuse on multiple devices, rotation invalidates old key, disabling invalidates key, revocation disables key, revoked read denied. Security advisor now reports three anonymous-role policy warnings (the policies are explicit false deny policies and tables have no client grants) and leaked password protection disabled. Review auth security settings before real sensitive use; not a comprehensive audit.
 - Frontend commits 7e7a4af422fef4d069c8bb0ef2eae05caf7a5013 and 1c194440a317eaead2df7abe766db0284d9b84b3: success card inside dialog, toast, Done button, immediate device panel refresh, busy feedback and controls disabled while busy, key generate/rotate/disable/copy, plaintext held in memory only and removed when dialog closes. Desktop font 14px, tighter layout, 3-column quick log, narrower controls; mobile input 16px/touch controls preserved. Bullet changelog v0.6 and offline cache bumped. Seven mocked frontend checks passed (join, success visibility, hash only sent, copy control, no plaintext storage, close clears key, disable). Actual v0.6 browser/phone visual and pairing tests pending.
 - Next: verify v0.6 on desktop/mobile with fictional records; generate and save owner key privately; test recovery from new browser, rotate/disable, offline reconnect and conflicts. No real sensitive journal data yet; all devices are owner-equivalent. Complete separate-origin/privacy/account recovery design before Sanctuary or partner sharing. No Nauvis writes.
- 
+
 # Balance — current handoff
 Updated 2026-11-26. GitHub: jonnyzavala/balance, main. URL: https://jonnyzavala.github.io/balance/. User confirmed initial Pages deployment, not independently verified for v0.5.
 
@@ -212,7 +217,7 @@ Updated 2026-11-26. GitHub: jonnyzavala/balance, main. URL: https://jonnyzavala.
 
 ## Required next step
 Enable anonymous sign-ins in Balance Auth dashboard (not Nauvis); no management connector action available to change auth configuration. Test with fictional data on laptop and phone: create workspace, pair, automatic sync, offline edits and reconnect, simultaneous changes conflict, choose local/cloud, revoke device and confirm backend rejects it, refresh/session longevity, cache update. Verify live page version. Anonymous users cannot recover if all device sessions are lost; add recovery method and backup import before relying on the app. Captcha/rate limiting and account cleanup should be considered before wider use.
- 
+
 ## Privacy / architecture limits
 Do not enter sensitive clinical/journal/relationship records yet. Browser storage and session credentials are not encrypted by app and GitHub Pages project paths under same owner share origin; plan separate trusted origin for sensitive use and evaluate encryption/recovery, session hardening and access model. SQL tests only verify database authorization conditions, not full end-to-end security. No partner access yet; separately authorized shared data must be designed with private data excluded server-side. Revoke cannot remotely delete offline copies. No public personal history or secret credentials. Never present preview as production-ready secure storage.
 
