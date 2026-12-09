@@ -233,3 +233,6 @@ Do not enter sensitive clinical/journal/relationship records yet. Browser storag
 Live auth/HTTP and device tests first; robust recovery/import, privacy design and separate origin; live solar/weather; final koi and icon renders; richer pixel environments/collectibles; expanded insights, Sanctuary after access/security gates; partner roles, AI inbox, calendar and health integration. Keep project spec and handoff updated after meaningful sessions.
 
 The v0.13.7 branch restores daylight arc detail and glow, simplifies partner tiles and weekly progress, and keeps a device-list request pending when the sync dialog opens during startup sync. Foundation checks run locally. Mobile release verification runs in CI.
+
+## v0.13.8
+The visual refresh uses neutral surfaces, flat icon navigation, recipient-colored checklist groups and an illustrated daylight landscape. Regular days retain completed rows in each group. Workdays show one pending routine.
