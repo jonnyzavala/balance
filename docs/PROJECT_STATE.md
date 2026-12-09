@@ -1,3 +1,12 @@
+# Current handoff — preview refinements
+
+- Executed four existing wellbeing test callbacks against fetched engine in isolated JavaScript harness with JSON equality assertions: 4/4 passed. Native Node test runner and browser not run. Preview JS syntax parsed successfully before and after changes.
+- Standard `.js` browser engine path added and references updated (7857ce8, c51289f, 287bc23); old .cjs duplicate remains to remove after checking references.
+- Added editable example check-in history, separated personal trend calculations from report exclusions, added individual topic exclusions, and made print graph independent of display toggles (e261993).
+- Added fictional intention gauge and moment slider (a978783). No actual record integration or visual verification. Next: browser test preview, check report output, finish topic capture and appointment follow-up, complete report section selection, improve solar animation and existing feature parity. Secure origin and private storage gate unchanged. PR #35 remains work in progress; no production release or live records modified.
+
+---
+
 # Current handoff — integrated fictional preview
 
 - Added isolated `design/v2/preview.html`, `preview.css`, `preview.js` (a973a6f, ee87b60, 69415b4). Four tabs, contextual checklist state, optional check-in ratings, curved trends with gaps, calendar, independent clinician agendas and last-appointment ranges, check-in exclusions and browser print report. All data in memory; CSP blocks network connections and form submissions. No production shell integration.
