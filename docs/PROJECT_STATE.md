@@ -1,3 +1,18 @@
+# Current handoff — Balance 2.0 (2026-12-09)
+
+Main release marker verified v0.13.8; deployed device not verified. Latest Balance 2.0 section in PRODUCT_SPEC supersedes conflicting earlier visual directions.
+
+- [x] Approved design and appointment specification.
+- [ ] Inspect state validators, migration, sync and privacy gates.
+- [ ] Shared design system across four tabs and secondary screens.
+- [ ] Wellbeing check-ins, editable history and trends.
+- [ ] Independent clinician histories, agendas, selective reports, follow-up and PDF export.
+- [ ] Full regression, privacy, offline and visual tests; deployment and native acceptance.
+
+No functional 2.0 changes or tests yet. Next action: inspect state/sync architecture and shared visual components. Update this handoff after every meaningful work session. Historical entries follow.
+
+---
+
 v0.13.7 compact controls candidate. Based on merged 5a7a620. Shared value rows, date-aware day switches, focused record editor, compact calendar and tappable selector captions. Physical-device keyboard and large-text review pending.
 
 ## v0.13.6 candidate — daily friction audit
