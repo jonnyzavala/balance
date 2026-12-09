@@ -1,3 +1,11 @@
+# Current handoff — supplemental report preview
+
+- Added 14 synthetic dated daily observations and date-filtered supplemental summaries (46bf892). Missing numeric and boolean values excluded from denominators, recorded zero retained. Sleep minutes/shared bedtime, outdoor minutes (not measured daylight), workdays/functioning, recreation/connection minutes and fictional observations. No actual data sources or bedtime clock times. Supplemental observations currently section-level inclusion only; individual exclusion pending.
+- Actual print article now visible on screen before export (c9bf85f); solar glow animation with reduced-motion support (5899f0c). Not full live solar/shift arc. JS syntax parsed; no browser/print verification or supplemental unit tests yet.
+- Next priority: browser and print smoke tests, individual observation exclusion, supplemental calculation tests, secure-origin architecture and existing feature parity. No production deployment or real data access. Privacy gate unchanged.
+
+---
+
 # Current handoff — appointment workflow
 
 - Added fictional topic capture with therapist/psychiatrist/both audience, appointment follow-up notes and clinician-filtered history, and report section selection (bf0841d, f4474d0). Follow-up notes are not automatically exported. All eight planned section labels now selectable; six supplemental sections explicitly show unavailable data, not fabricated statistics. Removed misleading percentage labels from intention gauge (mean is not a distribution).
