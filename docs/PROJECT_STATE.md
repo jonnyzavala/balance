@@ -1,3 +1,19 @@
+# ACTIVE PRIORITIES — Balance 2.0 cohesive redesign
+
+This queue supersedes all older "next" instructions below. PRODUCT_SPEC.md approved Balance 2.0 direction is authoritative. Existing production functionality is the baseline, not a feature backlog. Do not rebuild working daylight, shift, flex, intention, scheduling or sync logic in fictional previews.
+
+- [ ] P0: Audit production index.html and active v0.13.8 CSS/renderers; map every primary tab, secondary screen, modal and control to the approved visual system.
+- [ ] P0: Apply cohesive shared presentation to the actual production-compatible shell on this branch: neutral surfaces, typography, contextual outlines/icons/counts, shadows, white sliders, right-hand actions, compact navigation. Preserve existing handlers and state.
+- [ ] P0: Complete Today, Actions, Plans, Balance, settings and all editors as one coordinated redesign. Remove redundant legacy presentation rules only after parity checks.
+- [ ] P0: Verify existing live daylight/shift/flex, intention, logging, calendar, offline and sync behaviors with regression tests; inspect mobile light/dark screenshots.
+- [ ] P1: Integrate wellbeing and appointment UI after redesign baseline; keep sensitive persistence disabled until PRIVATE_STORAGE_PLAN and RELEASE_GATES requirements pass.
+- [ ] P1: Complete actual-record reporting, selective disclosure, PDF and private storage verification.
+- [ ] Release: integrated mobile review, regression checks and privacy gates; no FCC changes.
+
+The fictional preview is a design reference, not the target application. Stop adding duplicate baseline features to it. Next implementation must change actual app presentation on the development branch, not another synthetic feature. Record completed items and evidence here.
+
+---
+
 ## Latest development handoff
 
 Preview Today now has a calculated daylight arc and a synthetic workday toggle with a scheduled shift countdown. Browser assertions cover both modes. All times are fictional fixtures; production clock, weather, flex editor and sync integration remain pending. Existing weighted intention test is correct (375 / 145 = 2.6 rounded). JavaScript syntax checked; new browser CI pending. Do not merge or deploy sensitive features before privacy gates.
