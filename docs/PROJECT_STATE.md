@@ -1,3 +1,12 @@
+# Current handoff — Balance 2.0 implementation
+
+- Added standalone scoped visual primitives in `design/v2/components.css` (2bc9c8d): light/dark tokens, contextual cards, white range thumbs, neutral checks, compact right-aligned actions. Not wired to shell or visually tested.
+- Added pure reporting functions in `design/v2/wellbeing.cjs` (f050ed4): validated optional ratings, daily averages, equal-day summary, exclusion, clinician-specific last visit and unresolved agenda. Not wired to storage or UI; tests pending.
+- Inspected v0.13.8 state/sync and RELEASE_GATES. Sensitive storage is blocked by existing explicit privacy gate: same Pages origin, unencrypted local storage, owner-equivalent paired devices. Do not add real health records to existing snapshot until origin separation and security verification. Build fictional-data UI independently first. Existing baseline matching must account for any future added defaults; old clients and backup compatibility require testing.
+- Next: unit tests for pure functions; integrated fictional-data component preview; plan dedicated origin and safe migration; audit all active renderers before integration. No runtime or release changes, no live records accessed, no tests run this session.
+
+---
+
 # Current handoff — Balance 2.0 (2026-12-09)
 
 Main release marker verified v0.13.8; deployed device not verified. Latest Balance 2.0 section in PRODUCT_SPEC supersedes conflicting earlier visual directions.
