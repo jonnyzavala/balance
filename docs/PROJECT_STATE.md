@@ -1,3 +1,130 @@
+# ACTIVE PRIORITIES — Balance 2.0 cohesive redesign
+
+This queue supersedes all older "next" instructions below. PRODUCT_SPEC.md approved Balance 2.0 direction is authoritative. Existing production functionality is the baseline, not a feature backlog. Do not rebuild working daylight, shift, flex, intention, scheduling or sync logic in fictional previews.
+
+- [ ] P0: Audit production index.html and active v0.13.8 CSS/renderers; map every primary tab, secondary screen, modal and control to the approved visual system.
+- [ ] P0: Apply cohesive shared presentation to the actual production-compatible shell on this branch: neutral surfaces, typography, contextual outlines/icons/counts, shadows, white sliders, right-hand actions, compact navigation. Preserve existing handlers and state.
+- [ ] P0: Complete Today, Actions, Plans, Balance, settings and all editors as one coordinated redesign. Remove redundant legacy presentation rules only after parity checks.
+- [ ] P0: Verify existing live daylight/shift/flex, intention, logging, calendar, offline and sync behaviors with regression tests; inspect mobile light/dark screenshots.
+- [ ] P1: Integrate wellbeing and appointment UI after redesign baseline; keep sensitive persistence disabled until PRIVATE_STORAGE_PLAN and RELEASE_GATES requirements pass.
+- [ ] P1: Complete actual-record reporting, selective disclosure, PDF and private storage verification.
+- [ ] Release: integrated mobile review, regression checks and privacy gates; no FCC changes.
+
+The fictional preview is a design reference, not the target application. Stop adding duplicate baseline features to it. Next implementation must change actual app presentation on the development branch, not another synthetic feature. Record completed items and evidence here.
+
+---
+
+## Latest development handoff
+
+Preview Today now has a calculated daylight arc and a synthetic workday toggle with a scheduled shift countdown. Browser assertions cover both modes. All times are fictional fixtures; production clock, weather, flex editor and sync integration remain pending. Existing weighted intention test is correct (375 / 145 = 2.6 rounded). JavaScript syntax checked; new browser CI pending. Do not merge or deploy sensitive features before privacy gates.
+
+# Latest handoff — Today preview expansion
+
+- `dc243000`: capacity selector (full/reduced/recovery), named moments with duration and intention, time-weighted example gauge. Capacity currently changes guidance only; task filtering and production integration remain pending. Duration range 5–180 minutes in five-minute steps; preview intention scale remains 0–10 pending compatibility review.
+- `61e62eba`: Chromium regression for recovery selection and a 60-minute synthetic moment; expected weighted intention 375/145 = 2.6 rounded. CI pending at handoff.
+- Next: inspect production Today renderers and state contracts; integrate real daylight, shift, moment and routine functionality without altering existing storage or sync semantics. No real records used; no production deployment. Privacy gates remain mandatory.
+
+# Current handoff — appointment and export tests
+
+- Prior CI run 48387909906 completed successfully (head 1ef8085, includes native report rendering regression).
+- Expanded browser test to create a topic for both clinicians, check independent discussion status, log appointment notes and verify since-appointment range (e7bd0da). Added mobile screenshot and PDF generation (e335a47) and three-day synthetic artifact retention (602155a). New tests not yet confirmed; inspect latest run and artifacts before claiming visual or PDF verification.
+- No production, backend or personal records changed. Next: inspect generated artifacts, responsive and editing tests, feature parity, privacy gates.
+
+---
+
+# Current handoff — first green browser workflow
+
+- GitHub Actions run 48387608332 at commit 2e9eee4 passed native five calculation tests, browser installation and Chromium smoke (empty check-in feedback, zero mood, report preparation, individual observation exclusion, section exclusion, print visibility, no runtime errors). Previous failure was end() calling a date string; fixed 418c73a.
+- All ten report period/recipient combinations rendered with all sections in isolated JS harness. Persisted regression test 8955848 and CI glob d5a71cc; latest native execution pending. This is markup verification, not visual or PDF inspection.
+- Next: expand browser tests to appointment workflow, editing, responsive layout, screenshot/print artifacts; production feature parity and privacy architecture remain gates. PR stays draft. No real records, backend or deployment changes.
+
+---
+
+# Current handoff — browser verification in progress
+
+- Corrected runner CI run 48385852663: native tests and npm install passed; Chromium installation still in progress at last check. Browser test not yet executed. Check this run and latest branch head runs before further changes.
+- Fixed missing-rating validation inside modal (0e551fa), added regression smoke step (39b727b); syntax parsed. No production or personal data changes. Privacy gate unchanged.
+
+---
+
+# Current handoff — native CI results
+
+- GitHub Actions run 48385232002: native Node 22 tests 5/5 passed; npm install passed. Browser installation failed because ubuntu-latest resolved to Ubuntu 26.04 unsupported by pinned Playwright 1.56.1. Smoke test skipped.
+- Pinned ubuntu-24.04 and disabled checkout credential persistence (0094a2b). New run not yet visible at lookup. Next inspect latest push run and fix actual browser failures. No production or private data changes.
+
+---
+
+# Current handoff — CI verification
+
+- Added `.github/workflows/balance-preview.yml` (b710669) to run native Node tests and Chromium smoke on preview branch pushes/PRs, read-only permissions. Initial run lookup returned no runs; CI execution not confirmed. Check latest branch head workflow runs next session; investigate Actions configuration if absent. No browser pass claimed.
+- Duplicate check-in IDs now rejected by active wellbeing.js; regression test added (98c30f7, a41b23a). All five test callbacks passed in isolated JS harness. Legacy .cjs duplicate still unused and pending removal.
+- Next: inspect CI results, fix smoke failures, supplemental tests, existing feature parity and privacy gates. No deployment, backend or personal records changed.
+
+---
+
+# Current handoff — verification and privacy gate
+
+- PR #35 verified open/unmerged and converted to draft, description updated to reflect actual preview work. Added individual observation exclusions (47de783), browser smoke test (39c5347), private storage/migration plan (d5d3fb9). Preview syntax parsed successfully.
+- Browser test not executed: current container cannot resolve GitHub and has no installed Node Playwright module. Next use CI or browser-enabled environment; test via HTTP if file URL CSP blocks scripts. No browser/print pass claimed. Native Node and supplemental tests still pending. No hosting purchase, backend changes, production deployment or real data access.
+
+---
+
+# Current handoff — supplemental report preview
+
+- Added 14 synthetic dated daily observations and date-filtered supplemental summaries (46bf892). Missing numeric and boolean values excluded from denominators, recorded zero retained. Sleep minutes/shared bedtime, outdoor minutes (not measured daylight), workdays/functioning, recreation/connection minutes and fictional observations. No actual data sources or bedtime clock times. Supplemental observations currently section-level inclusion only; individual exclusion pending.
+- Actual print article now visible on screen before export (c9bf85f); solar glow animation with reduced-motion support (5899f0c). Not full live solar/shift arc. JS syntax parsed; no browser/print verification or supplemental unit tests yet.
+- Next priority: browser and print smoke tests, individual observation exclusion, supplemental calculation tests, secure-origin architecture and existing feature parity. No production deployment or real data access. Privacy gate unchanged.
+
+---
+
+# Current handoff — appointment workflow
+
+- Added fictional topic capture with therapist/psychiatrist/both audience, appointment follow-up notes and clinician-filtered history, and report section selection (bf0841d, f4474d0). Follow-up notes are not automatically exported. All eight planned section labels now selectable; six supplemental sections explicitly show unavailable data, not fabricated statistics. Removed misleading percentage labels from intention gauge (mean is not a distribution).
+- JavaScript syntax parsed successfully; no browser execution or visual verification this pass. Next: browser smoke tests, report preview/export parity and actual fictional supplemental datasets, solar animation, accessibility, privacy architecture. No live data, production or FCC changes. Existing privacy gate remains mandatory.
+
+---
+
+# Current handoff — preview refinements
+
+- Executed four existing wellbeing test callbacks against fetched engine in isolated JavaScript harness with JSON equality assertions: 4/4 passed. Native Node test runner and browser not run. Preview JS syntax parsed successfully before and after changes.
+- Standard `.js` browser engine path added and references updated (7857ce8, c51289f, 287bc23); old .cjs duplicate remains to remove after checking references.
+- Added editable example check-in history, separated personal trend calculations from report exclusions, added individual topic exclusions, and made print graph independent of display toggles (e261993).
+- Added fictional intention gauge and moment slider (a978783). No actual record integration or visual verification. Next: browser test preview, check report output, finish topic capture and appointment follow-up, complete report section selection, improve solar animation and existing feature parity. Secure origin and private storage gate unchanged. PR #35 remains work in progress; no production release or live records modified.
+
+---
+
+# Current handoff — integrated fictional preview
+
+- Added isolated `design/v2/preview.html`, `preview.css`, `preview.js` (a973a6f, ee87b60, 69415b4). Four tabs, contextual checklist state, optional check-in ratings, curved trends with gaps, calendar, independent clinician agendas and last-appointment ranges, check-in exclusions and browser print report. All data in memory; CSP blocks network connections and form submissions. No production shell integration.
+- Shared reporting engine exposed to browser (fd26a5e); four Node regression tests added (63f48a4), not executed yet. Run `node --test design/v2/wellbeing.test.cjs` and browser smoke tests before claiming verification. Verify .cjs script MIME handling; rename to .js if needed. Preview not deployed or visually inspected.
+- Remaining: actual existing-feature parity, animated daylight and intention gauge, complete report sections and selective disclosure of topics/notes, editable check-in history, appointment follow-up notes, keyboard/accessibility and browser tests. Privacy gate remains mandatory; no real records or backend changes. Browser print is not a dedicated PDF generator. Next action: run tests and preview in browser, fix defects, extend report builder and existing feature parity. PR #35 is development work in progress, not release-ready.
+
+---
+
+# Current handoff — Balance 2.0 implementation
+
+- Added standalone scoped visual primitives in `design/v2/components.css` (2bc9c8d): light/dark tokens, contextual cards, white range thumbs, neutral checks, compact right-aligned actions. Not wired to shell or visually tested.
+- Added pure reporting functions in `design/v2/wellbeing.cjs` (f050ed4): validated optional ratings, daily averages, equal-day summary, exclusion, clinician-specific last visit and unresolved agenda. Not wired to storage or UI; tests pending.
+- Inspected v0.13.8 state/sync and RELEASE_GATES. Sensitive storage is blocked by existing explicit privacy gate: same Pages origin, unencrypted local storage, owner-equivalent paired devices. Do not add real health records to existing snapshot until origin separation and security verification. Build fictional-data UI independently first. Existing baseline matching must account for any future added defaults; old clients and backup compatibility require testing.
+- Next: unit tests for pure functions; integrated fictional-data component preview; plan dedicated origin and safe migration; audit all active renderers before integration. No runtime or release changes, no live records accessed, no tests run this session.
+
+---
+
+# Current handoff — Balance 2.0 (2026-12-09)
+
+Main release marker verified v0.13.8; deployed device not verified. Latest Balance 2.0 section in PRODUCT_SPEC supersedes conflicting earlier visual directions.
+
+- [x] Approved design and appointment specification.
+- [ ] Inspect state validators, migration, sync and privacy gates.
+- [ ] Shared design system across four tabs and secondary screens.
+- [ ] Wellbeing check-ins, editable history and trends.
+- [ ] Independent clinician histories, agendas, selective reports, follow-up and PDF export.
+- [ ] Full regression, privacy, offline and visual tests; deployment and native acceptance.
+
+No functional 2.0 changes or tests yet. Next action: inspect state/sync architecture and shared visual components. Update this handoff after every meaningful work session. Historical entries follow.
+
+---
+
 v0.13.7 compact controls candidate. Based on merged 5a7a620. Shared value rows, date-aware day switches, focused record editor, compact calendar and tappable selector captions. Physical-device keyboard and large-text review pending.
 
 ## v0.13.6 candidate — daily friction audit

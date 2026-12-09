@@ -1,0 +1,8 @@
+const test=require('node:test'),assert=require('node:assert/strict'),W=require('./wellbeing.js');
+const r=(id,day,mood,anxiety=null)=>({id,day,at:day+'T12:00:00Z',mood,anxiety});
+test('zero is valid and missing is not zero',()=>{assert.equal(W.validCheckin(r('a','2026-12-01',0)),true);assert.equal(W.validCheckin(r('a','2026-12-01',null)),false);assert.equal(W.validCheckin(r('a','2026-02-30',5)),false)});
+test('daily averages, gaps and equal-day weighting',()=>{const d=W.dailySeries([r('a','2026-12-01',0),r('b','2026-12-01',4),r('c','2026-12-03',8)],'2026-12-01','2026-12-03');assert.equal(d[1].values.mood.mean,null);assert.deepEqual(W.summarize(d).mood,{mean:5,days:2,readings:3});assert.equal(W.summarize(d).anxiety.mean,null)});
+test('excluded records cannot contribute to report statistics',()=>{const d=W.dailySeries([r('a','2026-12-01',0),r('b','2026-12-01',8)],'2026-12-01','2026-12-01',['b']);assert.equal(W.summarize(d).mood.mean,0)});
+test('independent appointment dates and agenda status',()=>{const visits=[{clinician:'therapist',day:'2026-12-01'},{clinician:'psychiatrist',day:'2026-12-03'}];assert.equal(W.sinceAppointment(visits,'therapist','2026-12-09'),'2026-12-01');assert.equal(W.sinceAppointment(visits,'psychiatrist','2026-12-02'),null);const topics=[{audience:['therapist','psychiatrist'],discussed:{therapist:true}}];assert.equal(W.agenda(topics,'therapist').length,0);assert.equal(W.agenda(topics,'psychiatrist').length,1)});
+
+test('duplicate identifiers rejected',()=>{assert.throws(()=>W.dailySeries([r('a','2026-12-01',0),r('a','2026-12-01',8)],'2026-12-01','2026-12-01'),/Duplicate/)});
