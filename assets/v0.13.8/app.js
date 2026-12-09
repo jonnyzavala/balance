@@ -420,11 +420,14 @@ function simpleSuggestions(){
     const items = selected.filter(row => row.group === id);
     if (!items.length) return '';
     const count = items.filter(row => row.done).length;
-    const rowHtml = row => intentionLine(row,true);
+    const rowHtml = row => row.done
+      ? '<div class="intention-line"><div class="intention-row completed-intention"><span class="intent-check">'+outlineIcon('check')+'</span><s class="grow">'+e(row.name)+'</s></div></div>'
+      : intentionLine(row,true);
     const more = items.length > 5 ? '<details><summary>Show '+(items.length-5)+' more</summary>'+items.slice(5).map(rowHtml).join('')+'</details>' : '';
     return '<section class="calm-suggestion intention-group" style="--feature:'+color+'"><h3>'+outlineIcon(icon)+label+'<span>'+count+'/'+items.length+'</span></h3>'+items.slice(0,5).map(rowHtml).join('')+more+'</section>';
   }).join('');
   return '<section class="panel intentions-panel calm-suggestions"><div class="calm-heading"><h2>Today’s intentions</h2><button class="quiet-icon" data-tab="Care" aria-label="Open saved actions">›</button></div>'+
+    (shift && !paused ? '<small>Workday · one small thing, only if it fits.</small>' : '')+
     (sections ? '<strong class="intent-total">'+completed+' of '+selected.length+'</strong>'+progressBar(completed,selected.length,'Today’s intentions')+sections : '<small>'+(paused?'Normal reminders are paused.':'Nothing scheduled here.')+'</small>')+
     '<div class="row suggestion-tools">'+(previous?'<button id="undo">Undo</button>':'')+(skippedToday().size?'<button data-intent-reset>Show skipped</button>':'')+'</div></section>';
 }
