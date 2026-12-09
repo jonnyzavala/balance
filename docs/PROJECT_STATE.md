@@ -1,3 +1,10 @@
+# Current handoff — native CI results
+
+- GitHub Actions run 48385232002: native Node 22 tests 5/5 passed; npm install passed. Browser installation failed because ubuntu-latest resolved to Ubuntu 26.04 unsupported by pinned Playwright 1.56.1. Smoke test skipped.
+- Pinned ubuntu-24.04 and disabled checkout credential persistence (0094a2b). New run not yet visible at lookup. Next inspect latest push run and fix actual browser failures. No production or private data changes.
+
+---
+
 # Current handoff — CI verification
 
 - Added `.github/workflows/balance-preview.yml` (b710669) to run native Node tests and Chromium smoke on preview branch pushes/PRs, read-only permissions. Initial run lookup returned no runs; CI execution not confirmed. Check latest branch head workflow runs next session; investigate Actions configuration if absent. No browser pass claimed.
