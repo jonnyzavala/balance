@@ -1,3 +1,10 @@
+# Current handoff — appointment workflow
+
+- Added fictional topic capture with therapist/psychiatrist/both audience, appointment follow-up notes and clinician-filtered history, and report section selection (bf0841d, f4474d0). Follow-up notes are not automatically exported. All eight planned section labels now selectable; six supplemental sections explicitly show unavailable data, not fabricated statistics. Removed misleading percentage labels from intention gauge (mean is not a distribution).
+- JavaScript syntax parsed successfully; no browser execution or visual verification this pass. Next: browser smoke tests, report preview/export parity and actual fictional supplemental datasets, solar animation, accessibility, privacy architecture. No live data, production or FCC changes. Existing privacy gate remains mandatory.
+
+---
+
 # Current handoff — preview refinements
 
 - Executed four existing wellbeing test callbacks against fetched engine in isolated JavaScript harness with JSON equality assertions: 4/4 passed. Native Node test runner and browser not run. Preview JS syntax parsed successfully before and after changes.
