@@ -23,3 +23,12 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node design/v2/preview-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-preview-output
+          path: |
+            balance-report-mobile.png
+            balance-example-report.pdf
+          retention-days: 3
+          if-no-files-found: warn
