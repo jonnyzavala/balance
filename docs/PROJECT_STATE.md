@@ -1,3 +1,11 @@
+# Current handoff — integrated fictional preview
+
+- Added isolated `design/v2/preview.html`, `preview.css`, `preview.js` (a973a6f, ee87b60, 69415b4). Four tabs, contextual checklist state, optional check-in ratings, curved trends with gaps, calendar, independent clinician agendas and last-appointment ranges, check-in exclusions and browser print report. All data in memory; CSP blocks network connections and form submissions. No production shell integration.
+- Shared reporting engine exposed to browser (fd26a5e); four Node regression tests added (63f48a4), not executed yet. Run `node --test design/v2/wellbeing.test.cjs` and browser smoke tests before claiming verification. Verify .cjs script MIME handling; rename to .js if needed. Preview not deployed or visually inspected.
+- Remaining: actual existing-feature parity, animated daylight and intention gauge, complete report sections and selective disclosure of topics/notes, editable check-in history, appointment follow-up notes, keyboard/accessibility and browser tests. Privacy gate remains mandatory; no real records or backend changes. Browser print is not a dedicated PDF generator. Next action: run tests and preview in browser, fix defects, extend report builder and existing feature parity. PR #35 is development work in progress, not release-ready.
+
+---
+
 # Current handoff — Balance 2.0 implementation
 
 - Added standalone scoped visual primitives in `design/v2/components.css` (2bc9c8d): light/dark tokens, contextual cards, white range thumbs, neutral checks, compact right-aligned actions. Not wired to shell or visually tested.
