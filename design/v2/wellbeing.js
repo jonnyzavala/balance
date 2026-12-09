@@ -7,8 +7,8 @@ const rating=v=>Number.isInteger(v)&&v>=0&&v<=10;
 const validCheckin=r=>!!r&&typeof r.id==='string'&&r.id.length>0&&validDay(r.day)&&typeof r.at==='string'&&Number.isFinite(Date.parse(r.at))&&metrics.every(k=>r[k]==null||rating(r[k]))&&metrics.some(k=>rating(r[k]))&&(r.note==null||typeof r.note==='string'&&r.note.length<=4000);
 function dailySeries(records,start,end,excluded=[]){
  if(!validDay(start)||!validDay(end)||start>end)throw Error('Invalid report period');
- const omit=new Set(excluded),groups=new Map();
- for(const r of records){if(!validCheckin(r))throw Error('Invalid check-in');if(r.day<start||r.day>end||omit.has(r.id))continue;const group=groups.get(r.day)||[];group.push(r);groups.set(r.day,group)}
+ const omit=new Set(excluded),groups=new Map(),seen=new Set();
+ for(const r of records){if(!validCheckin(r))throw Error('Invalid check-in');if(seen.has(r.id))throw Error('Duplicate check-in ID');seen.add(r.id);if(r.day<start||r.day>end||omit.has(r.id))continue;const group=groups.get(r.day)||[];group.push(r);groups.set(r.day,group)}
  const days=[];for(let t=Date.parse(start);t<=Date.parse(end);t+=86400000){if(days.length>=3660)throw Error('Period too long');const day=new Date(t).toISOString().slice(0,10),rows=groups.get(day)||[];const values={};for(const k of metrics){const a=rows.map(r=>r[k]).filter(rating);values[k]={mean:a.length?a.reduce((s,v)=>s+v,0)/a.length:null,count:a.length}}days.push({day,count:rows.length,values})}return days;
 }
 function summarize(days){return Object.fromEntries(metrics.map(k=>{const a=days.map(d=>d.values[k].mean).filter(v=>v!==null);return [k,{mean:a.length?a.reduce((s,v)=>s+v,0)/a.length:null,days:a.length,readings:days.reduce((s,d)=>s+d.values[k].count,0)}]}))}
