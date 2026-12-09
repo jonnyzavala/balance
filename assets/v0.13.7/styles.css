@@ -882,3 +882,55 @@ html.nav-compact #nav button.active::before{top:5px;right:5px;width:4px;height:4
 #version {background:transparent;box-shadow:none;border-color:transparent}
 #view [hidden] {display:none!important}
 @media(max-width:360px){#view .choice-slider:has(>label){grid-template-columns:minmax(4.2em,.8fr) minmax(0,2fr)}}
+
+/* Keep the everyday pages quiet so that progress and selections carry the color. */
+:root:not([data-theme=dark]) #view .panel:not(.solar):not(.world) {
+  background-color: #fff;
+  border-color: #dce2e4;
+  box-shadow: none;
+}
+#view .calm-day .solar:not(.shift-hero) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 4px 10px;
+  padding: 13px 15px !important;
+  border-radius: 17px;
+}
+#view .solar[data-mode=afternoon] {
+  background: radial-gradient(ellipse at 78% 65%, #72553f, transparent 65%), linear-gradient(155deg, #2f3044, #453933);
+  color: #fff0cd;
+}
+#view .calm-day .solar:not(.shift-hero) .solar-symbol {display:block}
+#view .calm-day .solar:not(.shift-hero) .solar-kicker {padding-left:28px}
+#view .calm-day .solar:not(.shift-hero) .solar-countdown {
+  font-size: clamp(1.55rem, 6.5vw, 2.5rem);
+  white-space: normal;
+}
+#view .solar[data-mode=afternoon] .solar-countdown {
+  color: #ffdb88;
+  text-shadow: 0 0 14px #ffc45b66;
+}
+#view .progress-arc .sun-core {filter: drop-shadow(0 0 5px #ffc45b)}
+#view .solar[data-mode=afternoon] .progress-arc {color:#ffd18a}
+#view .calm-suggestion {
+  border: 1px solid color-mix(in srgb, var(--feature) 65%, var(--line));
+  border-radius: 12px;
+  margin-block: 6px;
+  padding: 5px 8px;
+}
+#view .calm-audience {display:inline-flex;align-items:center;gap:4px}
+#view .calm-audience svg {width:16px;height:16px}
+#view .intention-row[aria-pressed=true] .grow {text-decoration:line-through;color:var(--muted)}
+#view .intent-check {border-radius:50%}
+#view .partner-tile-grid {grid-template-columns: repeat(2,minmax(0,1fr));gap:7px}
+#view button.partner-tile {
+  background:color-mix(in srgb,var(--feature) 17%,var(--panel)) !important;
+  box-shadow:none !important;
+  border:1px solid transparent !important;
+  text-align:left;
+}
+#view button.partner-tile[aria-pressed=true] {border-color:var(--feature) !important}
+#view .weekly-row {padding-block:7px}
+#view .week-segments span {border-radius:8px}
+#view .week-segments .recorded,#view .ritual-card .feature-progress i {background-color:var(--feature)}
+#view .ritual-card {box-shadow:none;border-radius:12px}
+#view .ritual-log {border-radius:24px}
