@@ -1,0 +1,23 @@
+name: Balance preview verification
+on:
+  pull_request:
+    paths:
+      - 'design/v2/**'
+      - '.github/workflows/balance-preview.yml'
+  push:
+    branches: [balance-2-design-and-wellbeing]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test design/v2/wellbeing.test.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node design/v2/preview-smoke.cjs
