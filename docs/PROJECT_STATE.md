@@ -1,3 +1,10 @@
+# Current handoff — verification and privacy gate
+
+- PR #35 verified open/unmerged and converted to draft, description updated to reflect actual preview work. Added individual observation exclusions (47de783), browser smoke test (39c5347), private storage/migration plan (d5d3fb9). Preview syntax parsed successfully.
+- Browser test not executed: current container cannot resolve GitHub and has no installed Node Playwright module. Next use CI or browser-enabled environment; test via HTTP if file URL CSP blocks scripts. No browser/print pass claimed. Native Node and supplemental tests still pending. No hosting purchase, backend changes, production deployment or real data access.
+
+---
+
 # Current handoff — supplemental report preview
 
 - Added 14 synthetic dated daily observations and date-filtered supplemental summaries (46bf892). Missing numeric and boolean values excluded from denominators, recorded zero retained. Sleep minutes/shared bedtime, outdoor minutes (not measured daylight), workdays/functioning, recreation/connection minutes and fictional observations. No actual data sources or bedtime clock times. Supplemental observations currently section-level inclusion only; individual exclusion pending.
