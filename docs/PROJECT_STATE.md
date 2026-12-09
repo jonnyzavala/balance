@@ -1,3 +1,10 @@
+# Current handoff — browser verification in progress
+
+- Corrected runner CI run 48385852663: native tests and npm install passed; Chromium installation still in progress at last check. Browser test not yet executed. Check this run and latest branch head runs before further changes.
+- Fixed missing-rating validation inside modal (0e551fa), added regression smoke step (39b727b); syntax parsed. No production or personal data changes. Privacy gate unchanged.
+
+---
+
 # Current handoff — native CI results
 
 - GitHub Actions run 48385232002: native Node 22 tests 5/5 passed; npm install passed. Browser installation failed because ubuntu-latest resolved to Ubuntu 26.04 unsupported by pinned Playwright 1.56.1. Smoke test skipped.
