@@ -1,3 +1,5 @@
+v0.13.7 compact controls candidate. Based on merged 5a7a620. Shared value rows, date-aware day switches, focused record editor, compact calendar and tappable selector captions. Physical-device keyboard and large-text review pending.
+
 ## v0.13.6 candidate — daily friction audit
 - Based on merged v0.13.5 (00960f5, PR #31). Compact daylight card with countdown and existing arc/pulse; short location and weather metadata, quiet action rows, time-of-day suggestions and undo only when actionable. Quick log uses one intention rail, optional togetherness and duration, optional reusable action with zero described as Whenever; typed suggestions do not log automatically. Category fields remain compatible internally.
 - Calendar distinguishes selected date and today, uses human-readable dates and direct work/exception checks, preserves selection when editing, hides live flex controls outside the active shift. Home-task edit uses unified action editor. Routine availability and ritual pause exposed in that editor; specialist schedule screens remain available for legacy features.
@@ -229,3 +231,5 @@ Do not enter sensitive clinical/journal/relationship records yet. Browser storag
 
 ## Remaining roadmap
 Live auth/HTTP and device tests first; robust recovery/import, privacy design and separate origin; live solar/weather; final koi and icon renders; richer pixel environments/collectibles; expanded insights, Sanctuary after access/security gates; partner roles, AI inbox, calendar and health integration. Keep project spec and handoff updated after meaningful sessions.
+
+The v0.13.7 branch restores daylight arc detail and glow, simplifies partner tiles and weekly progress, and keeps a device-list request pending when the sync dialog opens during startup sync. Foundation checks run locally. Mobile release verification runs in CI.
