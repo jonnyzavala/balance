@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 (async()=>{const browser=await chromium.launch({headless:true});try{
 const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
-page.on('pageerror',e=>errors.push(e.message));
+page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.stack||e.message)});
 await page.goto(pathToFileURL(path.join(__dirname,'preview.html')).href);
 await page.getByRole('heading',{name:'Today',exact:true}).waitFor();
 await page.getByRole('button',{name:'Check in',exact:true}).click();
@@ -15,6 +15,7 @@ await page.locator('[name="mood"]').fill('0');
 await page.locator('#checkform button[type=submit]').click();
 await page.getByRole('button',{name:'Balance',exact:true}).click();
 await page.getByRole('button',{name:'Prepare report',exact:true}).click();
+assert.deepEqual(errors,[]);
 await page.locator('[data-section="observations"]').check();
 const obs=page.locator('[data-observation]').first();
 const text=await obs.locator('..').innerText();
