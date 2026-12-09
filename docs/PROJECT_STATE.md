@@ -1,3 +1,7 @@
+## Latest development handoff
+
+Preview Today now has a calculated daylight arc and a synthetic workday toggle with a scheduled shift countdown. Browser assertions cover both modes. All times are fictional fixtures; production clock, weather, flex editor and sync integration remain pending. Existing weighted intention test is correct (375 / 145 = 2.6 rounded). JavaScript syntax checked; new browser CI pending. Do not merge or deploy sensitive features before privacy gates.
+
 # Latest handoff — Today preview expansion
 
 - `dc243000`: capacity selector (full/reduced/recovery), named moments with duration and intention, time-weighted example gauge. Capacity currently changes guidance only; task filtering and production integration remain pending. Duration range 5–180 minutes in five-minute steps; preview intention scale remains 0–10 pending compatibility review.
