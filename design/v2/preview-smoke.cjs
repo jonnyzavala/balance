@@ -1,0 +1,28 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+await page.goto(pathToFileURL(path.join(__dirname,'preview.html')).href);
+await page.getByRole('heading',{name:'Today',exact:true}).waitFor();
+await page.getByRole('button',{name:'Check in',exact:true}).click();
+await page.locator('[name="use-mood"]').check();
+await page.locator('[name="mood"]').fill('0');
+await page.locator('#checkform button[type=submit]').click();
+await page.getByRole('button',{name:'Balance',exact:true}).click();
+await page.getByRole('button',{name:'Prepare report',exact:true}).click();
+await page.locator('[data-section="observations"]').check();
+const obs=page.locator('[data-observation]').first();
+const text=await obs.locator('..').innerText();
+await obs.uncheck();
+assert.ok(!(await page.locator('.report-print').innerText()).includes(text.trim()));
+await page.locator('[data-section="trends"]').uncheck();
+assert.ok(!(await page.locator('.report-print').innerText()).includes('included check-ins'));
+await page.emulateMedia({media:'print'});
+assert.equal(await page.locator('.report-print').isVisible(),true);
+assert.equal(await page.locator('#nav').isVisible(),false);
+assert.deepEqual(errors,[]);
+console.log('Preview smoke passed');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
