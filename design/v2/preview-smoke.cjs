@@ -8,6 +8,8 @@ page.on('pageerror',e=>errors.push(e.message));
 await page.goto(pathToFileURL(path.join(__dirname,'preview.html')).href);
 await page.getByRole('heading',{name:'Today',exact:true}).waitFor();
 await page.getByRole('button',{name:'Check in',exact:true}).click();
+await page.locator('#checkform button[type=submit]').click();
+await page.locator('#check-error').waitFor({state:'visible'});
 await page.locator('[name="use-mood"]').check();
 await page.locator('[name="mood"]').fill('0');
 await page.locator('#checkform button[type=submit]').click();
