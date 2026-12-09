@@ -1,3 +1,11 @@
+# Current handoff — appointment and export tests
+
+- Prior CI run 48387909906 completed successfully (head 1ef8085, includes native report rendering regression).
+- Expanded browser test to create a topic for both clinicians, check independent discussion status, log appointment notes and verify since-appointment range (e7bd0da). Added mobile screenshot and PDF generation (e335a47) and three-day synthetic artifact retention (602155a). New tests not yet confirmed; inspect latest run and artifacts before claiming visual or PDF verification.
+- No production, backend or personal records changed. Next: inspect generated artifacts, responsive and editing tests, feature parity, privacy gates.
+
+---
+
 # Current handoff — first green browser workflow
 
 - GitHub Actions run 48387608332 at commit 2e9eee4 passed native five calculation tests, browser installation and Chromium smoke (empty check-in feedback, zero mood, report preparation, individual observation exclusion, section exclusion, print visibility, no runtime errors). Previous failure was end() calling a date string; fixed 418c73a.
