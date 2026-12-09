@@ -983,12 +983,6 @@ body #nav button.active {background:color-mix(in srgb,var(--tab) 19%,var(--panel
 body .main-header button:not(.brand-emblem-button) {box-shadow:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px}
 body #view .panel:not(.solar):not(.world) {background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:none;border-radius:15px}
 body #view h2,body #view h3 {letter-spacing:-.025em;font-weight:650}
-body #view .sketch-row {--illustration:#4185bd;border:0;border-bottom:1px solid var(--line);margin:0;padding:3px 0;border-radius:0}
-body #view .sketch-row[data-audience=us] {--illustration:#318d84}
-body #view .sketch-row[data-audience=her] {--illustration:#b6668a}
-body #view .sketch-row .intent-check {border:1.5px solid var(--illustration);background:transparent;box-shadow:none}
-body #view .sketch-row .intention-row {font-weight:450;font-size:1rem}
-body #view .sketch-row .intent-skip {color:var(--muted)}
 body #view button.primary {background:var(--text);color:var(--panel);box-shadow:none;border:0;border-radius:12px}
 body #view .calm-day .panel.solar:not(.shift-hero):not([data-mode=rain]):not([data-mode=night]) {
   color:#fff0da;background:linear-gradient(155deg,#2c2d3c 8%,#3d3540 49%,#584437);border:0;box-shadow:none;
@@ -1001,3 +995,29 @@ body #view .calm-day .panel.solar[data-mode=morning]:not(.shift-hero) {
 #view .calm-day .solar:not(.shift-hero) .sun-core {filter:drop-shadow(0 0 6px #ffd37c)}
 #view .calm-day .solar:not(.shift-hero) .solar-countdown {color:#ffe2a7;text-shadow:0 0 16px #ffc16255}
 #view .calm-day .solar[data-mode=night] .solar-countdown {color:#e2eaff;text-shadow:0 0 16px #c0cfff55}
+
+/* Color belongs to the group heading and outline. The controls use neutral ink. */
+#view .intentions-panel {--feature:#318b83}
+#view .intent-total {display:block;font-size:1.55rem;margin-bottom:4px}
+#view .intentions-panel>.feature-progress {height:4px;margin:0 0 10px}
+#view .calm-suggestion.intention-group {
+  display:block;margin:8px 0;padding:7px 11px;border-radius:12px;
+  border:1px solid color-mix(in srgb,var(--feature) 45%,var(--panel));background:var(--panel);
+}
+#view .intention-group h3 {display:flex;align-items:center;gap:7px;margin:5px 0;color:var(--feature);font-size:1rem}
+:root[data-theme=dark] #view .intention-group h3 {color:color-mix(in srgb,var(--feature) 62%,white)}
+#view .intention-group h3 svg {width:18px;height:18px;color:inherit}
+#view .intention-group h3 span {margin-left:auto}
+#view .intention-group .intention-line {width:100%;margin:0}
+#view .intention-group .intention-row {font-size:1rem;font-weight:400;text-align:left}
+#view .intention-group .intent-check {border:1.5px solid var(--muted);background:transparent;box-shadow:none}
+#view .intention-group [aria-pressed=true] .intent-check {background:var(--text);border-color:var(--text);color:var(--panel)}
+#view .intention-group [aria-pressed=true] .grow {text-decoration:line-through;color:var(--muted)}
+:is(#view,dialog) input[type=range]::-webkit-slider-thumb {
+  background:#fff!important;border:1px solid #0002!important;
+  border-radius:999px;box-shadow:0 1px 5px #0003!important;opacity:1!important;
+}
+:is(#view,dialog) input[type=range]::-moz-range-thumb {
+  background:#fff!important;border:1px solid #0002!important;
+  border-radius:999px;box-shadow:0 1px 5px #0003!important;opacity:1!important;
+}

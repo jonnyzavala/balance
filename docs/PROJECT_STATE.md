@@ -235,4 +235,4 @@ Live auth/HTTP and device tests first; robust recovery/import, privacy design an
 The v0.13.7 branch restores daylight arc detail and glow, simplifies partner tiles and weekly progress, and keeps a device-list request pending when the sync dialog opens during startup sync. Foundation checks run locally. Mobile release verification runs in CI.
 
 ## v0.13.8
-The visual refresh uses neutral surfaces, flat icon navigation, recipient-colored check circles and an illustrated daylight landscape. Daily selection and completion use the existing rules.
+The visual refresh uses neutral surfaces, flat icon navigation, recipient-colored checklist groups and an illustrated daylight landscape. Regular days retain completed rows in each group. Workdays show one pending routine.

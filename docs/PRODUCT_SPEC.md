@@ -111,3 +111,4 @@ Center the middle intention anchor geometrically regardless of partner-name leng
 - A saved-action slider override applies only to the next completion; historical sliders update only the selected record. Show rating coverage and preserve missing data as missing, rather than inventing neutral ratings. No schema migration or change to sync.
 - Use lightly tinted two-column preference tiles and color-linked progress. Today surfaces a pending action first in each visible group, with the elapsed solar arc and remaining daylight legible together.
 - Use neutral page surfaces, ink-colored text, fine borders and localized accent colors. Give the solar illustration its own atmospheric palette.
+- Slider thumbs are neutral white, including during a drag. Checklist group borders, icons, headings and counts share an accent, while row text and check circles are neutral.
