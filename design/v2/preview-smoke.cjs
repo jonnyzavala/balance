@@ -7,6 +7,15 @@ const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
 page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.stack||e.message)});
 await page.goto(pathToFileURL(path.join(__dirname,'preview.html')).href);
 await page.getByRole('heading',{name:'Today',exact:true}).waitFor();
+await page.locator('[data-capacity="recovery"]').click();
+assert.equal(await page.locator('[data-capacity="recovery"]').getAttribute('aria-pressed'),'true');
+await page.getByRole('button',{name:'Log moment',exact:true}).click();
+await page.locator('#momentform [name="name"]').fill('Synthetic reading');
+await page.locator('#momentform [name="minutes"]').fill('60');
+await page.locator('#momentform [name="intention"]').fill('0');
+await page.locator('#momentform button.primary').click();
+assert.equal(await page.locator('svg[aria-label^="Intention mean"]').getAttribute('aria-label'),'Intention mean 2.6 out of 10');
+
 await page.getByRole('button',{name:'Check in',exact:true}).click();
 await page.locator('#checkform button[type=submit]').click();
 await page.locator('#check-error').waitFor({state:'visible'});
