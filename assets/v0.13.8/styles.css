@@ -1023,3 +1023,10 @@ body #view .calm-day .panel.solar[data-mode=morning]:not(.shift-hero) {
 }
 
 body #view button.primary:not(:disabled) {background:var(--text)!important;color:var(--panel)!important;border-color:var(--text)!important;box-shadow:none!important}
+
+html:root[data-theme] body {
+  background-image:linear-gradient(160deg,color-mix(in srgb,var(--section-ambient) 8%,var(--bg)),var(--bg) 190px);
+}
+body .main-header {background-image:linear-gradient(110deg,color-mix(in srgb,var(--section-ambient) 12%,var(--panel)),var(--panel) 85%)}
+#view .intention-group .completed-intention {display:flex;align-items:center;gap:8px;min-height:44px;color:var(--muted)}
+#view .intention-group .completed-intention .intent-check {background:var(--text);border-color:var(--text);color:var(--panel)}
