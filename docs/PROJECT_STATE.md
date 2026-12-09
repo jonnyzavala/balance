@@ -1,3 +1,11 @@
+# Current handoff — first green browser workflow
+
+- GitHub Actions run 48387608332 at commit 2e9eee4 passed native five calculation tests, browser installation and Chromium smoke (empty check-in feedback, zero mood, report preparation, individual observation exclusion, section exclusion, print visibility, no runtime errors). Previous failure was end() calling a date string; fixed 418c73a.
+- All ten report period/recipient combinations rendered with all sections in isolated JS harness. Persisted regression test 8955848 and CI glob d5a71cc; latest native execution pending. This is markup verification, not visual or PDF inspection.
+- Next: expand browser tests to appointment workflow, editing, responsive layout, screenshot/print artifacts; production feature parity and privacy architecture remain gates. PR stays draft. No real records, backend or deployment changes.
+
+---
+
 # Current handoff — browser verification in progress
 
 - Corrected runner CI run 48385852663: native tests and npm install passed; Chromium installation still in progress at last check. Browser test not yet executed. Check this run and latest branch head runs before further changes.
