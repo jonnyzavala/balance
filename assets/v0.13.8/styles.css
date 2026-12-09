@@ -954,19 +954,50 @@ html.nav-compact #nav button.active::before{top:5px;right:5px;width:4px;height:4
 #view .calm-day .solar[data-mode=afternoon]:not(.shift-hero) {
   color:#ffedce;background:linear-gradient(160deg,#2e2d3c,#503e32);
 }
-#view .intentions-panel {--feature:#318b83}
-#view .intent-total {display:block;font-size:1.55rem;color:var(--text);margin:0 0 5px}
-#view .intentions-panel>.feature-progress {height:4px;margin:0 0 10px}
-#view .intention-group.calm-suggestion {
-  display:block;padding:6px 11px;margin:9px 0;border-radius:12px;
-  border:1px solid color-mix(in srgb,var(--feature) 42%,var(--panel));background:var(--panel);
+/* Paper surfaces, ink typography and localized illustration colors. */
+html:root:not([data-theme=dark]) body {
+  --bg:#fafafb; --panel:#fff; --panel-raised:#fff; --input:#fff;
+  --text:#191a1d; --brand:#191a1d; --muted:#60646c; --line:#dedfe3;
+  --shadow:none; --button-shadow:none; --nav:#fff; --nav-ink:#22262b;
+  --control-base:#fff; --control-top:#fff; --key-shadow:transparent;
+  background:#fafafb;color:var(--text);
 }
-#view .intention-group h3 {display:flex;align-items:center;gap:7px;margin:5px 0;font-size:1rem;color:var(--feature)}
-:root[data-theme=dark] #view .intention-group h3 {color:color-mix(in srgb,var(--feature) 62%,white)}
-#view .intention-group h3 svg {height:19px;width:19px}
-#view .intention-group h3 span {margin-left:auto;font-variant-numeric:tabular-nums}
-#view .intention-group .intention-line {width:100%;margin:0}
-#view .intention-group .intention-row {text-align:left;padding:4px 0!important;font-size:.96rem}
-#view .intention-group .intent-check {width:21px;height:21px;border:1.5px solid var(--muted);flex:none;border-radius:50%;background:transparent}
-#view .intention-group [aria-pressed=true] .intent-check {background:var(--text);color:var(--panel);border-color:var(--text)}
-#view .intention-group details {margin:4px 0}
+html:root[data-theme=dark] body {
+  --bg:#191b22; --panel:#23262e; --text:#f4f4f7; --muted:#bfc2cb;
+  --line:#444852; --panel-raised:#292c35; --nav:var(--panel); --key-shadow:transparent;
+  background:var(--bg);color:var(--text);
+}
+body {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:400}
+body .main-header,body #stickyBalance,body #nav {
+  background:var(--panel);box-shadow:none;border:1px solid var(--line);border-radius:14px;
+}
+body #stickyBalance #nav {border:0}
+body #nav::after,body #nav button.active::before,body #nav button small {display:none}
+body #nav button:not(.active),body #nav button.active {
+  --ink:color-mix(in srgb,var(--tab) 67%,var(--text));
+  color:var(--text);border:1px solid transparent;background:transparent;
+  box-shadow:none;min-height:48px;border-radius:9px;font-weight:550;
+}
+body #nav button svg {color:var(--ink);width:21px;height:21px}
+body #nav button.active {background:color-mix(in srgb,var(--tab) 19%,var(--panel));border-color:color-mix(in srgb,var(--tab) 60%,var(--panel))}
+body .main-header button:not(.brand-emblem-button) {box-shadow:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px}
+body #view .panel:not(.solar):not(.world) {background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:none;border-radius:15px}
+body #view h2,body #view h3 {letter-spacing:-.025em;font-weight:650}
+body #view .sketch-row {--illustration:#4185bd;border:0;border-bottom:1px solid var(--line);margin:0;padding:3px 0;border-radius:0}
+body #view .sketch-row[data-audience=us] {--illustration:#318d84}
+body #view .sketch-row[data-audience=her] {--illustration:#b6668a}
+body #view .sketch-row .intent-check {border:1.5px solid var(--illustration);background:transparent;box-shadow:none}
+body #view .sketch-row .intention-row {font-weight:450;font-size:1rem}
+body #view .sketch-row .intent-skip {color:var(--muted)}
+body #view button.primary {background:var(--text);color:var(--panel);box-shadow:none;border:0;border-radius:12px}
+body #view .calm-day .panel.solar:not(.shift-hero):not([data-mode=rain]):not([data-mode=night]) {
+  color:#fff0da;background:linear-gradient(155deg,#2c2d3c 8%,#3d3540 49%,#584437);border:0;box-shadow:none;
+}
+body #view .calm-day .panel.solar[data-mode=morning]:not(.shift-hero) {
+  background:linear-gradient(155deg,#343346,#55414b 65%,#795940);
+}
+#view .calm-day .solar:not(.shift-hero) .progress-arc {color:#ffcf7b;filter:none}
+#view .calm-day .solar[data-mode=night] .progress-arc {color:#ccd7f6}
+#view .calm-day .solar:not(.shift-hero) .sun-core {filter:drop-shadow(0 0 6px #ffd37c)}
+#view .calm-day .solar:not(.shift-hero) .solar-countdown {color:#ffe2a7;text-shadow:0 0 16px #ffc16255}
+#view .calm-day .solar[data-mode=night] .solar-countdown {color:#e2eaff;text-shadow:0 0 16px #c0cfff55}

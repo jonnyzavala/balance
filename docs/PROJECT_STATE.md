@@ -235,4 +235,4 @@ Live auth/HTTP and device tests first; robust recovery/import, privacy design an
 The v0.13.7 branch restores daylight arc detail and glow, simplifies partner tiles and weekly progress, and keeps a device-list request pending when the sync dialog opens during startup sync. Foundation checks run locally. Mobile release verification runs in CI.
 
 ## v0.13.8
-The active Today renderer now displays grouped checklists, completion counts and a full-width daylight arc. Existing action handlers record completions. Shift days retain one suggestion and exception days pause suggestions.
+The visual refresh uses neutral surfaces, flat icon navigation, recipient-colored check circles and an illustrated daylight landscape. Daily selection and completion use the existing rules.
