@@ -1,3 +1,11 @@
+# Current handoff — CI verification
+
+- Added `.github/workflows/balance-preview.yml` (b710669) to run native Node tests and Chromium smoke on preview branch pushes/PRs, read-only permissions. Initial run lookup returned no runs; CI execution not confirmed. Check latest branch head workflow runs next session; investigate Actions configuration if absent. No browser pass claimed.
+- Duplicate check-in IDs now rejected by active wellbeing.js; regression test added (98c30f7, a41b23a). All five test callbacks passed in isolated JS harness. Legacy .cjs duplicate still unused and pending removal.
+- Next: inspect CI results, fix smoke failures, supplemental tests, existing feature parity and privacy gates. No deployment, backend or personal records changed.
+
+---
+
 # Current handoff — verification and privacy gate
 
 - PR #35 verified open/unmerged and converted to draft, description updated to reflect actual preview work. Added individual observation exclusions (47de783), browser smoke test (39c5347), private storage/migration plan (d5d3fb9). Preview syntax parsed successfully.
