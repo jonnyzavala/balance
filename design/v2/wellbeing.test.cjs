@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),W=require('./wellbeing.cjs');
+const test=require('node:test'),assert=require('node:assert/strict'),W=require('./wellbeing.js');
 const r=(id,day,mood,anxiety=null)=>({id,day,at:day+'T12:00:00Z',mood,anxiety});
 test('zero is valid and missing is not zero',()=>{assert.equal(W.validCheckin(r('a','2026-12-01',0)),true);assert.equal(W.validCheckin(r('a','2026-12-01',null)),false);assert.equal(W.validCheckin(r('a','2026-02-30',5)),false)});
 test('daily averages, gaps and equal-day weighting',()=>{const d=W.dailySeries([r('a','2026-12-01',0),r('b','2026-12-01',4),r('c','2026-12-03',8)],'2026-12-01','2026-12-03');assert.equal(d[1].values.mood.mean,null);assert.deepEqual(W.summarize(d).mood,{mean:5,days:2,readings:3});assert.equal(W.summarize(d).anxiety.mean,null)});
