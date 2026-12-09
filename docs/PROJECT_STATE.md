@@ -1,3 +1,9 @@
+# Latest handoff — Today preview expansion
+
+- `dc243000`: capacity selector (full/reduced/recovery), named moments with duration and intention, time-weighted example gauge. Capacity currently changes guidance only; task filtering and production integration remain pending. Duration range 5–180 minutes in five-minute steps; preview intention scale remains 0–10 pending compatibility review.
+- `61e62eba`: Chromium regression for recovery selection and a 60-minute synthetic moment; expected weighted intention 375/145 = 2.6 rounded. CI pending at handoff.
+- Next: inspect production Today renderers and state contracts; integrate real daylight, shift, moment and routine functionality without altering existing storage or sync semantics. No real records used; no production deployment. Privacy gates remain mandatory.
+
 # Current handoff — appointment and export tests
 
 - Prior CI run 48387909906 completed successfully (head 1ef8085, includes native report rendering regression).
