@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test design/v2/wellbeing.test.cjs
+      - run: node --test design/v2/*.test.cjs
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node design/v2/preview-smoke.cjs
