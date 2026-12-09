@@ -14,4 +14,6 @@ function dailySeries(records,start,end,excluded=[]){
 function summarize(days){return Object.fromEntries(metrics.map(k=>{const a=days.map(d=>d.values[k].mean).filter(v=>v!==null);return [k,{mean:a.length?a.reduce((s,v)=>s+v,0)/a.length:null,days:a.length,readings:days.reduce((s,d)=>s+d.values[k].count,0)}]}))}
 function sinceAppointment(appointments,clinician,end){if(!clinicians.includes(clinician)||!validDay(end))throw Error('Invalid appointment query');const dates=appointments.filter(a=>a.clinician===clinician&&validDay(a.day)&&a.day<=end).map(a=>a.day).sort();return dates.at(-1)||null}
 function agenda(topics,clinician){if(!clinicians.includes(clinician))throw Error('Invalid clinician');return topics.filter(t=>Array.isArray(t.audience)&&t.audience.includes(clinician)&&!t.discussed?.[clinician])}
-module.exports={validCheckin,dailySeries,summarize,sinceAppointment,agenda};
+const wellbeingAPI={validCheckin,dailySeries,summarize,sinceAppointment,agenda};
+if(typeof module!=='undefined'&&module.exports)module.exports=wellbeingAPI;
+else globalThis.BalanceWellbeing=Object.freeze(wellbeingAPI);
