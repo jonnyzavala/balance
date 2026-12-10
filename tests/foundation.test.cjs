@@ -1,8 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8'),html=read('index.html'),worker=read('sw.js'),version=JSON.parse(read('release.json')).version;
-const dir='assets/v'+version,assets=['styles.css','audio.js','release.js','state.js','sync.js','app.js','startup.js'].map(x=>dir+'/'+x);
-test('all release markers agree and assets are versioned',()=>{assert.match(version,/^\d+\.\d+\.\d+$/);assert.ok(html.includes('name="balance-release" content="'+version+'"'));assert.ok(html.includes('class="chip">v'+version+'</button>'));assert.ok(worker.includes("balance-shell-v"+version));assert.ok(read(dir+'/release.js').includes("const APP_RELEASE='"+version+"'"));for(const asset of assets){assert.ok(html.includes('./'+asset),asset);assert.ok(worker.includes("'./"+asset+"'"),asset);assert.ok(fs.statSync(path.join(root,asset)).size>0)}assert.equal((html.match(/<script\s+src=/g)||[]).length,6);assert.ok(!html.includes('<script>'));assert.ok(html.indexOf('audio.js')<html.indexOf('release.js'));assert.ok(html.indexOf('release.js')<html.indexOf('state.js'));assert.ok(html.indexOf('state.js')<html.indexOf('sync.js'));assert.ok(html.indexOf('sync.js')<html.indexOf('app.js'));assert.ok(html.indexOf('app.js')<html.indexOf('startup.js'))});
+const dir='assets/v'+version,assets=['styles.css','report.css','report.js','wellbeing-demo.css','wellbeing-demo.js','appointments-demo.css','appointments-demo.js','audio.js','release.js','state.js','sync.js','app.js','startup.js'].map(x=>dir+'/'+x);
+test('all release markers agree and assets are versioned',()=>{assert.match(version,/^\d+\.\d+\.\d+$/);assert.ok(html.includes('name="balance-release" content="'+version+'"'));assert.ok(html.includes('class="chip">v'+version+'</button>'));assert.ok(worker.includes("balance-shell-v"+version));assert.ok(read(dir+'/release.js').includes("const APP_RELEASE='"+version+"'"));for(const asset of assets){assert.ok(html.includes('./'+asset),asset);assert.ok(worker.includes("'./"+asset+"'"),asset);assert.ok(fs.statSync(path.join(root,asset)).size>0)}assert.equal((html.match(/<script\s+src=/g)||[]).length,9);assert.ok(!html.includes('<script>'));assert.ok(html.indexOf('audio.js')<html.indexOf('release.js'));assert.ok(html.indexOf('release.js')<html.indexOf('state.js'));assert.ok(html.indexOf('state.js')<html.indexOf('sync.js'));assert.ok(html.indexOf('sync.js')<html.indexOf('report.js'));for(const script of ['wellbeing-demo.js','appointments-demo.js']){assert.ok(html.indexOf('report.js')<html.indexOf(script));assert.ok(html.indexOf(script)<html.indexOf('app.js'));}assert.ok(html.indexOf('app.js')<html.indexOf('startup.js'))});
 test('classic scripts and service worker parse without executing user data',()=>{for(const asset of [...assets.filter(p=>p.endsWith('.js')),'sw.js'])assert.doesNotThrow(()=>new vm.Script(read(asset),{filename:asset}))});
 test('release comparisons retain version ordering',()=>{const sandbox={};vm.createContext(sandbox);vm.runInContext(read(dir+'/release.js'),sandbox);assert.equal(vm.runInContext("releaseNewer('0.12.13','0.12.12')",sandbox),true);assert.equal(vm.runInContext("releaseNewer('0.12.9','0.12.13')",sandbox),false);assert.equal(vm.runInContext("releaseNewer('1.0.0','1.0.0')",sandbox),false);assert.equal(vm.runInContext("releaseNewer('bad','1.0.0')",sandbox),false)});
 test('offline shell precaches complete release and excludes user API and release probe',()=>{const events={},cached=[];const scope='https://example.test/balance/';const sandbox={URL,Request,caches:{open:async()=>({addAll:async list=>cached.push(...list.map(x=>x.url))})},self:{registration:{scope},location:{origin:'https://example.test'},addEventListener:(name,fn)=>events[name]=fn,skipWaiting:async()=>{}}};vm.runInNewContext(worker,sandbox);let install;events.install({waitUntil:p=>install=p});return install.then(()=>{for(const asset of assets)assert.ok(cached.includes(scope+asset));assert.ok(cached.includes(scope+'index.html'));for(const u of [scope+'release.json',scope+'private-data','https://api.example.test/data'])events.fetch({request:new Request(u),respondWith:()=>assert.fail('unexpected interception '+u)});assert.ok(!cached.some(x=>x.endsWith('release.json')))})});
@@ -14,3 +14,38 @@ test('older snapshot baselines are recognized only when added fields are default
 test('concurrent local changes block metadata overwrites',()=>{const {run,records}=isolatedApp();run('localStorage.setItem(key,"changed elsewhere")');assert.throws(()=>run('putMeta({revision:3})'),/another tab/i);assert.equal(records.has('balance-owner-sync-v1'),false);assert.equal(records.get('balance-local-v01'),'changed elsewhere')});
 test('invalid backup is rejected before modifying local records',()=>{const {run,records}=isolatedApp();assert.throws(()=>run('backupPreview({unexpected:true})'),/format/i);assert.throws(()=>run('cleanSnapshot({...fresh(),log:[{id:"bad"}]})'),/invalid/i);assert.equal(records.size,0)});
 test('intention scale preserves explicit legacy tags and unknown records; weights time independently',()=>{const {run}=isolatedApp();assert.equal(run("intentionValue({audience:'me'})"),0);assert.equal(run("intentionValue({audience:'us'})"),5);assert.equal(run("intentionValue({cat:'Connection'})"),null);assert.equal(run("intentionValue({audience:'her',intention:null})"),null);assert.equal(run("intentionStats([{intention:2,duration:45},{intention:8,duration:15},{cat:'Other'}]).mean"),5);assert.equal(run("intentionStats([{intention:2,duration:45},{intention:8,duration:15},{cat:'Other'}],'minutes').mean"),3.5);assert.equal(run("intentionStats([{cat:'Connection'}]).mean"),null);assert.equal(run("validIntentionalFields({intention:11})"),false);assert.equal(run("validIntentionalFields({intention:5,together:true})"),true);assert.equal(run("validIntentionalFields({intention:'5'})"),false)});
+
+const sampleReport=require(path.join(root,dir,'report.js'));
+test('sample report is unavailable outside explicit loopback demo mode',()=>{
+  assert.equal(sampleReport.enabled({hostname:'127.0.0.1',search:'?report=demo'}),true);
+  assert.equal(sampleReport.enabled({hostname:'localhost',search:''}),false);
+  assert.equal(sampleReport.enabled({hostname:'example.test',search:'?report=demo'}),false);
+});
+test('sample report exclusion changes summaries, leaves zero ratings intact and isolates clinician topics',()=>{
+  const data=sampleReport.defaults();
+  const first=sampleReport.collect(data);
+  assert.equal(sampleReport.daily(first.included,'mood').find(x=>x.day==='2026-12-04').average,5);
+  assert.equal(sampleReport.daily(first.included,'energy').find(x=>x.day==='2026-12-07').average,0);
+  data.omitted.add('x2');
+  assert.equal(sampleReport.daily(sampleReport.collect(data).included,'mood').find(x=>x.day==='2026-12-04').average,6);
+  data.omitted.add('t2');
+  const doc=sampleReport.printDocument(sampleReport.reportMarkup(data));
+  assert.match(doc,/FICTIONAL SAMPLE/);
+  assert.match(doc,/default-src 'none'/);
+  assert.doesNotMatch(doc,/Sample therapist topic|Sample psychiatrist topic|<script/i);
+  data.clinician='psychiatrist';
+  assert.match(sampleReport.reportMarkup(data),/Sample psychiatrist topic/);
+  assert.doesNotMatch(sampleReport.reportMarkup(data),/Sample therapist topic/);
+});
+test('sample report ranges handle no prior visit and enforce valid custom bounds',()=>{
+  const data=sampleReport.defaults();data.period='since';
+  assert.equal(sampleReport.range(data).start,'2026-12-04');
+  data.clinician='psychiatrist';
+  assert.match(sampleReport.range(data).note,/last 14 days/);
+  data.period='custom';data.start='2026-11-31';
+  assert.ok(sampleReport.range(data).error);
+  data.start='2026-12-08';data.end='2026-12-08';
+  assert.equal(sampleReport.collect(data).included.length,2);
+  data.end='2026-12-07';
+  assert.ok(sampleReport.collect(data).r.error);
+});

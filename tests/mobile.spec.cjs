@@ -2,9 +2,9 @@ const {test,expect}=require('@playwright/test');
 const release=require('../release.json').version;
 const widths=[{width:320,height:568},{width:360,height:780},{width:375,height:812},{width:390,height:844},{width:430,height:932},{width:844,height:390},{width:768,height:1024},{width:1280,height:800}];
 const views=['Today','Care','Adventures','Insights','Me','Our home','Little rituals','Our world','History'];
-async function go(page,view){if(await page.locator('#focusEditor').isVisible())await page.locator('[data-editor-close]').click();const sub={Me:['Actions','Foundation'],'Our home':['Actions','Our home'],'Little rituals':['Actions','Little rituals'],'Our world':['Balance','Our world'],History:['Balance','History']}[view],label=({Care:'Actions',Adventures:'Plans',Insights:'Balance'})[view]||view;await page.locator('#nav').getByRole('button',{name:sub?sub[0]:label,exact:true}).click();if(sub){if(sub[0]==='Actions'){const d=page.locator('.care-tools');await d.evaluate(el=>el.open=true);await d.locator('[data-tab="'+sub[1]+'"]').click()}else await page.locator('#view [data-tab="'+sub[1]+'"]').click()}}
+async function go(page,view){if(await page.locator('#focusEditor').isVisible())await page.locator('[data-editor-close]').click();const sub={Me:['Actions','Foundation'],'Our home':['Actions','Our home'],'Little rituals':['Actions','Little rituals'],'Our world':['Balance','Our world'],History:['Balance','History']}[view],label=({Care:'Actions',Adventures:'Plans',Insights:'Balance'})[view]||view;await page.locator('#nav').getByRole('button',{name:sub?sub[0]:label,exact:true}).click();if(sub){if(sub[1]==='Little rituals'){await page.locator('.journal-ritual-shortcut [data-tab="Little rituals"]').click()}else if(sub[0]==='Actions'){const d=page.locator('.care-tools');await d.evaluate(el=>el.open=true);await d.locator('[data-tab="'+sub[1]+'"]').click()}else await page.locator('#view [data-tab="'+sub[1]+'"]').click()}}
 function fixture(){const day=new Date().toISOString().slice(0,10);return {profile:{brand:'Balance',name:'Demo',partner:'Demo partner'},log:Array.from({length:27},(_,i)=>({id:'log'+i,name:i===0?'LongActivityName'.repeat(7):'Fictional moment '+i,cat:i%2?'Connection':'Foundation',day})),rituals:[{id:'r',name:'Fictional ritual',linked:'',interval:14}],plans:[{id:'p',name:'Fictional plan',day,time:'12:00'}],ideas:[{id:'i',link:'https://example.org/'+('long-link-'.repeat(30)),note:'Demo idea'}],sleep:[{day,join:'22:00',onset:'23:00',wake:'07:00',rise:'07:20'}],routines:[{id:'routine',name:'Morning routine',level:'recovery'}],responsibilities:[{id:'home',name:'Fictional responsibility',stage:2,repeat:7}],awards:[],reflections:[],mode:'auto',sunrise:'06:35',sunset:'16:45',buffer:30,foundationMode:'full',filter:{budget:'any',duration:'any',energy:'any',setting:'any'},sound:false}}
-async function boot(page,theme,paired=false){const data=fixture();await page.route(/https?:\/\/[^/]+\.supabase\.co\//,async r=>{if(!paired)return r.abort();let body;try{body=r.request().postDataJSON()}catch{return r.abort()}if(body.action==='devices')return r.fulfill({json:{devices:[{id:'current',name:'Fictional phone',current:true},{id:'other',name:'Fictional laptop',current:false},{id:'third',name:'Fictional tablet',current:false}],recovery_enabled:true}});if(body.action==='pull')return r.fulfill({json:{workspace:'fictional-workspace',device:'current',revision:1,snapshot:data}});if(body.action==='push')return r.fulfill({json:{conflict:false,revision:2}});return r.abort()});await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));await page.route(/https:\/\/.*open-meteo\.com\//,r=>r.abort());await page.addInitScript(({data,theme,paired})=>{localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-appearance-v1',theme);localStorage.setItem('balance-launch-intro-v1','off');if(paired){localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fake',refresh_token:'fake',expires_at:9999999999}));localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace:'fictional-workspace',device:'current',revision:1,baseline:''}))}},{data,theme,paired});await page.goto('/');await expect(page.locator('#view')).toBeVisible();}
+async function boot(page,theme,paired=false,preserveOnReload=false){const data=fixture();await page.route(/https?:\/\/[^/]+\.supabase\.co\//,async r=>{if(!paired)return r.abort();let body;try{body=r.request().postDataJSON()}catch{return r.abort()}if(body.action==='devices')return r.fulfill({json:{devices:[{id:'current',name:'Fictional phone',current:true},{id:'other',name:'Fictional laptop',current:false},{id:'third',name:'Fictional tablet',current:false}],recovery_enabled:true}});if(body.action==='pull')return r.fulfill({json:{workspace:'fictional-workspace',device:'current',revision:1,snapshot:data}});if(body.action==='push')return r.fulfill({json:{conflict:false,revision:2}});return r.abort()});await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));await page.route(/https:\/\/.*open-meteo\.com\//,r=>r.abort());await page.addInitScript(({data,theme,paired,preserveOnReload})=>{if(preserveOnReload&&localStorage.getItem('balance-local-v01'))return;localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-appearance-v1',theme);localStorage.setItem('balance-launch-intro-v1','off');if(paired){localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fake',refresh_token:'fake',expires_at:9999999999}));localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace:'fictional-workspace',device:'current',revision:1,baseline:''}))}},{data,theme,paired,preserveOnReload});await page.goto('/');await expect(page.locator('#view')).toBeVisible();}
 async function assertLayout(page,label){const issues=await page.evaluate(()=>{let problems=[];const w=document.documentElement.clientWidth;if(document.documentElement.scrollWidth>w+2)problems.push('document horizontally overflows '+document.documentElement.scrollWidth+' / '+w);for(const field of document.querySelectorAll('#view input:not([type=checkbox]),#view select,#view textarea')){if(!field.getClientRects().length)continue;const card=field.closest('.panel');if(!card)continue;const a=field.getBoundingClientRect(),b=card.getBoundingClientRect();if(a.right>b.right+2||a.left<b.left-2)problems.push('field exceeds card: '+field.name)}return problems});expect(issues,label).toEqual([])}
 for(const viewport of widths)for(const theme of ['light','dark'])test('layout '+viewport.width+'x'+viewport.height+' '+theme,async({page})=>{await page.setViewportSize(viewport);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await boot(page,theme);for(const view of views){await go(page,view);await assertLayout(page,view)}await page.locator('#settingsButton').click();await assertLayout(page,'Settings');for(const [button,dialog] of [['#appearanceButton','#appearanceDialog'],['#version','#changes'],['#brandEmblem','#brandDialog'],['#syncStatus','#cloudDialog']]){await page.locator(button).click();const d=page.locator(dialog);await expect(d).toBeVisible();const close=d.locator('.menu-close'),heading=d.locator('.menu-heading');await expect(close).toBeVisible();const [a,b,c]=await Promise.all([close.boundingBox(),heading.boundingBox(),d.boundingBox()]);expect(a.y+a.height).toBeLessThanOrEqual(b.y+b.height+2);expect(a.x+a.width).toBeLessThanOrEqual(c.x+c.width+2);await close.click();await expect(d).not.toBeVisible()}expect(errors).toEqual([])});
 test('mobile drafts, date fields and planning',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');await page.locator('[data-editor=moment]').click();await page.locator('#customLog input[name=name]').fill('Unsubmitted fictional text');await go(page,'Me');await page.locator('#sleepForm input[name=onset]').fill('23:30');await page.locator('#sleepForm input[name=wake]').fill('07:00');await page.locator('#sleepForm button[type=submit],#sleepForm button.primary').click();await expect(page.locator('#sleepForm input[name=onset]')).toHaveValue('23:30');await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await page.locator('[data-editor=moment]').click();await expect(page.locator('#customLog input[name=name]')).toHaveValue('Unsubmitted fictional text');await page.locator('[data-editor-close]').click();await expect(page.locator('#draftNotice')).toBeVisible();await page.locator('#nav').getByRole('button',{name:'Plans',exact:true}).click();await page.locator('[data-editor=plan]').click();await page.locator('#planForm input[name=name]').fill('Fictional new plan');await page.locator('#planForm button.primary').click();await expect(page.locator('#view')).toContainText('Fictional new plan')});
@@ -16,7 +16,7 @@ test('unreadable local records are preserved until explicit recovery',async({pag
 test('mobile activity minutes, routine and insight period',async({page})=>{await page.setViewportSize({width:360,height:780});await boot(page,'light');await page.locator('[data-editor=moment]').click();await page.locator('#customLog input[name=name]').fill('Fictional reading');await page.locator('#customLog input[name=duration]').fill('20');await page.locator('#customLog button.primary').click();await go(page,'Me');await page.locator('[data-daily=done][data-id=routine]').click();await expect(page.locator('[data-daily=done][data-id=routine]')).toBeDisabled();await page.locator('#nav').getByRole('button',{name:'Balance',exact:true}).click();await page.locator('[data-choice=insight-view]').fill('1');await page.locator('[data-choice=insight-period]').fill('0');await expect(page.locator('[data-choice=insight-period]')).toHaveValue('0');await assertLayout(page,'Insights');const log=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log);expect(log.filter(x=>x.source==='routine:routine')).toHaveLength(1);expect(log.find(x=>x.name==='Fictional reading').duration).toBe(20)});
 
 test('iPhone touch emulation and rotate with menu open',async({browser})=>{const {devices}=require('@playwright/test');const context=await browser.newContext({...devices['iPhone 13'],baseURL:'http://127.0.0.1:8080',serviceWorkers:'block',reducedMotion:'reduce'});try{const page=await context.newPage();await boot(page,'light');await page.locator('#appearanceButton').tap();await expect(page.locator('#appearanceDialog')).toBeVisible();await page.setViewportSize({width:844,height:390});await expect(page.locator('#appearanceDialog .menu-close')).toBeVisible();await page.locator('#appearanceDialog .menu-close').tap();await page.setViewportSize({width:390,height:844});await go(page,'Me');await page.locator('#sleepForm input[name=onset]').fill('23:45');await assertLayout(page,'iPhone touch emulation')}finally{await context.close()}});
-test('offline shell reload and local event persistence',async({browser,browserName})=>{test.skip(browserName==='webkit','WebKit offline support differs by platform; Chromium integration plus native iPhone acceptance gate.');const context=await browser.newContext({baseURL:'http://127.0.0.1:8080',viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'allow',reducedMotion:'reduce'});try{const page=await context.newPage();await page.addInitScript(data=>{if(!localStorage.getItem('balance-local-v01'))localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-launch-intro-v1','off')},fixture());await page.goto('/');await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});await context.setOffline(true);await page.locator('[data-editor=moment]').tap();await page.locator('#customLog [name=name]').fill('Flowers');await page.locator('#customLog button.primary').tap();const count=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.length);await page.reload({waitUntil:'domcontentloaded'});await expect(page.locator('[data-editor=moment]')).toBeVisible();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.length)).toBe(count);expect(await page.evaluate(async()=>{const keys=await caches.keys();return keys.includes('balance-shell-v'+document.querySelector('meta[name=balance-release]').content)})).toBe(true);await context.setOffline(false)}finally{await context.close()}});
+test('offline shell reload and local event persistence',async({browser,browserName})=>{test.skip(browserName==='webkit','WebKit offline support differs by platform; Chromium integration plus native iPhone acceptance gate.');const context=await browser.newContext({baseURL:'http://127.0.0.1:8080',viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'allow',reducedMotion:'reduce'});try{const page=await context.newPage();await page.addInitScript(data=>{if(!localStorage.getItem('balance-local-v01'))localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-launch-intro-v1','off')},fixture());await page.goto('/');await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});await context.setOffline(true);await page.locator('[data-editor=moment]').tap();await page.locator('#customLog [name=name]').fill('Flowers');await page.locator('#customLog button.primary').tap();const count=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.length);await page.reload({waitUntil:'domcontentloaded'});await expect(page.locator('[data-editor=moment]')).toBeVisible();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.length)).toBe(count);expect(await page.evaluate(async()=>{const keys=await caches.keys();const current='balance-shell-v'+document.querySelector('meta[name=balance-release]').content;return keys.some(key=>key===current||key.startsWith(current+'-'))})).toBe(true);await context.setOffline(false)}finally{await context.close()}});
 
 test('city forecast setup, cozy suggestions and exact plan selection',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');const day=new Date().toISOString().slice(0,10);await page.route('https://geocoding-api.open-meteo.com/v1/search?*',r=>r.fulfill({json:{results:[{name:'Example City',latitude:40.12,longitude:-75.12,timezone:'UTC',country:'Example'}]}}));await page.route('https://api.open-meteo.com/v1/forecast?*',r=>r.fulfill({json:{daily:{time:[day],sunrise:[day+'T06:30'],sunset:[day+'T17:00']},current:{weather_code:61,temperature_2m:60}}}));await page.locator('#settingsButton').click();await page.locator('#citySearch').fill('Example City');await page.locator('#weatherSearch button').click();await page.locator('[data-weather-city="0"]').click();await expect(page.locator('#weatherPrefs')).toContainText('Forecast updated');await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await expect(page.locator('.solar')).toContainText('The Jasmine Dragon');await page.locator('#nav').getByRole('button',{name:'Plans',exact:true}).click();await page.locator('[data-choice=plan-surface]').fill('1');await page.locator('.adventure-preferences summary').click();await page.locator('#adventureFilters [data-segment-field=weather][data-value=cozy]').click();await page.locator('#adventureFilters button.primary').click();expect(await page.evaluate(()=>filteredIdeas().every(x=>x[4]!=='outside'))).toBe(true);const title=await page.locator('[data-idea=use]').evaluate(b=>b.closest('.suggestion-stage').querySelector('h3').textContent);await page.locator('[data-idea=use]').click();await expect(page.locator('#planForm input[name=name]')).toHaveValue(title);await assertLayout(page,'Weather-aware adventures')});
 test('explicit paired recovery of a validated cloud copy',async({page})=>{await page.setViewportSize({width:375,height:812});const data=fixture();data.profile.name='Recovered cloud fixture';await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));await page.route(/https?:\/\/[^/]+\.supabase\.co\//,r=>{let body;try{body=r.request().postDataJSON()}catch{return r.abort()}if(body.action==='pull')return r.fulfill({json:{workspace:'fictional-workspace',device:'current',revision:4,snapshot:data}});return r.abort()});await page.addInitScript(()=>{localStorage.setItem('balance-local-v01','{invalid');localStorage.setItem('balance-launch-intro-v1','off');localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fake',refresh_token:'fake',expires_at:9999999999}));localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace:'fictional-workspace',device:'current',revision:1,baseline:''}))});await page.goto('/');await expect(page.locator('#view')).toContainText('Local recovery needed');expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).toBe('{invalid');page.on('dialog',d=>d.accept());await page.locator('#recoveryCloud').click();await expect.poll(()=>page.evaluate(()=>state.profile?.name)).toBe('Recovered cloud fixture');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-owner-sync-v1')).revision)).toBe(4)});
@@ -25,7 +25,7 @@ test('320px calendar navigation, plan date and history day filter',async({page})
 test('inbox stages, link safety, plan duration and completion',async({page})=>{await page.setViewportSize({width:375,height:812});await boot(page,'light');await page.locator('#nav').getByRole('button',{name:'Plans',exact:true}).click();await page.locator('[data-choice=plan-surface]').fill('2');await page.locator('[data-editor=idea]').click();await page.locator('#ideaForm input[name=link]').fill('https://example.org/outing');await page.locator('#ideaForm textarea[name=note]').fill('Fictional outing');await page.locator('#ideaForm button.primary').click();let card=page.locator('.idea-card').filter({hasText:'Fictional outing'});await expect(card).toContainText('Saved ideas');await expect(card.locator('a')).toHaveAttribute('href','https://example.org/outing');await card.locator('[data-planidea]').click();await page.locator('#planForm input[name=time]').fill('12:30');await page.locator('#planForm input[name=duration]').fill('45');await page.locator('#planForm button.primary').click();await expect(card).toContainText('Planned');await card.locator('[data-planidea]').click();await expect(page.locator('#planForm input[name=duration]')).toHaveValue('45');await page.locator('#planForm button.primary').click();const plans=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).plans.filter(p=>p.name==='Fictional outing'));expect(plans).toHaveLength(1);expect(plans[0].duration).toBe(45);const ics=await page.evaluate(p=>icsContent(p),plans[0]);expect(ics).toContain('DURATION:PT45M');expect(await page.evaluate(()=>safeIdeaLink('javascript:alert(1)'))).toBe('');await page.locator('[data-choice=plan-surface]').fill('1');await page.locator('.plan-item').filter({hasText:'Fictional outing'}).locator('[data-doneplan]').click();await page.locator('#completePlan button.primary').click();await page.locator('[data-choice=plan-surface]').fill('2');await expect(page.locator('summary').filter({hasText:'Remembered ideas'})).toBeVisible();const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));expect(data.ideas.find(x=>x.note==='Fictional outing').stage).toBe('completed');expect(data.log.find(x=>x.name==='Fictional outing').duration).toBeUndefined();await assertLayout(page,'Inbox complete')});
 test('calendar export escapes and folds UTF-8 without inventing actual time',async({page})=>{await boot(page,'light');const check=await page.evaluate(()=>{const s=icsContent({id:'fixture',name:'A, B; C\\D\r\n'+('🌸'.repeat(50)),day:'2026-11-26',time:'12:00',duration:60});return {max:Math.max(...s.split('\r\n').map(l=>new TextEncoder().encode(l).length)),duration:s.includes('DURATION:PT60M'),escaped:s.includes('A\\, B\\; C\\\\D\\n'),allDay:icsContent({id:'all-day',name:'Day',day:'2026-11-26',time:'',duration:60})}});expect(check.max).toBeLessThanOrEqual(75);expect(check.duration).toBe(true);expect(check.escaped).toBe(true);expect(check.allDay).toContain('DTSTART;VALUE=DATE:20261126');expect(check.allDay).not.toContain('DURATION:')});
 
-test('phone Today exposes quick logging and calendar scroll clears sticky tabs',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');expect(await page.locator('[data-editor=moment]').evaluate(e=>e.getBoundingClientRect().top)).toBeLessThan(844);await page.setViewportSize({width:320,height:568});await page.locator('#nav').getByRole('button',{name:'Plans',exact:true}).click();await page.locator('[data-choice=plan-surface]').fill('0');await page.locator('.calendar-panel').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));const bounds=await page.evaluate(()=>({nav:document.querySelector('#nav').getBoundingClientRect().bottom,heading:document.querySelector('.calendar-panel').getBoundingClientRect().top}));expect(bounds.heading+2).toBeGreaterThanOrEqual(bounds.nav);await assertLayout(page,'Sticky calendar clearance')});
+test('phone Today exposes quick logging and keeps the calendar clear of bottom tabs',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');expect(await page.locator('[data-editor=moment]').evaluate(e=>e.getBoundingClientRect().top)).toBeLessThan(844);await page.setViewportSize({width:320,height:568});await page.locator('#nav').getByRole('button',{name:'Plans',exact:true}).click();await page.locator('[data-choice=plan-surface]').fill('0');await page.locator('.calendar-panel').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));const bounds=await page.evaluate(()=>({nav:document.querySelector('#nav').getBoundingClientRect().top,heading:document.querySelector('.calendar-panel').getBoundingClientRect().top}));expect(bounds.heading+44).toBeLessThan(bounds.nav);await assertLayout(page,'Bottom navigation clearance')});
 
 test('ordered section colors and coordinated daylight glow',async({page})=>{await page.setViewportSize({width:390,height:844});await page.clock.setFixedTime(new Date(2026,10,26,12,0));await boot(page,'light');await page.emulateMedia({reducedMotion:'no-preference'});const colors=['#E5BD7D','#A9C68E','#81B8D7','#CB9DCB'];expect(await page.locator('#nav button').evaluateAll(bs=>bs.map(b=>b.style.getPropertyValue('--tab')))).toEqual(colors);expect(await page.locator('#nav button .outline-icon').count()).toBe(4);for(let i=0;i<colors.length;i++){await page.locator('#nav button').nth(i).click();expect(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--section-hue'))).toBe(colors[i]);await assertLayout(page,'Spectrum '+i)}await page.locator('#nav button').first().click();for(const selector of ['.solar-countdown','.sunarc .sun-halo']){await expect(page.locator(selector)).toBeVisible();expect(await page.locator(selector).evaluate(e=>getComputedStyle(e).animationDuration)).toBe('5s')}await page.emulateMedia({reducedMotion:'reduce'});expect(await page.locator('.solar-countdown').evaluate(e=>getComputedStyle(e).animationName)).toBe('none')});
 
@@ -44,7 +44,7 @@ test('wind-down reminder handles midnight without counting the following evening
 test('device audio preferences and explicit rain toggle',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');await page.locator('#settingsButton').click();await page.locator('#audioPrefs input[name=volume]').fill('65');await expect(page.locator('#audioPrefs output')).toHaveText('65%');await page.locator('#audioPrefs button.primary').click();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-audio-device-v1')).volume)).toBe(65);await page.locator('[data-sound-preview=milestone]').click();await go(page,'Our world');await expect(page.locator('#ambientToggle')).toHaveAttribute('aria-pressed','false');await page.locator('#ambientToggle').click();await expect(page.locator('#ambientToggle')).toHaveAttribute('aria-pressed','true');await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();expect(await page.evaluate(()=>ambience===null)).toBe(true);await assertLayout(page,'Sound controls')});
 
 test('Our Home one-tap completion, undo and automatic recurring return',async({page})=>{await page.setViewportSize({width:320,height:568});await boot(page,'light');await go(page,'Our home');await expect(page.locator('.simple-home')).not.toContainText('Anticipate');await expect(page.locator('.simple-home')).toContainText('Ready to handle');await page.locator('[data-daily=handle][data-id=home]').click();expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);await expect(page.locator('.home-later summary').first()).toContainText('Coming up');await page.locator('.simple-home #undo').click();await expect(page.locator('[data-daily=handle][data-id=home]')).toBeVisible();expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(0);await page.locator('[data-daily=handle][data-id=home]').click();await page.evaluate(()=>commit(()=>state.responsibilities.find(x=>x.id==='home').next=date()));await expect(page.locator('[data-daily=handle][data-id=home]')).toBeVisible();await assertLayout(page,'Simple household checklist')});
-test('optional household planning date and shared Today completion',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'dark');await go(page,'Our home');await page.locator('.home-add > summary').click();await page.locator('#homeForm input[name=name]').fill('Fictional repair');await page.locator('#homeForm input[name=planned]').fill(await page.evaluate(()=>nextDate(2)));await page.locator('#homeForm button.primary').click();await expect(page.locator('.home-later')).toContainText('Fictional repair');await page.evaluate(()=>commit(()=>state.intentions={home:['home'],connection:[]}));await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await page.locator('[data-intent=home][data-id=home]').click();await expect(page.locator('[data-intent=home][data-id=home]')).toHaveCount(0);expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);await assertLayout(page,'Today household completion')});
+test('optional household planning date and shared Today completion',async({page})=>{await page.clock.setFixedTime(new Date(2026,10,28,12,0));await page.setViewportSize({width:390,height:844});await boot(page,'dark');await go(page,'Our home');await page.locator('.home-add > summary').click();await page.locator('#homeForm input[name=name]').fill('Fictional repair');await page.locator('#homeForm input[name=planned]').fill(await page.evaluate(()=>nextDate(2)));await page.locator('#homeForm button.primary').click();await expect(page.locator('.home-later')).toContainText('Fictional repair');await page.evaluate(()=>commit(()=>state.intentions={home:['home'],connection:[]}));await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await page.locator('[data-intent=home][data-id=home]').click();await expect(page.locator('[data-intent=home][data-id=home]')).toHaveCount(0);expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);await assertLayout(page,'Today household completion')});
 
 test('dated household tasks appear in calendar and completion moves recurring marker',async({page})=>{await page.setViewportSize({width:320,height:568});await boot(page,'light');await go(page,'Our home');await page.locator('.home-add > summary').click();await page.locator('#homeForm input[name=name]').fill('Fictional supplies');await page.locator('#homeForm input[name=repeat]').fill('7');const day=await page.evaluate(()=>nextDate(2));await page.locator('#homeForm input[name=planned]').fill(day);await page.locator('#homeForm button.primary').click();const id=await page.evaluate(()=>state.responsibilities.find(x=>x.name==='Fictional supplies').id);await page.locator('.home-later summary').first().click();await page.locator('[data-home-calendar="'+id+'"]').click();await expect(page.locator('.calendar-day[data-cal-day="'+day+'"] .home-dot')).toBeVisible();await expect(page.locator('[data-calendar-home="'+id+'"]')).toContainText('Fictional supplies');await assertLayout(page,'Home calendar');await page.locator('[data-calendar-home="'+id+'"]').click();await expect(page.locator('#focusEditor input[name=name]')).toHaveValue('Fictional supplies');await go(page,'Care');await page.locator('[data-choice=action-status]').fill('2');await page.locator('.unified-action').filter({hasText:'Fictional supplies'}).locator('.saved-action-check').click();expect(await page.evaluate(id=>({entries:state.log.filter(x=>x.source==='home:'+id).length,plans:state.plans.filter(x=>x.name==='Fictional supplies').length,date:homeCalendarDate(state.responsibilities.find(x=>x.id===id))}),id)).toEqual({entries:1,plans:0,date:await page.evaluate(()=>nextDate(7))});await assertLayout(page,'Home recurring calendar')});
 
@@ -154,4 +154,211 @@ test('midnight suggestions stay relevant, compact log preserves unrated and flex
 });
 test('past shifts omit live flex and day controls preserve the calendar selection',async({page})=>{
  await page.clock.setFixedTime(new Date(2026,11,8,13,0));await boot(page,'light');await page.evaluate(()=>saveWorkShift({day:addDateDays(date(),-1),start:'07:00',end:'19:30'}));await go(page,'Adventures');const past=await page.evaluate(()=>addDateDays(date(),-1));await page.locator('[data-cal-day="'+past+'"]').click();await expect(page.locator('.calendar-detail-heading')).toContainText('Past');await expect(page.locator('.calendar-summary [data-flex-edit]')).toHaveCount(0);await page.locator('.calendar-summary [data-work-edit]').click();await expect(page.locator('#workForm [name=day]')).toHaveValue(past);await page.locator('[data-editor-close]').click();await expect(page.locator('[data-cal-day="'+past+'"]')).toHaveAttribute('aria-pressed','true');await page.locator('[data-exception-calendar]').check();expect(await page.evaluate(d=>exempt(d),past)).toBe(true);
+});
+
+test('Today quick sleep entry uses existing sleep records and leaves activity untouched',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'light',false,true);
+  const before=await page.evaluate(()=>state.log.length);
+  await expect(page.locator('.today-hero .progress-arc')).toBeVisible();
+  await page.getByRole('button',{name:'Log sleep',exact:true}).click();
+  const editor=page.getByRole('dialog',{name:'Log sleep'});
+  await expect(editor).toBeVisible();
+  await expect(page.locator('#sleepForm')).toHaveCount(1);
+  const day=await editor.locator('[name=day]').inputValue();
+  await editor.locator('[name=onset]').fill('23:15');
+  await editor.locator('[name=wake]').fill('06:45');
+  await assertLayout(page,'Quick sleep editor');
+  await editor.getByRole('button',{name:'Save sleep entry'}).click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Log sleep',exact:true})).toBeVisible();
+  const saved=await page.evaluate(d=>({sleep:state.sleep.filter(x=>x.day===d),count:state.log.length}),day);
+  expect(saved.sleep).toHaveLength(1);
+  expect(saved.sleep[0]).toMatchObject({onset:'23:15',wake:'06:45'});
+  expect(saved.count).toBe(before);
+});
+
+test('Balance direction bars report rated quantities without counting unknown intentions',async({page})=>{
+  await boot(page,'dark');
+  await page.evaluate(()=>commit(()=>{state.log=[
+    {id:'left',name:'Demo one',cat:'Other',day:date(),intention:0},
+    {id:'middle',name:'Demo two',cat:'Other',day:date(),intention:5},
+    {id:'right',name:'Demo three',cat:'Other',day:date(),intention:10},
+    {id:'unknown',name:'Demo four',cat:'Other',day:date()}
+  ]}));
+  await go(page,'Insights');
+  await page.locator('[data-choice=insight-view]').fill('0');
+  const meters=page.locator('.intention-distribution meter');
+  await expect(meters).toHaveCount(3);
+  expect(await meters.evaluateAll(nodes=>nodes.map(m=>[m.value,m.max]))).toEqual([[1,3],[1,3],[1,3]]);
+  await expect(page.locator('.balance-direction')).toContainText('3/4 rated');
+});
+
+test('Prepare Report isolates fictional preview, exclusions and print document',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'light');
+  await go(page,'Insights');
+  await expect(page.getByRole('button',{name:'Prepare report'})).toHaveCount(0);
+  await page.goto('/?report=demo');
+  await go(page,'Insights');
+  const initial=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
+  const opener=page.getByRole('button',{name:'Prepare report',exact:true});
+  await opener.click();
+  const d=page.getByRole('dialog',{name:'Prepare report'});
+  await expect(d).toBeVisible();
+  await expect(d.getByText('FICTIONAL SAMPLE').first()).toBeVisible();
+  const preview=d.locator('#rpPreview');
+  const review=d.getByRole('button',{name:'Review report',exact:true});
+  const back=d.getByRole('button',{name:'Back',exact:true});
+  await expect(preview).toBeHidden();
+  await d.getByLabel('Date range').selectOption('since');
+  await review.click();
+  await expect(d.getByRole('heading',{name:'Review before sharing'})).toBeFocused();
+  await expect(preview).toContainText('Sample therapist topic');
+  await expect(preview).not.toContainText('Sample psychiatrist topic');
+  await expect(d.getByRole('button',{name:'Print / Save PDF'})).toBeEnabled();
+  await expect(preview).toContainText('2026-12-04 to 2026-12-09');
+  await back.click();
+  await d.getByRole('radio',{name:'Psychiatrist',exact:true}).check();
+  await expect(d.locator('#rpRangeStatus')).toContainText('last 14 days');
+  await d.getByLabel('Date range').selectOption('custom');
+  await d.getByLabel('From',{exact:true}).fill('2026-12-07');
+  await d.getByLabel('Through',{exact:true}).fill('2026-12-08');
+  await review.click();
+  await expect(preview).toContainText('2026-12-07 to 2026-12-08');
+  await expect(preview).toContainText('Sample psychiatrist topic');
+  await expect(preview).not.toContainText('Sample therapist topic');
+  await d.getByRole('button',{name:'Included entries',exact:true}).click();
+  await d.locator('[data-rp-entry=t3]').uncheck();
+  await expect(d.locator('#rpEntryCount')).toHaveText('2 of 3 included');
+  await d.getByRole('button',{name:'Report preview',exact:true}).click();
+  await expect(preview).not.toContainText('Sample psychiatrist topic');
+  await back.click();
+  await expect(d.getByLabel('From',{exact:true})).toHaveValue('2026-12-07');
+  await d.getByRole('checkbox',{name:'Discussion topics',exact:true}).uncheck();
+  await d.getByRole('checkbox',{name:'Sleep',exact:true}).check();
+  await review.click();
+  await expect(preview.getByRole('heading',{name:'Discussion topics',exact:true})).toHaveCount(0);
+  await expect(preview).toContainText('7h 20m');
+  await expect(preview.getByRole('row',{name:'Dec 7 6 3 0'})).toBeVisible();
+  const bounds=await d.evaluate(el=>({width:el.scrollWidth,client:el.clientWidth,body:el.querySelector('.rp-body').scrollWidth,inner:el.querySelector('.rp-body').clientWidth}));
+  expect(bounds.width).toBeLessThanOrEqual(bounds.client+1);
+  expect(bounds.body).toBeLessThanOrEqual(bounds.inner+1);
+  await page.evaluate(()=>{
+    document.addEventListener('load',({target:frame})=>{
+      if(frame instanceof HTMLIFrameElement&&frame.classList.contains('rp-print-frame')){
+        frame.contentWindow.print=()=>{frame.setAttribute('data-printed','yes')};
+      }
+    },true);
+  });
+  await d.getByRole('button',{name:'Print / Save PDF'}).click();
+  const frame=page.locator('.rp-print-frame');
+  await expect(frame).toHaveAttribute('data-printed','yes');
+  const printed=await frame.getAttribute('srcdoc');
+  expect(printed).toContain('Appointment report');
+  expect(printed).toContain('7h 20m');
+  expect(printed).not.toContain('Sample psychiatrist topic');
+  expect(printed).not.toContain('Fictional moment 13');
+  expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).toBe(initial);
+  await d.getByRole('button',{name:'Close report',exact:true}).click();
+  await expect(d).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test('fictional check-ins and clinician agendas drive report without reading or writing real app records',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'dark',false,true);
+  await expect(page.getByRole('button',{name:'Check in',exact:true})).toHaveCount(0);
+  await page.goto('/?report=demo');
+  const appBefore=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
+  await page.getByRole('button',{name:'Check in',exact:true}).click();
+  const wb=page.locator('#wellbeingDemoDialog');
+  await wb.getByText('Rate energy',{exact:true}).click();
+  await wb.getByRole('slider',{name:'Energy rating'}).fill('0');
+  await wb.locator('#wb-note').fill('Fictional note that must stay out of exports');
+  await wb.getByRole('button',{name:'Save check-in'}).click();
+  await expect(wb.getByText('Fictional note that must stay out of exports')).toBeVisible();
+  await wb.getByRole('button',{name:'Close wellbeing'}).click();
+  await go(page,'Insights');
+  await page.getByRole('button',{name:'Open agenda',exact:true}).click();
+  const agenda=page.getByRole('dialog',{name:'Clinician agendas'});
+  await agenda.getByRole('button',{name:'Add topic',exact:true}).click();
+  await agenda.getByRole('textbox',{name:'Topic',exact:true}).fill('Practice topic for both clinicians');
+  await agenda.getByRole('checkbox',{name:'Psychiatrist',exact:true}).check();
+  await agenda.getByRole('button',{name:'Save topic',exact:true}).click();
+  const discussed=agenda.getByRole('checkbox',{name:'Mark Practice topic for both clinicians as discussed',exact:true});
+  await discussed.click();
+  await agenda.getByRole('button',{name:'Psychiatrist',exact:true}).click();
+  await expect(discussed).not.toBeChecked();
+  await agenda.getByRole('button',{name:'Log appointment',exact:true}).click();
+  await agenda.getByLabel('Appointment date').fill('2026-12-08');
+  await agenda.getByLabel('Takeaways').fill('Fictional appointment takeaway');
+  await agenda.getByLabel('Follow-up topics').fill('Practice follow-up for psychiatry only');
+  await agenda.getByRole('button',{name:'Save appointment',exact:true}).click();
+  await expect(agenda.getByText('Practice follow-up for psychiatry only').first()).toBeVisible();
+  await agenda.getByRole('button',{name:'Close clinician agendas',exact:true}).click();
+  await page.getByRole('button',{name:'Prepare report',exact:true}).click();
+  const report=page.getByRole('dialog',{name:'Prepare report'});
+  await report.getByRole('radio',{name:'Psychiatrist',exact:true}).check();
+  await report.getByLabel('Date range').selectOption('since');
+  await report.getByRole('button',{name:'Review report',exact:true}).click();
+  const preview=report.locator('#rpPreview');
+  await expect(preview).toContainText('2026-12-09 to 2026-12-09');
+  await expect(preview).toContainText('Practice topic for both clinicians');
+  await expect(preview).not.toContainText('Fictional note that must stay out of exports');
+  await expect(preview).not.toContainText('Fictional appointment takeaway');
+  await report.getByRole('button',{name:'Included entries',exact:true}).click();
+  await expect(report.locator('#rpRecords')).toContainText('Energy 0/10');
+  await expect(report.locator('#rpRecords')).not.toContainText('Fictional note that must stay out of exports');
+  expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).toBe(appBefore);
+  await page.reload();
+  await go(page,'Insights');
+  await page.getByRole('button',{name:'Open agenda',exact:true}).click();
+  await expect(page.locator('#sampleAppointmentsDialog')).not.toContainText('Practice topic for both clinicians');
+});
+
+test('Balance 2 visual system shares calm chrome and keeps the key action to the right',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,'light');
+  await expect(page.locator('link[href$="/visual-system.css"]')).toHaveCount(1);
+  const nav=page.locator('#nav');
+  const hero=page.locator('#view .calm-day .solar').first();
+  await expect(page.locator('.journal-lead h2')).toHaveText(/^Good (morning|afternoon|evening), Demo\.$/);
+  await expect(page.locator('.journal-shares dt')).toHaveCount(3);
+  await expect(page.locator('#stickyBalance')).toHaveCSS('position','fixed');
+  expect(await hero.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('radial-gradient');
+  let main=await page.locator('.log-moment-button').boundingBox(), sleep=await page.locator('.daily-sleep-button').boundingBox();
+  expect(main.x).toBeGreaterThan(sleep.x);
+  for(const name of ['Today','Actions','Plans','Balance']){
+    const button=nav.getByRole('button',{name,exact:true});
+    await button.click();
+    await expect(button).toHaveClass(/active/);
+    const navStyle=await button.evaluate(el=>({radius:getComputedStyle(el).borderRadius,height:el.getBoundingClientRect().height}));
+    expect(navStyle.radius).toBe('24px');
+    expect(navStyle.height).toBeGreaterThanOrEqual(44);
+    await assertLayout(page,name+' visual system');
+  }
+});
+
+test('Sleep and mood are together only in the fictional preview',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,'light');
+  const balance=page.locator('#nav').getByRole('button',{name:'Balance',exact:true});
+  await balance.click();
+  await page.locator('[data-choice=insight-view]').fill('1');
+  await expect(page.locator('.sleep-timeline')).toBeVisible();
+  await expect(page.locator('.wb-inline-chart')).toHaveCount(0);
+  await page.goto('/?report=demo');
+  await balance.click();
+  await page.locator('[data-choice=insight-view]').fill('1');
+  const preview=page.locator('.wb-inline-chart');
+  await expect(page.locator('.sleep-timeline')).toBeVisible();
+  await expect(preview.getByRole('heading',{name:'Mood and activation'})).toBeVisible();
+  await expect(preview.locator('.wb-score-row > div')).toHaveCount(3);
+  await preview.getByRole('button',{name:'See trends'}).click();
+  await expect(page.getByRole('dialog',{name:'Wellbeing trends'})).toBeVisible();
+  await page.getByRole('button',{name:'Close wellbeing'}).click();
+  await expect(preview.getByRole('button',{name:'See trends'})).toBeFocused();
+  await assertLayout(page,'Sleep and mood');
 });
