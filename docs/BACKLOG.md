@@ -9,6 +9,8 @@ This is the active queue. Start from `main`, not the older preview branch. Use [
 
 - **BAL-10 · Visual feedback** (v0.13.12): Light theme uses softer daylight and shift cards, slimmer slider tracks with full touch targets, and a flat date grid with small selection, today and event marks. Prioritized ahead of History.
 
+- **BAL-11 · Shared chapter and card system** (v0.13.13): Apply stronger, distinct accents across the four primary tabs, contextual cards, Settings and the journal editors. Review the result as one batch; keep the flat date grid and slim rails.
+
 ## Next · cohesive redesign
 - **BAL-04 · History and record edits.** Put the day and real entries first; audit filter density, intention affordances, and empty states. Carry the phone-sheet design into editing a historical moment. Verify backdated edits and unchanged history, totals, and focus restoration.
 - **BAL-05 · Day, shift, exception, and sleep editors.** Bring the secondary editors into the same layout, with explicit field groups and safe-area submit controls. Keep flex math, overnight sleep, calendar selection, and independent work/exception behavior. Preserve all weather fallback and animations.

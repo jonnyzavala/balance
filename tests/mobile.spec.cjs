@@ -445,3 +445,27 @@ test('flat calendar keeps date selection and markers without heavy button chrome
   await expect(next).toHaveAccessibleName(/exception day/);
   await assertLayout(page,'Quiet calendar');
 });
+
+for(const theme of ['light','dark'])test('chapter cards preserve distinct accents and compact interaction in '+theme,async({page})=>{
+  await page.setViewportSize({width:390,height:844});await boot(page,theme);
+  const ink=async css=>page.locator(css).evaluate(e=>getComputedStyle(e).color);
+  const outline=async css=>page.locator(css).evaluate(e=>{const s=getComputedStyle(e);return {width:s.borderTopWidth,shadow:s.boxShadow,paint:s.borderTopColor}});
+  const seen=[await ink('.journal-lead h2')];
+  expect((await outline('.journal-week')).width).toBe('1px');
+  await go(page,'Care');seen.push(await ink('.dashboard-heading h2'));
+  await page.evaluate(()=>commit(()=>{state.responsibilities=[{id:'own',name:'Fictional reading',stage:0,audience:'me'},{id:'with',name:'Fictional meal',stage:0,audience:'us'},{id:'gift',name:'Fictional surprise',stage:0,audience:'her'}];state.rituals=[];state.routines=[]}));
+  const groups=await page.locator('.journal-action-group').evaluateAll(es=>es.map(e=>getComputedStyle(e).borderTopColor));
+  expect(groups).toHaveLength(3);expect(new Set(groups).size).toBe(3);
+  await go(page,'Adventures');seen.push(await ink('.dashboard-heading h2'));
+  expect((await outline('.journal-plan-sheet[data-surface=calendar]')).shadow).not.toBe('none');
+  expect((await page.locator('[data-choice=plan-surface]').boundingBox()).height).toBeGreaterThanOrEqual(44);
+  const day=page.locator('.calendar-day').first();
+  expect(await day.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect((await day.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.locator('[data-editor=plan]').click();
+  expect(await ink('.editor-title-group h2')).toBe(seen[2]);
+  expect((await page.locator('#planForm .sheet-footer button.primary').boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await go(page,'Insights');seen.push(await ink('.dashboard-heading h2'));
+  expect((await outline('.time-balance')).width).toBe('1px');
+  expect(new Set(seen).size).toBe(4);
+});

@@ -7,6 +7,10 @@
 - The true handoff baseline is `main` at `5f3b1f0` (v0.13.10), including the actual redesign in [#36](https://github.com/jonnyzavala/balance/pull/36) and the newer journal editors in [#37](https://github.com/jonnyzavala/balance/pull/37). The older handoff's P0 checklist is reconciled in the active backlog. Existing arcs, flex, gauges, scheduling, drafts, and sync are baseline behavior to preserve, not tasks to rebuild.
 - The separate owner-only fictional test copy remains out of production. Main's clinical modules still require an explicit loopback demo. No real clinical records, private migration, or partner sharing are enabled.
 
+## v0.13.13 · Chapter and card system (BAL-11)
+- A single visual pass across Today, Actions, Plans and Balance strengthens chapter titles and outline symbols and gives content groups distinct, lightly raised cards. Settings and the existing journal editors share the pattern. Color is concentrated in ink, outlines and actions rather than heavy fills.
+- Calendar dates remain flat inside one card and the slim slider rails and touch targets are unchanged. No changes to stored data, sync, scheduling or feature gates. Regression coverage checks the four chapter colors, distinct audience cards and calendar/editor touch targets in both themes. History and other secondary surfaces remain tracked in the backlog.
+
 ## v0.13.12 · Lighter journal controls (BAL-10)
 - Applied feedback on dark colors, thick slider rails, and noisy calendar buttons before History. Light-theme daylight and shift panels use paper-like scenes, preserving live readings and glow. Rails are thinner with full touch targets. Calendar uses plain dates, a compact selected date circle, and distinct markers including exceptions. No changes to scheduling, stored data, sync, or the clinical demo gate.
 - History and past-moment editing remain the next redesign batch (BAL-04).
