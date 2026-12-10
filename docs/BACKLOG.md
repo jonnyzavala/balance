@@ -1,0 +1,21 @@
+# Balance development backlog
+
+This is the active queue. Start from `main`, not the older preview branch. Use [project history](PROJECT_STATE.md) for landed scope and evidence, the [approved design](BALANCE_2_SPEC.md) for direction, and the [release gates](RELEASE_GATES.md) for verification. Update the queue and handoff in the same PR as the work. Ship coherent verified batches; don't reopen a shipped feature to rebuild its sample equivalent.
+
+## Shipped
+- **BAL-01 · Primary app redesign** ([#36](https://github.com/jonnyzavala/balance/pull/36), v0.13.9): Today, Actions, Plans, and Balance rebuilt on the real app. Bottom phone navigation, real daylight/shift/flex, calendar, Little Rituals shortcut, intention and contextual charts. Existing records, scheduling and sync preserved. Both browser suites and snapshots passed.
+- **BAL-02 · Everyday editors** ([#37](https://github.com/jonnyzavala/balance/pull/37), v0.13.10): Moment, Action, and Plan sheets group related fields and keep Cancel and Save in reach. Preserve existing drafts, save behavior, and state. Both browser suites and snapshots passed; Pages release marker verified.
+- **BAL-03 · Settings hierarchy** (v0.13.11): Jump directly to Daylight, Sound, Your space, or Data. Group city, manual daylight and buffer without changing saved format. Keep appearance and sync on their existing dialogs. Put cue previews and the existing reset confirmation behind contextual disclosures. Browser acceptance: drafts survive a jump and unrelated saves; backup controls remain available; reset does not appear by default.
+
+## Next · cohesive redesign
+- **BAL-04 · History and record edits.** Put the day and real entries first; audit filter density, intention affordances, and empty states. Carry the phone-sheet design into editing a historical moment. Verify backdated edits and unchanged history, totals, and focus restoration.
+- **BAL-05 · Day, shift, exception, and sleep editors.** Bring the secondary editors into the same layout, with explicit field groups and safe-area submit controls. Keep flex math, overnight sleep, calendar selection, and independent work/exception behavior. Preserve all weather fallback and animations.
+- **BAL-06 · Remaining secondary surfaces.** Audit household/routine controls, saved ideas, world and achievements, and appearance/sync dialogs in light and dark. Remove obsolete presentation overrides only after parity checks. Preserve the existing routes, support utilities, and recovery safeguards.
+- **BAL-07 · Installed iPhone acceptance.** Device-only check of standalone safe areas, keyboard/date pickers, VoiceOver, offline recovery, real device sync and export dialogs using authorized synthetic fixtures. Browser/WebKit screenshots are not a substitute; do not report this as done.
+
+## Sample only or blocked
+- **BAL-08 · Clinical workflow design and verification.** Fictional check-ins, trends, independent clinician agendas, multi-section report, exclusions and printable preview exist in the current app tree, hidden unless local sample mode is explicit, and in a separate owner-only fictional test copy. Remaining: full report visual/handoff review on iPhone, report edge cases, and clarity when sections have no data. Do not add another mock implementation.
+- **BAL-09 · Private records and real reports.** Not ready to ship. Follow the [private storage plan](PRIVATE_STORAGE_PLAN.md): dedicated trusted origin, real owner authorization and separation, key lifecycle and recovery, ciphertext-only boundary, synthetic migration/rollback and release verification. Current browser and paired storage are not the clinical store. No real-data import, report, or partner sharing until gates pass.
+
+## Working agreement
+Review both browser engines and visual snapshots before merging; verify Pages independently before calling a release live. Keep old versioned assets intact. Use only fictional records in public examples and tests. Do not change Factorio Command Center.
