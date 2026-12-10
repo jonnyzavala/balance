@@ -31,7 +31,7 @@ function amount(set,n) {
 
 function weekly(set,partner) {
   const channels=['Me','Us',partner];
-  return '<section class="folio berry">'+panelHead('balance','Where your time went','<small>Last 7 days</small>')+
+  return '<section class="folio berry">'+panelHead('balance','Where your moments went','<small>Last 7 days</small>')+
     '<dl class="triplet">'+channels.map((name,i)=>{
       const share=amount(set,i);return '<div class="tone-'+groups[i]+'"><dt>'+html(name)+'</dt><dd>'+(share===null?'—':share+'%')+'</dd><span aria-hidden="true"><i style="--length:'+ (share ?? 0) +'%"></i></span></div>';
     }).join('')+'</dl><p class="short-note">'+(set.rated?set.rated+' rated '+(set.rated===1?'moment':'moments'):'No rated moments yet')+'</p></section>';
