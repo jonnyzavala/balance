@@ -59,7 +59,7 @@
   }
   function lock(){
     generation++;clearTimeout(idle);secret='';records=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
-    q('sheet').close();for(const id of ['report','history','chart'])q(id).replaceChildren();
+    closeReport(false);for(const id of ['report','history','chart'])q(id).replaceChildren();
     q('rating').reset();q('content').hidden=q('lock').hidden=true;q('gate').hidden=false;status('');
     if(db)gate().catch(()=>status('Browser storage is unavailable.'));
   }
@@ -111,7 +111,7 @@
     return '<p>Daily averages · 0–10</p><svg viewBox="0 0 330 150" role="img" aria-label="Daily mood, energy and anxiety ratings">'+guides+traces+'<text x="22" y="146">'+days[0]+'</text><text x="316" y="146" text-anchor="end">'+days.at(-1)+'</text></svg><div class="legend">'+metrics.map(k=>'<span class="'+k+'">'+label(k)+'</span>').join('')+'</div>';
   }
   function render(){
-    const rows=selected();q('chart').innerHTML=chart(rows);q('history').innerHTML=rows.length?table(rows):'';q('preview').disabled=!rows.length;
+    const rows=selected();q('chart').innerHTML=chart(rows);q('history').innerHTML=rows.length?table(rows):'';
   }
   q('period').onchange=render;
   q('unlock').onsubmit=async event=>{
@@ -145,14 +145,27 @@
     }catch{status('Save failed. Your previous entries are intact. If another tab saved a change, lock and reopen before retrying.');}finally{busy=false;}
   };
   q('preview').onclick=()=>{
-    const rows=selected();if(!rows.length)return;
+    const rows=selected();
+    q('print').hidden=!rows.length;
+    if(!rows.length){
+      q('report').innerHTML='<h1>Appointment report</h1><p>No saved check-ins in this period. Close this preview to change the date range or save your first check-in.</p>';
+      showReport();return;
+    }
     const averages=metrics.map(k=>{const rated=rows.filter(r=>r[k]!==null);return '<li>'+label(k)+': '+(rated.length?(rated.reduce((a,r)=>a+r[k],0)/rated.length).toFixed(1)+' / 10 ('+rated.length+' rated)':'No ratings')+'</li>'}).join('');
     q('report').innerHTML='<h1>Appointment report</h1><p>Self-reported ratings · '+q('period').selectedOptions[0].textContent+'<br>'+dateLabel(rows.at(-1).when)+' – '+dateLabel(rows[0].when)+'</p><p>'+rows.length+' check-in'+(rows.length===1?'':'s')+'. A dash indicates an unrated item.</p><h2>Average per check-in</h2><ul>'+averages+'</ul>'+table(rows);
-    q('sheet').showModal();
+    showReport();
   };
+  function showReport(){
+    q('content').hidden=true;q('sheet').hidden=false;
+    q('sheet').focus();q('sheet').scrollIntoView({block:'start'});
+  }
   q('print').onclick=()=>{printing=true;window.print()};
   window.addEventListener('afterprint',()=>{printing=false;if(document.hidden)lock();else activity()});
-  q('close').onclick=()=>q('sheet').close();q('sheet').onclose=()=>{printing=false;q('report').replaceChildren()};
+  function closeReport(returnToRatings){
+    printing=false;q('sheet').hidden=true;q('report').replaceChildren();
+    if(returnToRatings&&secret){q('content').hidden=false;q('preview').focus();}
+  }
+  q('close').onclick=()=>closeReport(true);
   q('backup').onclick=async()=>{
     try{
       const item=await read();if(!secret||!item)return;

@@ -603,7 +603,9 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   await page.getByRole('button',{name:'Unlock',exact:true}).click();
   await expect(page.getByRole('table')).toContainText('—');
   await page.getByRole('button',{name:'Prepare report'}).click();
-  const report=page.getByRole('dialog');
+  const report=page.getByRole('region',{name:'Appointment report preview'});
+  await expect(report).toBeFocused();
+  await expect(report).toBeInViewport();
   await expect(report).toContainText('Mood: 8.0 / 10 (1 rated)');
   await expect(report).toContainText('Energy: No ratings');
   await expect(report).toContainText('Anxiety: 0.0 / 10 (1 rated)');
