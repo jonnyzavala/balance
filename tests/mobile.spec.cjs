@@ -568,3 +568,75 @@ for(const theme of ['light','dark'])test('studio editors preserve sleep, schedul
   await expect(studio.getByRole('heading',{name:'Friday, December 11',exact:true})).toBeVisible();
   expect((await stored()).plans.find(x=>x.name==='Fictional plan to edit').day).toBe('2026-12-11');
 });
+
+for(const theme of ['light','dark'])test('studio history keeps backdated edits, filters and linked actions intact in '+theme,async({page})=>{
+  await page.setViewportSize({width:theme==='light'?320:390,height:theme==='light'?568:844});
+  await page.clock.setFixedTime(new Date(2026,11,10,10,0));
+  await boot(page,theme,false,true,'/?design=studio');
+  const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
+  const editor=studio.getByRole('dialog');
+  const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
+  await page.evaluate(()=>commit(()=>{
+    state.log.push({id:'studio-linked',name:'Fictional linked moment',cat:'Household',day:'2026-12-09',duration:25,intention:3,together:false,source:'home:home'});
+  }));
+  await nav.getByRole('button',{name:'Balance',exact:true}).click();
+  await studio.getByRole('button',{name:'History',exact:true}).click();
+  await studio.getByRole('searchbox',{name:'Search moments'}).fill('linked moment');
+  await studio.getByRole('button',{name:'Apply filters'}).click();
+  await expect(studio.getByText('1 moment',{exact:true})).toBeVisible();
+  const opener=studio.getByRole('button',{name:'Edit Fictional linked moment',exact:true});
+  await opener.click();
+  await expect(editor.getByLabel('Activity date')).toHaveValue('2026-12-09');
+  await editor.getByLabel('Activity date').fill('2026-12-08');
+  await editor.getByRole('slider').fill('5');
+  await editor.getByRole('button',{name:'Save changes',exact:true}).click();
+  await expect(editor).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect((await snapshot()).log.find(x=>x.id==='studio-linked')).toMatchObject({cat:'Household',source:'home:home',day:'2026-12-08',intention:5,together:false,duration:25});
+  await studio.getByRole('button',{name:'Clear',exact:true}).click();
+  await studio.getByRole('button',{name:'Log past'}).click();
+  await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional earlier walk');
+  await editor.getByLabel('Activity date').fill('2026-12-06');
+  await editor.getByRole('button',{name:'Save moment'}).click();
+  await expect(editor).toBeHidden();
+  expect((await snapshot()).log.find(x=>x.name==='Fictional earlier walk')).toMatchObject({day:'2026-12-06',intention:null});
+  await studio.getByText('Filter by date',{exact:true}).click();
+  await studio.getByLabel('Specific day').fill('2026-12-06');
+  await studio.getByRole('button',{name:'Apply filters'}).click();
+  await expect(studio.getByText('Fictional earlier walk',{exact:true})).toBeVisible();
+  await expect(opener).toHaveCount(0);
+});
+
+test('studio reuses flex clock-out and exception range rules',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await page.clock.setFixedTime(new Date(2026,11,10,10,0));
+  await boot(page,'light',false,true,'/?design=studio');
+  const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
+  const editor=studio.getByRole('dialog');
+  await page.evaluate(()=>commit(()=>{
+    state.workDays=['2026-12-10','2026-12-11'];
+    state.workShifts={'2026-12-10':{start:'09:00',end:'21:30'},'2026-12-11':{start:'07:00',end:'19:30'}};
+  }));
+  await nav.getByRole('button',{name:'Today',exact:true}).click();
+  await studio.getByRole('button',{name:'Adjust clock-out'}).click();
+  await editor.getByLabel('Flex clock-out').fill('22:00');
+  await editor.getByRole('button',{name:'Save flex time'}).click();
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await editor.getByLabel('Flex clock-out').fill('18:00');
+  await editor.getByRole('button',{name:'Save flex time'}).click();
+  await expect(studio.getByText('Until flexing home')).toBeVisible();
+  await studio.getByRole('button',{name:'Adjust clock-out'}).click();
+  await editor.getByRole('button',{name:'Restore original clock-out'}).click();
+  await expect(studio.getByText('Until clock-out')).toBeVisible();
+  await nav.getByRole('button',{name:'Plans',exact:true}).click();
+  await studio.getByRole('button',{name:'Pause reminders for dates'}).click();
+  await editor.getByLabel('Last day').fill('2026-12-09');
+  await editor.getByRole('button',{name:'Pause reminders',exact:true}).click();
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await editor.getByLabel('Last day').fill('2026-12-12');
+  await editor.getByRole('button',{name:'Pause reminders',exact:true}).click();
+  await expect(editor).toBeHidden();
+  const store=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
+  expect(store.exceptionDays).toEqual(['2026-12-10','2026-12-11','2026-12-12']);
+  expect(store.workShifts).toEqual({'2026-12-10':{start:'09:00',end:'21:30'},'2026-12-11':{start:'07:00',end:'19:30'}});
+});

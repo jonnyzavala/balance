@@ -41,7 +41,7 @@
       return {
         dateLabel:reader.format(now), day:currentDay, name:state.profile.name.trim().split(/\s+/)[0],
         hour:now.getHours(), partner:partnerLabel(), dark:document.documentElement.dataset.theme === 'dark',
-        scene,
+        scene, canFlex:shift?.phase==='during',
         nights:weekDays.map(day=>addDateDays(day,-1)).reverse().map(day=>({day,...showSleep(day)})),
         dayType:exempt() ? 'Exception day' : shift ? 'Workday' : 'Regular day',
         week:intentionStats(state.log.filter(x => weekDays.includes(x.day))),
@@ -57,7 +57,30 @@
       const minutes=sleepMinutes(row);
       return {minutes,recorded:!!row,summary:minutes===null?(row?'Time incomplete':'Not logged'):shiftDuration(minutes)};
     };
+    function readHistory(filters) {
+      const query=norm(filters.text||''), limit=20;
+      const records=state.log.filter(row=>
+        (!filters.day||row.day===filters.day)&&
+        (!query||norm(row.name+' '+row.cat).includes(query))&&
+        (filters.period==='all'||days(row.day)<Number(filters.period))
+      ).slice().sort((a,b)=>b.day.localeCompare(a.day));
+      const pages=Math.max(1,Math.ceil(records.length/limit));
+      const page=Math.min(pages,Math.max(1,filters.page));
+      return {page,pages,total:records.length,rows:records.slice((page-1)*limit,page*limit).map(row=>({
+        id:row.id,name:row.name,day:row.day,duration:row.duration,cat:row.cat,direction:intentionLabel(intentionValue(row))
+      }))};
+    }
     const inputs = {
+      record(id) {
+        const row=state.log.find(x=>x.id===id);
+        return row && {name:row.name,day:row.day,duration:row.duration??'',intention:intentionValue(row),together:row.together,cat:row.cat};
+      },
+      flex(day) {
+        const shift=shiftFor(day);
+        if(day!==date()||shiftContext()?.phase!=='during'||!shift)return null;
+        return {day,flex:shift.flexEnd||'',original:formatClock(shift.end)};
+      },
+      exceptions(day) {return {start:day,end:day};},
       sleep(day) {
         const row=state.sleep.find(x=>x.day===day);
         return {day,...Object.fromEntries(['partnerBed','join','onset','wake','rise'].map(name=>[name,row?.[name]||'']))};
@@ -81,6 +104,34 @@
     };
     const pick = ({name,duration,intention}) => ({name,duration,intention});
     const actions = {
+      past(values) {
+        if(!values.name.trim()||!validDay(values.day)||!validDuration(values.duration))return false;
+        return log(values.name,'Other',values.day,values.duration,undefined,values.intention,values.together)===true;
+      },
+      record(values,id) {
+        const row=state.log.find(x=>x.id===id);
+        if(!row||!values.name.trim()||!validDay(values.day)||!validDuration(values.duration))return false;
+        // Keep the category and source link, and leave untouched legacy rating fields as-is.
+        return commit(()=>{
+          row.name=values.name.trim();row.day=values.day;
+          if(values.duration)row.duration=Number(values.duration);else delete row.duration;
+          const rating=parseIntention(values.intention);
+          const together=values.together==='yes'?true:values.together==='no'?false:undefined;
+          if(rating!==intentionValue(row)){
+            const fields=intentionFields(rating,values.together);
+            row.intention=fields.intention;row.audience=fields.audience;
+          }
+          if(together!==row.together){
+            if(together===undefined)delete row.together;else row.together=together;
+          }
+        },'Activity updated');
+      },
+      flex(values) {
+        if(!inputs.flex(values.day)||!validTime(values.flex))return false;
+        return saveFlexEnd(values.day,values.flex);
+      },
+      restoreClockOut(day) {return !!inputs.flex(day)?.flex && removeFlexEnd(day);},
+      exceptions(values) {return saveExceptions(values);},
       moment(values) {
         return !!values.name.trim() && validDuration(values.duration) &&
           saveQuickMoment({...values,cat:'Other'}) === true;
@@ -156,7 +207,7 @@
     const path = new URL(location.href);
     path.searchParams.delete('design');
     path.searchParams.delete('report');
-    const view = mount(surface, {read, inputs, actions, exit:path.pathname + path.search, emblem:new URL('../branding/balance-emblem-v03-transparent.svg',entry).href});
+    const view = mount(surface, {read, readHistory, inputs, actions, exit:path.pathname + path.search, emblem:new URL('../branding/balance-emblem-v03-transparent.svg',entry).href});
     shell.inert = true;
     shell.hidden = true;
     const update = () => { if (!document.hidden) view.refresh(); };
