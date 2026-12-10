@@ -425,7 +425,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
         form.elements.shared.checked=saved.shared===true;
       }
     });
-    let saved=false, undoFocus=false, feedback='Changes saved.';
+    let saved=false, undoFocus=false, saveMessage='Changes saved.';
     const fail=t=>{const error=d.querySelector('.form-error');error.hidden=false;error.textContent=t;};
     d.querySelector('[data-restore-clock]')?.addEventListener('click',()=>{
       if(!actions.restoreClockOut(row.day)){fail('The original clock-out could not be restored.');return;}
@@ -434,7 +434,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     d.querySelector('[data-confirm-removal]')?.addEventListener('click',()=>{
       const command={record:'removeMoment',ritual:'removeRitual',idea:'removeIdea',plan:'removePlan',action:'removeAction'}[kind];
       if(!actions[command](id)){fail('This entry could not be removed.');return;}
-      undoFocus=kind==='record'; feedback='Entry removed.';saved=true;d.close();
+      undoFocus=kind==='record'; saveMessage='Entry removed.';saved=true;d.close();
     });
     d.querySelector('.ritual-presets')?.addEventListener('click',ev=>{
       const n=ev.target.closest('[data-interval]')?.dataset.interval;if(n)form.elements.interval.value=n;
@@ -443,7 +443,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       if(!actions.snoozeRitual(id,Number(btn.dataset.snooze))){fail('The reminder could not be changed.');return;}
       const line=btn.closest('details').querySelector('.short-note'), r=inputs.ritual(id);
       line.textContent=r.snooze?'Snoozed until '+dayLabel(r.snooze):'Snooze cleared.';
-      saved=true;feedback='Reminder updated.';
+      saved=true;saveMessage='Reminder updated.';
     }));
     d.querySelector('[data-complete-plan]')?.addEventListener('click',()=>{
       d.addEventListener('close',()=>open('completion',id),{once:true});d.close();
@@ -463,7 +463,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
         const undo=shell.querySelector('[data-undo-moment]');
         undo?.scrollIntoView({block:'nearest'});undo?.focus({preventScroll:true});
       }
-      if(saved)status(feedback);
+      if(saved)status(saveMessage);
     });
     form.addEventListener('submit',ev=>{
       ev.preventDefault();
