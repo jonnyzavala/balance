@@ -358,7 +358,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       ({light:'Light',dark:'Dark',auto:'Day / night'})[x]+'</button>').join('');
     return chapter('Today','Make it yours','Settings','These choices apply on this device.')+
       '<section class="folio settings-card">'+panelHead('sun','Appearance')+'<div class="filters" role="group" aria-label="Choose appearance">'+appearance+'</div></section>'+
-      '<section class="folio settings-card">'+panelHead('settings','Preferences')+
+      '<section class="folio settings-card">'+panelHead('settings','Data and devices')+
       '<div class="settings-links settings-index-native">'+[['daylight-settings','sun','Daylight & weather','City, atmosphere, sunrise and sunset'],['sound-settings','music','Sound & touch','Volume, interaction sounds and feedback'],['space-settings','her','Your space','Names and opening animation'],['data-settings','lock','Data & privacy','Local backups, recovery and reset']].map(([id,icon,title,detail])=>'<a class="bare settings-row" href="#'+id+'" data-preferences="'+id+'">'+svg(icon)+'<span><strong>'+html(title)+'</strong><small>'+html(detail)+'</small></span>'+svg('next')+'</a>').join('')+
       '<a class="bare settings-row" href="#devices" data-sync>'+svg('shift')+'<span><strong>Sync and devices</strong><small>Pair or manage your devices</small></span>'+svg('next')+'</a></div></section>';
   }

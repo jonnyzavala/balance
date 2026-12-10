@@ -947,7 +947,7 @@ test('compact masthead exposes version, emblem, sync and settings section entry 
   await expect(studio.getByRole('link',{name:/Daylight & weather/})).toBeVisible();
   await expect(studio.getByRole('link',{name:/Sound & touch/})).toBeVisible();
   await expect(studio.getByRole('link',{name:/Data & privacy/})).toBeVisible();
-  await studio.getByRole('link',{name:/Sound & touch/})).click();
+  await studio.getByRole('link',{name:/Sound & touch/}).click();
   const settings=page.locator('.native-preferences');await expect(settings).toBeVisible();
   await expect(settings.locator('#sound-settings')).toBeVisible();
   await settings.getByRole('button',{name:'Close settings'}).click();
