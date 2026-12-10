@@ -589,7 +589,7 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   const save=page.getByRole('button',{name:'Save check-in'});
   await expect(save).toBeVisible();
   for(const [metric,value] of [['Mood','8'],['Anxiety','0']]){
-    await page.getByRole('checkbox',{name:new RegExp(metric)}).check();
+    await page.locator('#rating').getByRole('checkbox',{name:new RegExp(metric)}).check();
     await page.getByRole('slider',{name:metric+' rating'}).fill(value);
   }
   await save.click();
@@ -721,7 +721,7 @@ test('private check-ins edit, remove, filter and keep notes out of reports',asyn
   await page.getByRole('slider',{name:'Mood rating'}).fill('7');
   await page.getByRole('button',{name:'Save changes'}).click();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
-  await page.getByLabel('Show',{exact:true}).selectOption('custom');
+  await page.locator('#period').selectOption('custom');
   await expect(page.getByLabel('From',{exact:true})).toBeVisible();
   await page.getByLabel('Chart view').selectOption('individual');
   await expect(page.getByRole('img',{name:'Individual mood, energy and anxiety ratings'})).toBeVisible();
