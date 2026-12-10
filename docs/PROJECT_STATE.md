@@ -2,6 +2,12 @@
 
 **Start here:** [active backlog](BACKLOG.md) · [approved design](BALANCE_2_SPEC.md) · [private storage plan](PRIVATE_STORAGE_PLAN.md) · [release gates](RELEASE_GATES.md).
 
+## v0.13.14 · Restore the visual features
+
+The opt-in had shipped simplified summaries in place of several agreed visual features. The versioned replacement restores distinct outlined cards, a visible solar/lunar companion on workdays, Little Rituals with real interval bars and a right-aligned logging action, a rounded sleep schedule with distinct bedtime/join markers, line-item intention bars, and weekly activity segments. Sleep leaves incomplete nights blank; weekly patterns count distinct logged days, mark work/exception context, and never infer unrecorded activity. Ritual completion still uses the existing linked log and sync path. No data migration or storage changes; Classic remains default.
+
+Visual regression now captures the active layout’s sleep timeline, weekly patterns and Little Rituals from fictional snapshots. Browser acceptance includes an overnight example, a partial/blank night, duplicate records on one activity day, and one-tap ritual logging. The physical iPhone gate and secondary workflow parity remain open. Real Wellbeing/Prepare report remain gated by the private-storage plan; the fictional report is separate.
+
 ## v0.13.13 · Reversible same-device opt-in
 - The active implementation is versioned under `assets/v0.13.13/`; Classic Balance remains the default. From an existing device open Appearance → Try the new Balance. In the new interface use Current app to undo the choice, or Settings for Appearance, sync, and the original Daylight, Sound, and backup screens. Opt-in stores only a presentation preference, never a copy or transfer of records.
 - Studio uses the same production origin, local snapshot, service worker, pairing protocol and existing sync engine. Known conflicts and another-tab states block Studio writes. An open Studio editor blocks cloud replacement and automatic app updates. The offline shell caches the same version of the entry, module and stylesheet. Loopback `?design=studio` remains fixture-only and rejects paired state; no clinical privacy gate changed.
