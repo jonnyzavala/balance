@@ -321,3 +321,7 @@ dialog[data-editor=flex] {--accent:var(--green);--tint:var(--green-paper)}
 .sleep-key {display:flex;flex-wrap:wrap;gap:4px 11px;color:var(--quiet);font-size:.71rem;margin-block:6px 9px}
 .sleep-key span {display:flex;gap:5px;align-items:center}
 .sleep-key i {width:8px;height:8px;border-radius:50%}
+@media (max-width:360px) {
+  .balance-views {gap:2px}
+  .balance-views button {padding-inline:9px}
+}

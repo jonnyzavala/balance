@@ -754,6 +754,8 @@ test('new Balance restores real sleep charts, weekly segments and ritual progres
     state.workShifts={'2026-12-10':{start:'09:00',end:'21:00'}};
     state.exceptionDays=['2026-12-07'];
   }));
+  // Render from the persisted fixture, independent of resize/sync repaint timing.
+  await page.reload();
   const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
   await expect(studio.getByRole('img',{name:'Shift progress'})).toBeVisible();
   await expect(studio.getByRole('img',{name:'Daylight progress'})).toBeVisible();

@@ -140,7 +140,7 @@ function sleepChart(nights) {
   }).join('')+'</svg><div class="sleep-key"><span><i class="sleep-band"></i>Onset to wake</span><span><i class="sleep-partner"></i>Partner bedtime</span><span><i class="sleep-joined"></i>Joined bed</span></div>';
 }
 function balance(d,period,topic,filters,history) {
-  const chooser='<div class="filters" role="group" aria-label="Balance views">'+['Intention','Sleep','Patterns','History'].map(x=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(topic===x)+'">'+x+'</button>').join('')+'</div>';
+  const chooser='<div class="filters balance-views" role="group" aria-label="Balance views">'+['Intention','Sleep','Patterns','History'].map(x=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(topic===x)+'">'+x+'</button>').join('')+'</div>';
   if(topic==='History')return chapter('Balance','Look back','Activity history','Find a moment by date or name.','<button type="button" class="primary" data-open="past">'+svg('plus')+' Log past</button>')+chooser+historyView(d.day,filters,history);
   if(topic==='Patterns')return chapter('Balance','Step back and reflect','Your balance','A week of recorded activities, day by day.')+chooser+patternsView(d.patterns);
   if(topic==='Sleep'){
