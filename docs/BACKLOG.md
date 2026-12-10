@@ -1,5 +1,8 @@
 # Balance development backlog
 
+Shipped scope for 0.13.18 includes the Today adventure, openings, recurring gesture cards, two-time sleep entry and a shared-bedtime flag. Personal longitudinal wellbeing and personal report generation remain pending.
+
+
 ## Wellbeing and reports · v0.13.17
 
 Both Balance layouts link to a standalone fictional workbook. Optional mood, anxiety and energy check-ins, history, trends, clinician-specific agendas, report inclusion/exclusion and print share the same in-memory sample session. The page loads the existing report and wellbeing modules without the app snapshot, sync client or startup code. Leaving or reloading clears edits. Personal longitudinal records and reports remain pending owner-only storage, recovery and device verification. These workflows take priority over further cosmetic polish.
