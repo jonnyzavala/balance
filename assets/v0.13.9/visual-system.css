@@ -170,3 +170,17 @@ body:has(.stage-notice) .main-header .header-controls {grid-column:2}
 body #view .calm-day .solar-source .solar-settings {color:#f3f1ed!important}
 body #view .daily-log-actions .daily-sleep-button {background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 body #view .today-balance {background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+
+/* Keep the paper neutral; let daylight change the light washing over it. */
+html:root[data-theme] body {
+  background-image:linear-gradient(160deg,color-mix(in srgb,var(--section-ambient) 18%,var(--bg)),var(--bg) 200px);
+}
+body .main-header {
+  background-image:linear-gradient(110deg,color-mix(in srgb,var(--section-ambient) 24%,var(--bg)),var(--bg) 76%);
+}
+@media (max-width:350px) {
+  body #nav button:not(.active),body #nav button.active,
+  html.nav-compact body #nav button:not(.active),html.nav-compact body #nav button.active {
+    flex-direction:column;gap:2px;min-inline-size:0;margin-inline:0;padding-inline:1px;
+  }
+}
