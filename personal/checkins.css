@@ -56,3 +56,14 @@ input[type=date]{font:inherit;display:block;width:100%;min-width:0;border:1px so
 .report-topic-preview li{white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0}
 .report-topic-preview small{opacity:.75}
 @media print{#report svg{max-height:230px}#report li{break-inside:avoid}}
+
+#lifestyle summary{min-height:44px;padding:.5rem 0;cursor:pointer}
+#contextFile{max-width:100%;font:inherit}
+#contextReview{overflow-wrap:anywhere;font-size:.86rem}
+#contextComparison{margin-top:1rem}
+.compare-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;margin:.65rem 0;padding:.65rem;border:1px solid #a5aaa966;border-radius:10px}
+.compare-row small{display:block;font-size:.78rem;opacity:.8}
+.compare-row progress{grid-column:1/-1;appearance:none;width:100%;height:7px;border:none;border-radius:8px;background:#a5aaa944}
+.compare-row progress::-webkit-progress-bar{background:#a5aaa944;border-radius:8px}
+.compare-row progress::-webkit-progress-value{background:var(--tone);border-radius:8px}
+.compare-row progress::-moz-progress-bar{background:var(--tone);border-radius:8px}

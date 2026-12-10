@@ -1,5 +1,7 @@
 # Balance — living product specification
 
+Lifestyle/wellbeing comparisons use a deliberate local transfer of explicitly selected daily aggregates into the private vault; no raw journal content, credentials, direct database integration or clinical data flowing back to the ordinary app. Report inclusion of lifestyle context requires a separate explicit choice.
+
 Use stepped sliders for small ordered choices, visible current values, compact duration presets and custom input. Today opens personal check-ins via the separate private origin. Personal rating edits and optional notes must remain encrypted locally; notes are excluded from exported reports.
 
 The current four-tab interface must preserve the compact horizontal Me–Us–Partner gradient intention track with a position marker (no semicircular gauge), time/moment weighting, center-out daily direction with history drilldown, per-completion intention overrides independent of saved defaults, optional togetherness, reusable moment logging, and full plan completion/cancellation. These are parity requirements, not optional new features.

@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## v0.13.24 candidate · Private lifestyle comparisons
+- Export explicit dated summaries in Balance → Patterns; choose sleep, schedule, activity or intention. Import a reviewed file into the existing encrypted vault. Compare one mean rating per day with prior-night duration/timing, recorded activity, marked work/exception days and intention. Show group means, paired-day counts, missingness and noncausal caveats. No names, free text, raw clinical records or sync credentials in transfer. Context excluded from reports in this batch.
+- Pending CI, private-host deployment, native iPhone share/import and backup acceptance, optional report context sections, actual daylight-duration tracking, header/settings/haptics and legacy cleanup.
+
 ## Candidate · Selective visual appointment reports
 - Report recipient, since-appointment dates, section selection, individual rating exclusions, explicit topic opt-in and review. Shared visual PDF/PNG layout with bounded daily curves and selected topics. Private check-in notes and appointment narratives remain excluded.
 - Remaining: CI, private hosting release/recovery acceptance, safe comparisons with ordinary lifestyle records, header/settings/haptic consistency and legacy removal. No public app release bump.

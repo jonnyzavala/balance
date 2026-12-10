@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.24 candidate · Private lifestyle comparison bridge
+Based on merged PR #56 (selective visual reports). Balance → Patterns exports only explicitly selected daily aggregates to a user-managed JSON file; the file is unencrypted and must be handled privately. The private vault validates and previews import, merges selected fields by date, encrypts the result in payload v3 (old clients fail closed), and supports removal without changing ratings or agendas. Comparison uses equal-day averages and explicitly labels missing context and schedule flags; prior-night time is a bedtime-to-wake estimate, not measured sleep. No automatic cross-origin transfer or sync changes. Context does not enter reports yet. Fictional browser regression added; CI, Pages, separate private host and native iPhone verification pending.
+
 ## Candidate · Selective visual appointment reports
 Built on the clinician-agenda branch after fixing the save/report race. Private report setup selects recipient, dates, rating sections, individual check-ins and explicit clinician-specific topics. A shared document layout draws PDF/PNG pages with the same summaries, bounded trend lines, observations and selected topics; Unicode pages rasterize locally. No clinical notes or appointment narratives in exports; lock clears report state. Synthetic regression added; current CI and private-site deployment unverified. Existing main app version and ordinary synchronization unchanged.
 

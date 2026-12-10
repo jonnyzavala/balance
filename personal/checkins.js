@@ -15,6 +15,7 @@
   const dateLabel=s=>s.replace('T',' ');
   const API=BalancePrivateRecordEnvelope;
   let db, revision=0, secret='', records=[], generation=0, busy=false, restoreEnvelope=null, idle, editingId=null, historyRows=[];
+  let contexts=[],pendingContext=null,contextFileToken=0;
   let topics=[],appointments=[],vaultVersion=1,clinician='therapist',topicEditing=null,visibleTopics=[],visibleVisits=[];
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   function openDatabase(){
@@ -52,15 +53,43 @@
     clinicians.every(c=>t.recipients.includes(c)||!t.discussed[c]);
   const validVisit=v=>v&&stringLimit(v.id,100)&&clinicians.includes(v.clinician)&&dayValid(v.day)&&
     stringLimit(v.takeaways,2000)&&stringLimit(v.recommendations,2000);
+  const contextGroups={sleep:['sleepMinutes','bedtime'],schedule:['workMarked','exception'],activity:['outdoor','morning','reading','art','gaming','connection','loggedMoments'],intention:['intention','ratedMoments']};
+  const contextKeys=Object.values(contextGroups).flat();
+  function validContextValue(key,v){
+    if(v===null)return true;
+    if(['workMarked','exception','outdoor','morning','reading','art','gaming','connection'].includes(key))return typeof v==='boolean';
+    if(key==='intention')return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=10;
+    if(key==='sleepMinutes')return Number.isInteger(v)&&v>0&&v<1440;
+    if(key==='bedtime')return Number.isInteger(v)&&v>=0&&v<1440;
+    return Number.isInteger(v)&&v>0&&v<=1000000;
+  }
+  function validContext(row){
+    if(!row||typeof row!=='object'||Array.isArray(row)||!dayValid(row.day)||row.day>today())return false;
+    const fields=Object.keys(row).filter(k=>k!=='day');
+    return fields.length>0&&fields.every(k=>contextKeys.includes(k)&&validContextValue(k,row[k]));
+  }
+  function validContexts(rows,max=3660){
+    return Array.isArray(rows)&&rows.length<=max&&rows.every(validContext)&&new Set(rows.map(r=>r.day)).size===rows.length;
+  }
+  function parseTransfer(text){
+    const x=JSON.parse(text);
+    if(!x||x.format!=='balance-lifestyle-summary-v1'||Object.keys(x).some(k=>!['format','groups','rows'].includes(k))||
+      !Array.isArray(x.groups)||!x.groups.length||new Set(x.groups).size!==x.groups.length||!x.groups.every(g=>Object.hasOwn(contextGroups,g))||
+      !validContexts(x.rows,90)||!x.rows.length)throw Error('Invalid lifestyle summary');
+    const expected=x.groups.flatMap(g=>contextGroups[g]);
+    if(!x.rows.every(r=>Object.keys(r).length===expected.length+1&&expected.every(k=>Object.hasOwn(r,k))))throw Error('Invalid fields');
+    return x;
+  }
   function decode(text){
     const data=JSON.parse(text);
-    if(!data||![1,2].includes(data.version)||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
+    if(!data||![1,2,3].includes(data.version)||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
         typeof r.id==='string'&&(r.note===undefined||typeof r.note==='string'&&r.note.length<=1000)&&metrics.every(k=>r[k]===null||(Number.isInteger(r[k])&&r[k]>=0&&r[k]<=10))&&
         metrics.some(k=>r[k]!==null))||!unique(data.records))throw Error('Invalid records');
-    if(data.version===1)return {version:1,records:data.records,topics:[],appointments:[]};
+    if(data.version===1)return {version:1,records:data.records,topics:[],appointments:[],contexts:[]};
     if(!Array.isArray(data.topics)||!data.topics.every(validTopic)||!unique(data.topics)||
       !Array.isArray(data.appointments)||!data.appointments.every(validVisit)||!unique(data.appointments))throw Error('Invalid clinician records');
-    return data;
+    if(data.version===3&&!validContexts(data.contexts))throw Error('Invalid lifestyle records');
+    return {...data,contexts:data.version===3?data.contexts:[]};
   }
   async function gate(){
     const item=await read();
@@ -73,9 +102,9 @@
     q('enter').disabled=false;
   }
   function lock(){
-    generation++;clearTimeout(idle);secret='';records=[];topics=[];appointments=[];vaultVersion=1;clinician='therapist';topicEditing=null;visibleTopics=[];visibleVisits=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
+    generation++;clearTimeout(idle);secret='';records=[];topics=[];appointments=[];contexts=[];pendingContext=null;contextFileToken++;vaultVersion=1;clinician='therapist';topicEditing=null;visibleTopics=[];visibleVisits=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
     closeReport(false);for(const id of ['report','history','chart','topicList','appointmentList'])q(id).replaceChildren();
-    excludedRatings.clear();includedTopics.clear();resetReportSetup();
+    excludedRatings.clear();includedTopics.clear();resetReportSetup();resetContextUI();
     q('topicForm').reset();q('visitForm').reset();q('topicEditor').open=q('visitEditor').open=q('clinicalDetails').open=false;q('openCount').textContent='';q('sinceHint').textContent='Appointment dates can be used to set the rating report range.';
     editingId=null;historyRows=[];q('rating').reset();q('noteDetails').open=false;q('scales').replaceChildren();q('from').value=q('through').value='';q('content').hidden=q('lock').hidden=true;q('gate').hidden=false;status('');
     if(db)gate().catch(()=>status('Browser storage is unavailable.'));
@@ -152,7 +181,7 @@
     q('preview').disabled=busy||!b||!secret;
     const keys=[...q('series').querySelectorAll('input:checked')].map(i=>i.value).filter(k=>metrics.includes(k));
     q('chart').innerHTML=b?chart(rows,keys,q('chartMode').value):'';q('history').innerHTML=rows.length?table(rows,true):'';
-    renderReportSetup();
+    renderReportSetup();renderContext();
   }
   q('period').onchange=()=>{
     const custom=q('period').value==='custom';q('customDates').hidden=!custom;
@@ -173,18 +202,89 @@
     }
   };
   async function saveRecords(next,message){return saveVault(next,topics,appointments,message,vaultVersion);}
-  async function saveVault(next,nextTopics,nextAppointments,message,version=2){
+  async function saveVault(next,nextTopics,nextAppointments,message,version=Math.max(2,vaultVersion),nextContexts=contexts){
     if(!secret||busy)return false;
     busy=true;const epoch=generation;q('preview').disabled=true;q('saveRating').disabled=true;
     try{
-      const payload=version===1?{version:1,records:next}:{version:2,records:next,topics:nextTopics,appointments:nextAppointments};
+      const payload=version===1?{version:1,records:next}:{version,records:next,topics:nextTopics,appointments:nextAppointments,...(version===3?{contexts:nextContexts}:{})};
       decode(JSON.stringify(payload));
       const envelope=await API.seal(JSON.stringify(payload),secret,scope);
       if(epoch!==generation)return false;
       const rev=await write(envelope,revision);if(epoch!==generation)return false;
-      records=next;topics=nextTopics;appointments=nextAppointments;vaultVersion=version;revision=rev;render();renderClinical();status(message);return true;
+      records=next;topics=nextTopics;appointments=nextAppointments;contexts=nextContexts;vaultVersion=version;revision=rev;render();renderClinical();status(message);return true;
     }catch{if(epoch===generation)status('Save failed. Your previous entries are intact. If another tab saved a change, lock and reopen before retrying.');return false;}
     finally{busy=false;q('saveRating').disabled=false;q('preview').disabled=!secret||!bounds();}
+  }
+  function resetContextUI(){
+    q('contextFile').value='';q('contextReview').textContent='';q('contextImport').hidden=true;q('contextClear').hidden=true;
+    q('contextCoverage').textContent='';q('contextComparison').replaceChildren();q('contextDetails').open=false;
+    q('compareMetric').value='mood';q('compareFactor').value='sleep';
+  }
+  const contextLabels={sleep:'Sleep timing and duration',schedule:'Workday and exception flags',activity:'Activity indicators',intention:'Daily intention average'};
+  q('contextFile').onchange=async event=>{
+    if(!secret||busy)return;
+    const token=++contextFileToken,epoch=generation,file=event.target.files[0];
+    pendingContext=null;q('contextImport').hidden=true;q('contextReview').textContent='';
+    if(!file)return;
+    try{
+      if(file.size>256*1024)throw Error('Too large');
+      const candidate=parseTransfer(await file.text());
+      if(!secret||epoch!==generation||token!==contextFileToken)return;
+      pendingContext=candidate;
+      const dates=candidate.rows.map(r=>r.day).sort();
+      q('contextReview').textContent=candidate.rows.length+' dated summaries ('+dates[0]+' through '+dates.at(-1)+'). '+candidate.groups.map(g=>contextLabels[g]).join(', ')+'. Matching dates update only the selected categories.';
+      q('contextImport').hidden=false;
+    }catch{if(epoch===generation&&token===contextFileToken)q('contextReview').textContent='Invalid or unsupported summary. Existing records were not changed.';}
+  };
+  q('contextImport').onclick=async()=>{
+    if(!secret||busy||!pendingContext)return;
+    const candidate=pendingContext,merged=new Map(contexts.map(r=>[r.day,r]));
+    for(const r of candidate.rows)merged.set(r.day,{...merged.get(r.day),...r});
+    const next=[...merged.values()].sort((a,b)=>a.day.localeCompare(b.day));
+    if(!validContexts(next)){q('contextReview').textContent='Too many or invalid summaries. Existing records were not changed.';return;}
+    if(await saveVault(records,topics,appointments,'Lifestyle summaries imported.',3,next)){
+      pendingContext=null;q('contextFile').value='';q('contextReview').textContent='Imported into the encrypted vault. Remove the unencrypted transfer file.';q('contextImport').hidden=true;
+    }
+  };
+  q('contextClear').onclick=async()=>{
+    if(!secret||busy||!contexts.length||!window.confirm('Remove all imported lifestyle summaries? Ratings and clinician records will stay intact.'))return;
+    if(await saveVault(records,topics,appointments,'Lifestyle summaries removed.',3,[])){pendingContext=null;q('contextFile').value='';q('contextReview').textContent='';q('contextImport').hidden=true;}
+  };
+  q('compareMetric').onchange=q('compareFactor').onchange=()=>renderContext();
+  const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+  function comparisonGroups(pairs,factor){
+    const definitions={
+      sleep:[['Under 7 hours',r=>r.sleepMinutes<420],['7 hours or more',r=>r.sleepMinutes>=420]],
+      bedtime:[['6 PM–midnight',r=>r.bedtime>=1080],['Midnight–noon',r=>r.bedtime<720]],
+      loggedMoments:[['1–2 recorded moments',r=>r.loggedMoments<=2],['3+ recorded moments',r=>r.loggedMoments>=3]],
+      intention:[['Toward me',r=>r.intention<5],['Shared (5)',r=>r.intention===5],['Toward partner',r=>r.intention>5]],
+      workMarked:[['Marked workday',r=>r.workMarked===true],['Not marked workday',r=>r.workMarked===false]],
+      exception:[['Marked exception',r=>r.exception===true],['Not marked exception',r=>r.exception===false]]
+    };
+    const defs=definitions[factor]??[['Activity logged',r=>r[factor]===true],['No matching entry',r=>r[factor]===false]];
+    return defs.map(([name,test])=>({name,values:pairs.filter(p=>test(p.context)).map(p=>p.rating)}));
+  }
+  function renderContext(){
+    if(!secret)return;
+    q('contextClear').hidden=!contexts.length;
+    const b=bounds(),metric=q('compareMetric').value,factor=q('compareFactor').value;
+    const key=factor==='sleep'?'sleepMinutes':factor;
+    q('contextCoverage').textContent=contexts.length?contexts.length+' imported days. Reimport after changes to your main Balance records.':'No lifestyle summaries imported yet.';
+    if(!contexts.length||!b){q('contextComparison').innerHTML='<p class="quiet">Import summaries and select valid rating dates to compare.</p>';return;}
+    if(!metrics.includes(metric)||!contextKeys.includes(key))return;
+    const daily=new Map(),byDay=new Map(contexts.map(r=>[r.day,r]));
+    for(const r of selected()){
+      if(r[metric]===null)continue;const day=r.when.slice(0,10);
+      if(!daily.has(day))daily.set(day,[]);daily.get(day).push(r[metric]);
+    }
+    const pairs=[...daily].map(([day,values])=>({day,rating:mean(values),context:byDay.get(day)})).filter(p=>p.context&&p.context[key]!=null);
+    const groups=comparisonGroups(pairs,factor);
+    const compared=groups.reduce((n,g)=>n+g.values.length,0);
+    const cards=groups.map(g=>{const v=mean(g.values);return '<div class="compare-row '+metric+'"><div><strong>'+g.name+'</strong><small>'+g.values.length+' paired '+(g.values.length===1?'day':'days')+'</small></div><strong>'+(v===null?'—':v.toFixed(1)+'/10')+'</strong><progress aria-label="'+g.name+' mean rating" max="10" '+(v===null?'':'value="'+v+'"')+' '+(v===null?'hidden':'')+'></progress></div>';}).join('');
+    const chart=factor==='sleep'&&pairs.length?'<svg viewBox="0 0 330 160" role="img" aria-label="Prior-night duration versus daily rating">'+[0,5,10].map(n=>'<path class="guide" d="M30 '+(130-n*11)+'H318"/><text x="5" y="'+(134-n*11)+'">'+n+'</text>').join('')+pairs.map(p=>'<circle class="'+metric+'" cx="'+(30+288*p.context.sleepMinutes/1440)+'" cy="'+(130-p.rating*11)+'" r="3.5"><title>'+p.day+' · '+(p.context.sleepMinutes/60).toFixed(1)+'h · '+p.rating.toFixed(1)+'</title></circle>').join('')+'<text x="30" y="151">0h</text><text x="174" y="151" text-anchor="middle">12h</text><text x="318" y="151" text-anchor="end">24h</text></svg>':'';
+    q('contextComparison').innerHTML='<p class="quiet">'+compared+' of '+daily.size+' rated days included. '+(daily.size-compared)+' lack usable matching context for these groups.</p>'+cards+chart+
+      (compared<5?'<p class="quiet">Very few paired days; avoid interpreting differences as a reliable pattern.</p>':'')+
+      '<p class="quiet">These are descriptive averages, not evidence of cause. A day with no matching activity entry may still have included that activity.</p>';
   }
   function resetTopic(){
     topicEditing=null;q('topicForm').reset();q('topicTherapist').checked=clinician==='therapist';q('topicPsychiatrist').checked=clinician==='psychiatrist';
@@ -262,12 +362,12 @@
       if(!item&&!restoring&&pass!==q('confirm').value){status('The passphrases differ. Enter them again.');return;}
       if(item&&restoring)throw Error('Vault already exists');
       const envelope=item?.envelope??restoring;
-      const decoded=envelope?decode(await API.open(envelope,pass,scope)):{version:1,records:[],topics:[],appointments:[]};
+      const decoded=envelope?decode(await API.open(envelope,pass,scope)):{version:1,records:[],topics:[],appointments:[],contexts:[]};
       const sealed=envelope??await API.seal(JSON.stringify({version:1,records:[]}),pass,scope);
       if(epoch!==generation)return;
       const rev=item?.revision??await write(sealed,0);
       if(epoch!==generation)return;
-      revision=rev;records=decoded.records;topics=decoded.topics;appointments=decoded.appointments;vaultVersion=decoded.version;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
+      revision=rev;records=decoded.records;topics=decoded.topics;appointments=decoded.appointments;contexts=decoded.contexts;vaultVersion=decoded.version;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
       q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();render();renderClinical();activity();
     }catch{status('Could not open the vault. Check your passphrase, backup and browser storage.');}finally{busy=false;q('preview').disabled=!secret||!bounds();}
   };
