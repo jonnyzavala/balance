@@ -1,5 +1,10 @@
 # Balance development backlog
 
+## v0.13.21 candidate · Reconciled everyday UI
+- Restore the semicircular intention gauge, moments/time weighting, center-out daily bars and day-to-history drilldown; keep unrated and missing duration distinct.
+- Restore next-completion sliders in Tasks without changing saved action defaults, optional togetherness, save-as-reusable moment, saved-action removal and plan completion/cancellation.
+- Pending: CI and actual iPhone visual acceptance. Continue with real wellbeing edits, custom ranges, secure clinician agendas, comprehensive report charts, native settings and complete legacy presentation cleanup. Preserve four tabs, offline, sync and prior release assets. No other repository changes.
+
 Personal check-ins (0.13.20) use a dedicated owner-only origin and an encrypted browser-local vault. Balance → Mood links directly to the personal chart, history and appointment report. Household synchronization, sample data and the personal vault are independent. Multi-device cloud health sync and physical iPhone export/recovery acceptance remain pending.
 
 Adventures use the same budget, time, energy and setting preferences in Actions and Today. The generator can turn its current idea into a dated plan.

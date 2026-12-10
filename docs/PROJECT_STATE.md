@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.21 candidate · Everyday workflow and visual parity
+Based on merged #51 (v0.13.20). The active four-tab presentation restores the semicircular gauge, time weighting, center-out daily bars with history drilldown, next-completion task intention, optional togetherness, reusable moment logging, removal of saved actions, and plan completion/cancellation. Uses existing intention statistics, log, plan and guarded commit pathways. Prior assets and state/sync formats remain unchanged. Fictional regression added; CI, Pages and physical iPhone checks are not yet verified. The private site and privacy boundaries are unchanged.
+
 Personal check-ins (0.13.20) use a dedicated owner-only origin and an encrypted browser-local vault. Balance → Mood links directly to the personal chart, history and appointment report. Household synchronization, sample data and the personal vault are independent. Multi-device cloud health sync and physical iPhone export/recovery acceptance remain pending.
 
 Adventures use the same budget, time, energy and setting preferences in Actions and Today. The generator can turn its current idea into a dated plan.

@@ -664,3 +664,39 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
     await expect(target.getByRole('table')).toHaveCount(0);
   }finally{await recovered.close();}
 });
+
+test('restored next-completion intention, weighted gauge, day drilldown and plan lifecycle',async({page})=>{
+  await boot(page,'light',false,true);
+  const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
+  await page.evaluate(()=>commit(()=>{
+    state.responsibilities.find(x=>x.id==='home').intention=2;
+    state.log=[{id:'rated-long',name:'Fictional long moment',cat:'Other',day:date(),intention:10,duration:60},{id:'rated-short',name:'Fictional short moment',cat:'Other',day:date(),intention:0,duration:10}];
+    state.plans=[{id:'complete-plan',name:'Fictional completed plan',day:date(),time:'12:00'},{id:'cancel-plan',name:'Fictional canceled plan',day:date(),time:'15:00'}];
+  }));
+  await nav.getByRole('button',{name:'Actions',exact:true}).click();
+  await studio.getByRole('slider',{name:'Next log intention for Fictional responsibility'}).fill('8');
+  await studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true}).click();
+  const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
+  expect((await snapshot()).log.find(x=>x.source==='home:home').intention).toBe(8);
+  expect((await snapshot()).responsibilities.find(x=>x.id==='home').intention).toBe(2);
+  await nav.getByRole('button',{name:'Balance',exact:true}).click();
+  await expect(studio.getByRole('img',{name:'Mean intention 6.0 out of 10'})).toBeVisible();
+  await studio.getByRole('button',{name:'Time',exact:true}).click();
+  await expect(studio.getByRole('img',{name:'Mean intention 8.6 out of 10'})).toBeVisible();
+  await expect(studio.getByText('Missing time is excluded.',{exact:false})).toBeVisible();
+  await studio.locator('[data-history-day]').first().click();
+  await expect(studio.getByRole('heading',{name:'Activity history'})).toBeVisible();
+  await expect(studio.getByText('Fictional long moment',{exact:true})).toBeVisible();
+  await nav.getByRole('button',{name:'Plans',exact:true}).click();
+  await studio.getByRole('button',{name:'Edit Fictional completed plan'}).click();
+  await studio.getByRole('button',{name:'Complete and log activity'}).click();
+  await expect(studio.getByRole('heading',{name:'Complete plan'})).toBeVisible();
+  await studio.getByRole('button',{name:'Log completed plan'}).click();
+  expect((await snapshot()).log.some(x=>x.name==='Fictional completed plan')).toBe(true);
+  expect((await snapshot()).plans.some(x=>x.id==='complete-plan')).toBe(false);
+  await studio.getByRole('button',{name:'Edit Fictional canceled plan'}).click();
+  await studio.getByText('Cancel plan',{exact:true}).click();
+  await studio.getByRole('button',{name:'Confirm removal'}).click();
+  expect((await snapshot()).plans.some(x=>x.id==='cancel-plan')).toBe(false);
+  expect((await snapshot()).log.some(x=>x.name==='Fictional canceled plan')).toBe(false);
+});
