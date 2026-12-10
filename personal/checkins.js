@@ -147,7 +147,7 @@
   function render(){
     const b=bounds(),rows=selected();historyRows=rows;
     q('rangeError').hidden=!!b;q('rangeError').textContent=b?'':'Choose a start and end date in order, through today.';
-    q('preview').disabled=!b;
+    q('preview').disabled=busy||!b||!secret;
     const keys=[...q('series').querySelectorAll('input:checked')].map(i=>i.value).filter(k=>metrics.includes(k));
     q('chart').innerHTML=b?chart(rows,keys,q('chartMode').value):'';q('history').innerHTML=rows.length?table(rows,true):'';
   }
@@ -172,7 +172,7 @@
   async function saveRecords(next,message){return saveVault(next,topics,appointments,message,vaultVersion);}
   async function saveVault(next,nextTopics,nextAppointments,message,version=2){
     if(!secret||busy)return false;
-    busy=true;const epoch=generation;
+    busy=true;const epoch=generation;q('preview').disabled=true;q('saveRating').disabled=true;
     try{
       const payload=version===1?{version:1,records:next}:{version:2,records:next,topics:nextTopics,appointments:nextAppointments};
       decode(JSON.stringify(payload));
@@ -181,7 +181,7 @@
       const rev=await write(envelope,revision);if(epoch!==generation)return false;
       records=next;topics=nextTopics;appointments=nextAppointments;vaultVersion=version;revision=rev;render();renderClinical();status(message);return true;
     }catch{if(epoch===generation)status('Save failed. Your previous entries are intact. If another tab saved a change, lock and reopen before retrying.');return false;}
-    finally{busy=false;}
+    finally{busy=false;q('saveRating').disabled=false;q('preview').disabled=!secret||!bounds();}
   }
   function resetTopic(){
     topicEditing=null;q('topicForm').reset();q('topicTherapist').checked=clinician==='therapist';q('topicPsychiatrist').checked=clinician==='psychiatrist';
@@ -266,7 +266,7 @@
       if(epoch!==generation)return;
       revision=rev;records=decoded.records;topics=decoded.topics;appointments=decoded.appointments;vaultVersion=decoded.version;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
       q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();render();renderClinical();activity();
-    }catch{status('Could not open the vault. Check your passphrase, backup and browser storage.');}finally{busy=false;}
+    }catch{status('Could not open the vault. Check your passphrase, backup and browser storage.');}finally{busy=false;q('preview').disabled=!secret||!bounds();}
   };
   q('rating').onsubmit=async event=>{
     event.preventDefault();if(!secret||busy)return;
@@ -279,7 +279,7 @@
     if(await saveRecords(next,editingId?'Check-in updated.':'Check-in saved on this device.'))setupScales();
   };
   q('preview').onclick=()=>{
-    if(!secret||!bounds())return;
+    if(!secret||busy||!bounds())return;
     const rows=selected().map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety}));
     clearExport();
     q('exports').hidden=!rows.length;

@@ -720,7 +720,9 @@ test('private check-ins edit, remove, filter and keep notes out of reports',asyn
   await page.getByRole('button',{name:/Edit check-in/}).click();
   await page.getByRole('slider',{name:'Mood rating'}).fill('7');
   await page.getByRole('button',{name:'Save changes'}).click();
-  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+  await expect(page.locator('#status')).toHaveText('Check-in updated.');
+  await expect(page.locator('#history tbody tr')).toHaveCount(1);
+  await expect(page.locator('#history tbody tr td').nth(1)).toHaveText('7');
   await page.locator('#period').selectOption('custom');
   await expect(page.getByLabel('From',{exact:true})).toBeVisible();
   await page.getByLabel('Chart view').selectOption('individual');
