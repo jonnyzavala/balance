@@ -9,8 +9,10 @@ This is the active queue. Start from `main`, not the older preview branch. Use [
 
 - **BAL-10 · Visual feedback** (v0.13.12): Light theme uses softer daylight and shift cards, slimmer slider tracks with full touch targets, and a flat date grid with small selection, today and event marks. Prioritized ahead of History.
 
+- **BAL-12 · Reversible opt-in** (v0.13.13): Appearance opens the new design in the current installation, with a same-device preference and an explicit return route. The two layouts share the same records, pairing, and offline shell. Classic stays the default; paired conflicts are visible and protected; unfinished secondary workflows remain reachable through the original interface.
+
 ## Active · clean interface cutover
-- **BAL-11 · New presentation layer** ([#41](https://github.com/jonnyzavala/balance/issues/41)): the development-only Studio has all four main screens, its own component markup and its own stylesheet. Today logs moments and sleep; Actions adds, edits and completes saved actions; Plans selects days and edits plans and day settings; Balance shows intention and sleep summaries. It uses the existing commands and snapshot, not a parallel database. This is not shipped or at parity. The next preview milestone adds record history, active flex, and exception ranges. Still to carry over: settings and remaining secondary workflows; verify data, sync and offline parity before production cutover.
+- **BAL-11 · New presentation layer** ([#41](https://github.com/jonnyzavala/balance/issues/41)): the development-only Studio has all four main screens, its own component markup and its own stylesheet. Today logs moments and sleep; Actions adds, edits and completes saved actions; Plans selects days and edits plans and day settings; Balance shows intention and sleep summaries. It uses the existing commands and snapshot, not a parallel database. The new view is opt-in; its history, active flex, and exception ranges are implemented. Carry over the remaining secondary workflows and verify native iPhone behavior before any default change.
 - **Historical checkpoint:** [Draft #40](https://github.com/jonnyzavala/balance/pull/40) retains the styling experiment. Do not merge it.
 
 ## Next · parity within the clean redesign

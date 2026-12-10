@@ -640,3 +640,98 @@ test('studio reuses flex clock-out and exception range rules',async({page})=>{
   expect(store.exceptionDays).toEqual(['2026-12-10','2026-12-11','2026-12-12']);
   expect(store.workShifts).toEqual({'2026-12-10':{start:'09:00',end:'21:30'},'2026-12-11':{start:'07:00',end:'19:30'}});
 });
+
+test('installed Balance opts in from Appearance and switches back with the same local records',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'light',false,true);
+  await page.locator('#appearanceButton').click();
+  await page.getByRole('button',{name:'Try the new Balance'}).click();
+  const studio=page.locator('#balance-studio'), editor=studio.getByRole('dialog');
+  await expect(studio.getByRole('navigation')).toBeVisible();
+  await expect(studio.getByText('Local only',{exact:true})).toBeVisible();
+  await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+  await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional opt-in save');
+  expect(await page.evaluate(()=>[hasDrafts(),activeField(),releaseSafe()])).toEqual([true,true,false]);
+  await editor.getByRole('button',{name:'Save moment',exact:true}).click();
+  await expect(editor).toBeHidden();
+  expect(await page.evaluate(()=>hasDrafts())).toBe(false);
+  await page.goto('/');
+  await expect(studio.getByText('Fictional opt-in save',{exact:true})).toBeVisible();
+  await studio.getByRole('button',{name:'Settings',exact:true}).click();
+  await studio.getByRole('button',{name:'Dark',exact:true}).click();
+  await expect(studio).toHaveAttribute('data-theme','dark');
+  await studio.getByRole('link',{name:'Daylight, sound, backup and more'}).click();
+  await expect(page.locator('#settingsButton')).toHaveAttribute('aria-pressed','true');
+  await expect(studio).toHaveCount(0);
+  await page.reload();
+  expect(await page.evaluate(()=>[localStorage.getItem('balance-interface-v1'),JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.name==='Fictional opt-in save')])).toEqual([null,true]);
+});
+
+test('opt-in keeps paired sync and blocks conflicting writes without losing the open editor',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,'light',true,true);
+  let remote=fixture(),revision=1, pushes=0;
+  await page.route(/https?:\/\/[^/]+\.supabase\.co\//,async route=>{
+    const x=route.request().postDataJSON();
+    if(x.action==='pull')return route.fulfill({json:{workspace:'fictional-workspace',device:'current',revision,snapshot:remote}});
+    if(x.action==='push'){remote=x.payload.snapshot;pushes++;return route.fulfill({json:{conflict:false,revision:++revision}});}
+    if(x.action==='devices')return route.fulfill({json:{devices:[{id:'current',name:'Fictional phone',current:true}],recovery_enabled:true}});
+    return route.abort();
+  });
+  await page.goto('/?design=new');
+  const studio=page.locator('#balance-studio'),editor=studio.getByRole('dialog');
+  await expect(studio.getByRole('link',{name:'Sync and devices: Synced'})).toBeVisible();
+  await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+  await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional paired save');
+  await editor.getByRole('button',{name:'Save moment',exact:true}).click();
+  await expect(editor).toBeHidden();
+  await expect.poll(()=>pushes).toBe(1);
+  await expect(studio.getByRole('link',{name:'Sync and devices: Synced'})).toBeVisible();
+  expect(remote.log.some(x=>x.name==='Fictional paired save')).toBe(true);
+  await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+  await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional unsaved entry');
+  remote.log.unshift({id:'remote-only',name:'Fictional remote update',cat:'Other',day:remote.log[0].day});
+  revision++;
+  await page.evaluate(()=>syncCloud());
+  await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Fictional unsaved entry');
+  expect(await page.evaluate(()=>state.log.some(x=>x.id==='remote-only'))).toBe(false);
+  await page.evaluate(()=>{
+    commit(()=>state.log.unshift({id:'local-only',name:'Fictional local change',cat:'Other',day:date()}));
+  });
+  await page.evaluate(()=>syncCloud());
+  await expect.poll(()=>page.evaluate(()=>cloudStatus)).toBe('conflict');
+  await editor.getByRole('button',{name:'Save moment',exact:true}).click();
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Fictional unsaved entry');
+  expect(await page.evaluate(()=>state.log.some(x=>x.name==='Fictional unsaved entry'))).toBe(false);
+  await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(studio.getByRole('link',{name:'Sync and devices: Sync conflict'})).toBeVisible();
+  await studio.getByRole('link',{name:'Sync and devices: Sync conflict'}).click();
+  await expect(page.locator('#cloudDialog')).toBeVisible();
+  await expect(studio).toHaveCount(0);
+});
+
+test('opt-in shell reloads and saves offline on the original origin',async({browser,browserName})=>{
+  test.skip(browserName==='webkit','Desktop WebKit cannot reliably emulate offline service workers; native iPhone check remains separate.');
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:8080',viewport:{width:390,height:844},serviceWorkers:'allow',reducedMotion:'reduce'});
+  try {
+    const page=await context.newPage();
+    await page.addInitScript(data=>{if(!localStorage.getItem('balance-local-v01'))localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-launch-intro-v1','off')},fixture());
+    await page.goto('/?design=new');
+    const studio=page.locator('#balance-studio'),editor=studio.getByRole('dialog');
+    await expect(studio.getByRole('navigation')).toBeVisible();
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
+    await context.setOffline(true);
+    await page.goto('/');
+    await expect(studio.getByRole('link',{name:'Sync and devices: Offline · saved locally'})).toBeVisible();
+    await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+    await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional offline Studio save');
+    await editor.getByRole('button',{name:'Save moment',exact:true}).click();
+    await expect(editor).toBeHidden();
+    await page.reload();
+    await expect(studio.getByText('Fictional offline Studio save',{exact:true})).toBeVisible();
+    await studio.getByRole('link',{name:'Current app'}).click();
+    await expect(page.locator('#nav')).toBeVisible();
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.name==='Fictional offline Studio save'))).toBe(true);
+  } finally {await context.setOffline(false);await context.close();}
+});
