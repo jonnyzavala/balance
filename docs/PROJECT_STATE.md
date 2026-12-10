@@ -2,6 +2,11 @@
 
 **Start here:** [active backlog](BACKLOG.md) · [approved design](BALANCE_2_SPEC.md) · [private storage plan](PRIVATE_STORAGE_PLAN.md) · [release gates](RELEASE_GATES.md).
 
+## v0.13.13 · Reversible same-device opt-in
+- The active implementation is versioned under `assets/v0.13.13/`; Classic Balance remains the default. From an existing device open Appearance → Try the new Balance. In the new interface use Current app to undo the choice, or Settings for Appearance, sync, and the original Daylight, Sound, and backup screens. Opt-in stores only a presentation preference, never a copy or transfer of records.
+- Studio uses the same production origin, local snapshot, service worker, pairing protocol and existing sync engine. Known conflicts and another-tab states block Studio writes. An open Studio editor blocks cloud replacement and automatic app updates. The offline shell caches the same version of the entry, module and stylesheet. Loopback `?design=studio` remains fixture-only and rejects paired state; no clinical privacy gate changed.
+- The preview below and the experimental `studio/` sources are historical. Settings for remaining secondary workflows use the existing screens; full default replacement and physical iPhone acceptance remain open. No migration or deletion.
+
 ## Clean presentation cutover · Dec 10, 2026
 - Start from production v0.13.12, not [the styling draft](https://github.com/jonnyzavala/balance/pull/40). [Issue #41](https://github.com/jonnyzavala/balance/issues/41) replaces the override-by-override approach. Historical guidance below remains as release evidence, not a second active brief.
 - `studio/` is a development preview merged into main via [#42](https://github.com/jonnyzavala/balance/pull/42): explicit loopback `?design=studio`, no paired browsers or recovery sessions, no production routing change. A shadow-root UI owns its structure and stylesheet; it reads a typed-by-convention view model and delegates writes to the existing moment, action and plan commands. The production version, schema, worker, sync code and clinical permissions are unchanged.

@@ -7,6 +7,10 @@
 - Test saved records and in-memory drafts separately. Drafts survive rerenders but not a killed browser process. Never silently replace unreadable storage or automatically resolve a conflict. Validate backups before replacement; make destructive actions explicit.
 - Never report successful sync unless the server has confirmed the revision. Offline and revoked devices must not be described as synchronized.
 
+## Opt-in interface acceptance
+- On an existing installation (not a new origin or a newly installed copy), switch from Appearance; verify existing records and pairing still appear. Close and reopen, change appearance inside the new layout, then use Current app and verify the same records. Do not reset the app to solve a display issue.
+- Check that an open Studio editor prevents cloud replacement and automatic updates, that synced changes are visible after the editor closes, and that the Sync and devices link reaches the existing conflict controls. Confirm the shell loads offline with matching versioned Studio assets and supports a saved local entry and a return to Classic.
+
 ## Native iPhone manual acceptance (not covered by desktop WebKit)
 1. Open installed app from Home Screen, cold launch and foreground resume. Verify the top status strip, notch/Dynamic Island and home-indicator area in light/dark/automatic themes; rotate with a menu open. Native chrome is controlled partly by iOS.
 2. With a long form open, show/hide keyboard, use date/time and numeric pickers, switch tabs and themes, then return. Confirm fields do not zoom unexpectedly or extend outside cards and unsaved text remains.
