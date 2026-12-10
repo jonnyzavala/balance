@@ -25,3 +25,20 @@ input[type=date]{font:inherit;display:block;width:100%;min-width:0;border:1px so
 .scale input[type=range]::-moz-range-track{height:6px;border-radius:8px;background:var(--tone)}
 .scale input[type=range]::-webkit-slider-thumb{margin-top:-8px}
 @media(max-width:380px){td,th{font-size:.77rem;padding:.3rem .12rem}.record-edit,.record-remove{padding-inline:3px}}
+
+/* Private clinician agendas use the same compact card hierarchy. */
+#clinical h3{font-size:1rem;margin:1.1rem 0 .4rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#clinical h3 small{font-size:.78rem;font-weight:500}
+.clinician-switch{display:flex;gap:6px;margin:.8rem 0}
+.clinician-switch button{flex:1;min-height:44px}
+.clinician-switch button[aria-pressed=true]{background:#386c68;color:#fff;border-color:#386c68}
+.clinical-row{border:1px solid #a5aaa966;border-radius:12px;padding:.7rem;margin:.45rem 0;overflow-wrap:anywhere}
+.clinical-row small,.quiet{font-size:.82rem;opacity:.85}
+.topic-toggle{display:flex;align-items:flex-start;gap:8px;margin:0 0 .35rem}
+.topic-toggle input{margin-top:5px;accent-color:#386c68}
+.topic-toggle span,.private-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.discussed{text-decoration:line-through;opacity:.65}
+.clinical-row-actions{display:flex;justify-content:flex-end;gap:6px}
+.clinical-row-actions button,.clinical-row>[data-visit-remove]{font-size:.8rem;min-height:44px;border-color:transparent;background:none;padding:.3rem .5rem}
+.recipient-options{border:0;padding:0;margin:.5rem 0;display:flex;gap:12px;flex-wrap:wrap}
+.recipient-options label{margin:0}#clinical details>summary{min-height:44px;display:list-item;padding:.5rem 0}

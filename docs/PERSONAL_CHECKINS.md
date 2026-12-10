@@ -1,5 +1,10 @@
 # Personal check-ins
 
+## Candidate · Persistent clinician agendas
+The same encrypted device-local vault now supports independent therapist/psychiatrist discussion status, topics for one or both clinicians, appointment date/takeaways/recommendations and new follow-up topics. Unresolved items are retained. A report range can start on the last recorded appointment date for the selected clinician; without an appointment, choose explicit dates. Clinician text is not exported in this batch; report inclusion/exclusion and PDF/PNG chart parity remain open.
+
+Existing rating-only version 1 payloads and encrypted backups are accepted. The first clinician mutation atomically stores a version 2 payload under the same authenticated envelope scope and revision guard. Older clients reject version 2 rather than silently dropping clinical data; do not roll back the private client after migration. A backup made before migration remains an older snapshot, not a complete backup. Lock clears the new lists and form fields. Native iPhone recovery, actual hosted origin and private deployment remain unverified. No ordinary Balance sync, provider access, or network transmission.
+
 ## Candidate follow-through (v0.13.23)
 The private source supports editing/removing existing check-ins, optional encrypted notes (excluded from report inputs), custom/14-day ranges and metric toggles for daily or individual charts. Daily curves are bounded between adjacent recorded dates; no lines across missing days. Preview/print includes a chart; direct PDF/PNG exports still contain rating summaries/tables. Existing vaults and backups without notes remain compatible. Deployment to the separate trusted private site is independent of GitHub Pages; verify the exact origin, authorization and iPhone recovery/export before real use.
 
