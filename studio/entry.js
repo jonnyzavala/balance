@@ -28,7 +28,7 @@
         p, moon: sunlight.night, caption: sunlight.source === 'city' ? 'Local daylight' : 'Manual daylight'
       };
       const scene = !shift ? daylight : shift.phase === 'unknown' ? {
-        mode:'shift', label:'Workday', duration:'Shift hours not set', p:0, caption:'Set hours in the current scheduler'
+        mode:'shift', label:'Workday', duration:'Shift hours not set', p:0, caption:'Open day settings to set hours'
       } : {
         mode:'shift', label:shift.phase === 'before' ? 'Until shift starts' : shift.phase === 'after' ? 'Shift complete' :
           shift.flexEnd ? 'Until flexing home' : 'Until clock-out',
@@ -41,14 +41,43 @@
       return {
         dateLabel:reader.format(now), day:currentDay, name:state.profile.name.trim().split(/\s+/)[0],
         hour:now.getHours(), partner:partnerLabel(), dark:document.documentElement.dataset.theme === 'dark',
-        scene, dayType:exempt() ? 'Exception day' : shift ? 'Workday' : 'Regular day',
+        scene,
+        nights:weekDays.map(day=>addDateDays(day,-1)).reverse().map(day=>({day,...showSleep(day)})),
+        dayType:exempt() ? 'Exception day' : shift ? 'Workday' : 'Regular day',
         week:intentionStats(state.log.filter(x => weekDays.includes(x.day))),
         intention:intentionStats(records), last:state.log.filter(x => x.day === currentDay).slice(0,3).map(pick),
-        actions:careRecords().map(({id,type,name,group,done,ready,canDo,status}) => ({id,type,name,group,done,ready,canDo,status})),
+        actions:careRecords().map(({id,type,key,name,group,done,ready,canDo,status}) => ({id,type,key,name,group,done,ready,canDo,status})),
         workDays:[...state.workDays], exceptionDays:[...state.exceptionDays],
         plans:state.plans.map(({id,name,day,time}) => ({id,name,day,sortTime:time||'',time:time ? formatClock(time) : ''})),
         dates:windowDays.map(day => ({day,stats:intentionStats(records.filter(r => r.day === day))}))
       };
+    };
+    const showSleep = day => {
+      const row=state.sleep.find(x=>x.day===day);
+      const minutes=sleepMinutes(row);
+      return {minutes,recorded:!!row,summary:minutes===null?(row?'Time incomplete':'Not logged'):shiftDuration(minutes)};
+    };
+    const inputs = {
+      sleep(day) {
+        const row=state.sleep.find(x=>x.day===day);
+        return {day,...Object.fromEntries(['partnerBed','join','onset','wake','rise'].map(name=>[name,row?.[name]||'']))};
+      },
+      day(day) {
+        const shift=shiftFor(day);
+        return {day,work:workday(day),exception:exempt(day),start:shift?.start||'',end:shift?.end||'',flex:shift?.flexEnd||''};
+      },
+      plan(id) {
+        if(!id)return {};
+        const row=state.plans.find(x=>x.id===id);
+        return row && {name:row.name,day:row.day,time:row.time||'',duration:row.duration??'',confirmed:!!row.confirmed};
+      },
+      action(id) {
+        if(!id)return {name:'',intention:null,timing:'flexible',repeat:7,level:'full',planned:'',paused:false};
+        const a=careRecords().find(x=>x.key===id),r=a&&actionRecord(a);
+        if(!r)return null;
+        return {type:a.type,name:r.name,intention:intentionValue(r),together:r.together, timing:actionTiming(a,r),
+          repeat:a.type==='ritual'?r.interval:r.repeat||7,level:r.level||'full',planned:r.planned||'',paused:!!r.paused};
+      }
     };
     const pick = ({name,duration,intention}) => ({name,duration,intention});
     const actions = {
@@ -63,18 +92,71 @@
         intentionAction({intent:type,id});
         return state.log.length > before;
       },
-      plan(values) {
+      sleep(values) {
+        const times=['partnerBed','join','onset','wake','rise'];
+        if(!validDay(values.day)||!times.some(k=>values[k])||times.some(k=>values[k]&&!validTime(values[k])))return false;
+        // Same local snapshot format and rollback path as the installed sleep form.
+        const row={day:values.day,...Object.fromEntries(times.map(k=>[k,values[k]||'']))};
+        return commit(()=>{state.sleep=state.sleep.filter(x=>x.day!==row.day);state.sleep.unshift(row)},'Sleep entry saved');
+      },
+      day(values) {
+        const existing=inputs.day(values.day);
+        const marked=values.work==='on', exception=values.exception==='on';
+        const start=marked?(values.start||''):'',end=marked?(values.end||''):'';
+        if(!validDate(values.day)||Boolean(start)!==Boolean(end)||
+          marked&&!existing.work&&state.workDays.length>=10000||
+          exception&&!existing.exception&&state.exceptionDays.length>=10000)return false;
+        const old=shiftFor(values.day);
+        if(marked && old?.flexEnd && (!start || !shiftValid({start,end,flexEnd:old.flexEnd})))return false;
+        const shift = start?{start,end,...(old?.flexEnd?{flexEnd:old.flexEnd}:{}),
+          ...(correctedShiftEnd({start,end})?{customHours:true}:{})}:null;
+        if(shift&&!shiftValid(shift))return false;
+        // Work and exception flags are independent. Save them together or leave both unchanged.
+        return commit(()=>{
+          const flag=(days,on)=>[...new Set([...days.filter(d=>d!==values.day),...(on?[values.day]:[])])].sort();
+          state.workDays=flag(state.workDays,marked);state.exceptionDays=flag(state.exceptionDays,exception);
+          if(shift)state.workShifts[values.day]=shift;else delete state.workShifts[values.day];
+        },'Day settings saved');
+      },
+      action(values,id) {
+        const before=JSON.stringify(state.responsibilities);
+        const row=id?careRecords().find(x=>x.key===id):null;
+        if(id&&!row||!values.name.trim())return false;
+        const original=id?inputs.action(id):null;
+        // The underlying action command covers the distinct routine, ritual and household rules.
+        saveUnifiedAction({dataset:{id}}, {...values,together:typeof original?.together==='boolean'?(original.together?'yes':'no'):'',intention:values.intention??''});
+        if(!id)return JSON.stringify(state.responsibilities)!==before;
+        const after=inputs.action(id);
+        if(!after || after.name!==values.name.trim() || after.intention!==parseIntention(values.intention))return false;
+        if(row.type!=='routine'&&after.timing!==values.timing)return false;
+        if(values.timing==='repeat'&&row.type!=='routine'&&after.repeat!==Number(values.repeat))return false;
+        if(row.type==='routine'&&after.level!==values.level)return false;
+        if(row.type==='ritual'&&after.paused!==(values.paused==='on'))return false;
+        if(row.type==='home'&&actionRecord(row)?.stage!==5&&after.planned!==(values.planned||''))return false;
+        return true;
+      },
+      plan(values,id) {
         if (editingPlan || planningIdea || !values.name.trim() || !validDate(values.day) ||
             values.time && !validTime(values.time) || !validDuration(values.duration)) return false;
-        const before = state.plans.length;
-        savePlan(null, values);
-        return state.plans.length === before + 1;
+        const before=state.plans.length;
+        const found=id&&state.plans.find(x=>x.id===id);
+        if(id&&!found)return false;
+        // Pass the original idea association back so an edit never unlinks it.
+        editingPlan=id||null;
+        planningIdea=found?.ideaId||null;
+        try {
+          savePlan(null,values);
+          if(!id)return state.plans.length===before+1;
+          const after=inputs.plan(id);
+          return after?.name===values.name.trim()&&after.day===values.day&&after.time===(values.time||'')&&
+            String(after.duration)===String(values.duration||'')&&after.confirmed===(values.confirmed==='on');
+        } finally {editingPlan=null;planningIdea=null;}
       }
     };
     const path = new URL(location.href);
     path.searchParams.delete('design');
     path.searchParams.delete('report');
-    const view = mount(surface, {read, actions, exit:path.pathname + path.search, emblem:new URL('../branding/balance-emblem-v03-transparent.svg',entry).href});
+    const view = mount(surface, {read, inputs, actions, exit:path.pathname + path.search, emblem:new URL('../branding/balance-emblem-v03-transparent.svg',entry).href});
     shell.inert = true;
     shell.hidden = true;
     const update = () => { if (!document.hidden) view.refresh(); };

@@ -46,20 +46,20 @@ function sky(s) {
     '</svg><div class="arc-notes"><span>'+html(s.start||'')+'</span><span>'+html(s.end||'')+'</span></div></section>';
 }
 
-function actionCards(rows, partner, empty) {
+function actionCards(rows, partner, empty, edit=false) {
   const labels={me:'For me',us:'For us',her:'For '+partner,unassigned:'Other actions'};
   const panels=groups.map(group=>{
     const list=rows.filter(x=>x.group===group);
     if(!list.length)return '';
     return '<section class="folio action-card tone-'+group+'">'+panelHead(group==='unassigned'?'actions':group,labels[group],'<span class="count">'+list.length+'</span>')+
-      '<ul>'+list.map(x=>'<li><button type="button" class="check" data-complete="'+html(x.id)+'" data-kind="'+html(x.type)+'" aria-label="'+html((x.done?'Completed ': 'Complete ')+x.name)+'" '+(x.done||!x.canDo||!x.ready?'disabled':'')+'>'+ (x.done?svg('check'):'<span></span>')+'</button><div><strong>'+html(x.name)+'</strong><small>'+html(x.status)+'</small></div></li>').join('')+'</ul></section>';
+      '<ul>'+list.map(x=>'<li><button type="button" class="check" data-complete="'+html(x.id)+'" data-kind="'+html(x.type)+'" aria-label="'+html((x.done?'Completed ': 'Complete ')+x.name)+'" '+(x.done||!x.canDo||!x.ready?'disabled':'')+'>'+ (x.done?svg('check'):'<span></span>')+'</button><div><strong>'+html(x.name)+'</strong><small>'+html(x.status)+'</small></div>'+(edit?'<button type="button" class="bare row-edit" data-open="action" data-id="'+html(x.key)+'" aria-label="Edit '+html(x.name)+'">Edit</button>':'')+'</li>').join('')+'</ul></section>';
   }).join('');
   return panels || '<p class="empty">'+html(empty)+'</p>';
 }
 function today(d) {
   const next=d.dayType==='Exception day'?[]:d.actions.filter(x=>x.ready&&!x.done&&(d.dayType!=='Workday'||x.type==='routine')).slice(0,d.dayType==='Workday'?1:5);
   const greeting=d.hour<12?'Good morning':d.hour<18?'Good afternoon':'Good evening';
-  return '<div class="welcome"><div><p class="eyebrow">'+html(d.dateLabel)+'</p><h1>'+greeting+(d.name?', '+html(d.name):'')+'.</h1></div><span class="day-type">'+svg('plans')+html(d.dayType)+'</span></div>'+sky(d.scene)+
+  return '<div class="welcome"><div><p class="eyebrow">'+html(d.dateLabel)+'</p><h1>'+greeting+(d.name?', '+html(d.name):'')+'.</h1></div><button type="button" class="day-type" data-open="day" data-id="'+d.day+'" aria-label="Day settings">'+svg('plans')+html(d.dayType)+svg('next')+'</button></div>'+sky(d.scene)+
     '<div class="grid-today">'+weekly(d.week,d.partner)+'<section class="recent"><div class="section-heading"><h2>Logged today</h2><span>'+d.last.length+(d.last.length===3?' recent':'')+'</span></div>'+
       (d.last.length?'<ul>'+d.last.map(x=>'<li><strong>'+html(x.name)+'</strong><small>'+(x.duration?x.duration+' min':'')+'</small></li>').join('')+'</ul>':'<p class="empty">No moments logged yet.</p>')+'</section></div>'+
     '<section class="opportunities"><div class="section-heading"><h2>Little opportunities</h2><button type="button" class="bare" data-tab="Actions">All actions '+svg('next')+'</button></div>'+actionCards(next,d.partner,d.dayType==='Exception day'?'Normal reminders are paused.':'Nothing pressing right now.')+'</section>';
@@ -70,9 +70,9 @@ function chapter(tab,kicker,title,body,action='') {
 function actionsView(d,filter) {
   const ready=d.actions.filter(x=>x.ready&&!x.done);
   const visible=filter==='All'?d.actions:filter==='Later'?d.actions.filter(x=>!x.ready&&!x.done):ready;
-  return chapter('Actions','Make time for what matters','Saved actions',ready.length+' ready · '+d.actions.filter(x=>x.done).length+' done today')+
+  return chapter('Actions','Make time for what matters','Saved actions',ready.length+' ready · '+d.actions.filter(x=>x.done).length+' done today','<button type="button" class="primary" data-open="action">'+svg('plus')+' Add action</button>')+
     '<div class="filters" role="group" aria-label="Action list">'+['Ready','Later','All'].map(x=>'<button type="button" data-filter="'+x+'" aria-pressed="'+(filter===x)+'">'+x+'</button>').join('')+'</div>'+
-    '<div class="card-stack">'+actionCards(visible,d.partner,'No actions in this view.')+'</div>';
+    '<div class="card-stack">'+actionCards(visible,d.partner,'No actions in this view.',true)+'</div>';
 }
 
 function planView(d,selected,month) {
@@ -89,14 +89,24 @@ function planView(d,selected,month) {
     '<section class="folio agenda"><div class="calendar-head"><h2>'+html(monthLabel)+'</h2><div><button type="button" class="bare" data-month="now">Today</button><button type="button" class="bare" data-month="-1" aria-label="Previous month">'+svg('prev')+'</button><button type="button" class="bare" data-month="1" aria-label="Next month">'+svg('next')+'</button></div></div>'+
     '<div class="date-grid">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<div class="weekday">'+x+'</div>').join('')+'<span></span>'.repeat(start.getUTCDay())+dates.map(dayMarkup).join('')+'</div>'+
     '<div class="legend">'+['Plan','Workday','Exception'].map(x=>'<span><i data-marker="'+x+'"></i>'+x+'</span>').join('')+'</div>'+
-    '<div class="agenda-list"><div class="section-heading"><h2>'+html(dayLabel(selected))+'</h2></div>'+
-    (entries.length?'<ul>'+entries.map(x=>'<li><strong>'+html(x.name)+'</strong><small>'+html(x.time)+'</small></li>').join('')+'</ul>':'<p class="empty">No plans on this day.</p>')+'</div></section>';
+    '<div class="agenda-list"><div class="section-heading"><h2>'+html(dayLabel(selected))+'</h2><button type="button" class="bare" data-open="day" data-id="'+selected+'">Day settings</button></div>'+
+    (entries.length?'<ul>'+entries.map(x=>'<li><strong>'+html(x.name)+'</strong><small>'+html(x.time)+'</small><button type="button" class="bare row-edit" data-open="plan" data-id="'+html(x.id)+'" aria-label="Edit '+html(x.name)+'">Edit</button></li>').join('')+'</ul>':'<p class="empty">No plans on this day.</p>')+'</div></section>';
 }
-function balance(d,period) {
+function balance(d,period,topic) {
+  const chooser='<div class="filters" role="group" aria-label="Balance views">'+['Intention','Sleep'].map(x=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(topic===x)+'">'+x+'</button>').join('')+'</div>';
+  if(topic==='Sleep'){
+    const recorded=d.nights.filter(x=>x.minutes!==null);
+    const avg=recorded.length?Math.round(recorded.reduce((sum,n)=>sum+n.minutes,0)/recorded.length):null;
+    return chapter('Balance','Step back and reflect','Your balance','Sleep timing from your saved entries.')+chooser+
+      '<section class="folio daily">'+panelHead('moon','Sleep','<small>Last 7 nights</small>')+
+      '<div class="measure">'+(avg===null?'No complete nights yet':Math.floor(avg/60)+'h '+String(avg%60).padStart(2,'0')+'m average')+'</div>'+
+      '<p class="short-note">Based on '+recorded.length+' complete '+(recorded.length===1?'night':'nights')+'. Missing times are not counted.</p>'+
+      '<ul class="sleep-list">'+d.nights.map(x=>'<li><span>'+html(formatDay(x.day,{weekday:'short',month:'short',day:'numeric'}))+'</span><strong>'+html(x.summary)+'</strong><button type="button" class="bare row-edit" data-open="sleep" data-id="'+x.day+'" aria-label="'+(x.recorded?'Edit':'Log')+' sleep for '+html(dayLabel(x.day))+'">'+(x.recorded?'Edit':'Log')+'</button></li>').join('')+'</ul></section>';
+  }
   const stats=d.intention;
   const route=[['me','For me'],['us','For us'],['her','For '+d.partner]];
   const loc=stats.mean===null?null:Math.max(0,Math.min(1,stats.mean/10));
-  return chapter('Balance','Step back and reflect','Your balance','See where your recorded moments were directed.')+
+  return chapter('Balance','Step back and reflect','Your balance','See where your recorded moments were directed.')+chooser+
     '<div class="filters" role="group" aria-label="Date range">'+[7,30,90].map(x=>'<button type="button" data-period="'+x+'" aria-pressed="'+(x===period)+'">'+x+' days</button>').join('')+'</div>'+
     '<section class="folio berry">'+panelHead('balance','Intention','<small>'+stats.rated+' rated · '+stats.unknown+' unrated</small>')+
       '<div class="measure">'+(loc===null?'Not enough data':loc<.45?'Leaning toward me':loc>.55?'Leaning toward '+html(d.partner):'Near shared intention')+'</div>'+
@@ -107,20 +117,46 @@ function balance(d,period) {
     '<ul>'+d.dates.slice(-7).reverse().map(({day,stats:row})=>'<li><span>'+html(formatDay(day,{weekday:'short',month:'short',day:'numeric'}))+'</span><span class="scale" aria-hidden="true">'+(row.mean===null?'':'<span style="--position:'+row.mean*10+'%"></span>')+'</span><small>'+row.rated+' rated</small></li>').join('')+'</ul></section>';
 }
 
-function fields(kind,date) {
-  return '<label for="name">Name</label><input id="name" name="name" maxlength="160" required placeholder="'+(kind==='moment'?'What did you do?':'What are you planning?')+'">'+
-    (kind==='plan'?'<div class="when"><div><label for="day">Date</label><input id="day" name="day" type="date" value="'+date+'" required></div><div><label for="when">Time (optional)</label><input id="when" name="time" type="time"></div></div>':'<fieldset><legend>Intention <small>optional</small></legend><label class="opt-in"><input type="checkbox" id="rate"> Include a rating</label><label class="sr" for="rating">Intention: Me to Partner</label><input id="rating" name="intention" type="range" min="0" max="10" value="5" disabled><div class="range-labels"><span>Me</span><span>Us</span><span>Partner</span></div></fieldset>')+
-    '<label for="duration">Minutes <small>optional</small></label><input inputmode="numeric" id="duration" name="duration" type="number" min="1" max="1440"><p role="alert" class="form-error" hidden></p>';
+const sleepFields=[['onset','Fell asleep'],['wake','Woke up'],['partnerBed','Partner went to bed'],['join','Joined partner'],['rise','Got out of bed']];
+const input=(key,label,type,value,extra='')=>'<div class="field"><label for="'+key+'">'+label+'</label><input id="'+key+'" name="'+key+'" type="'+type+'" value="'+html(value)+'" '+extra+'></div>';
+const checkbox=(key,label,on)=>'<label class="opt-in"><input type="checkbox" name="'+key+'" id="'+key+'" '+(on?'checked':'')+'> '+label+'</label>';
+const group=(label,content)=>'<section class="field-group"><h3>'+label+'</h3>'+content+'</section>';
+const select=(key,label,value,options)=>'<div class="field"><label for="'+key+'">'+label+'</label><select id="'+key+'" name="'+key+'">'+options.map(([k,n])=>'<option value="'+html(k)+'" '+(k===value?'selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+function rating(value) {
+  return '<fieldset><legend>Intention <small>optional</small></legend>'+checkbox('rate','Include a rating',value!=null)+
+  '<label class="sr" for="rating">Intention: Me to Partner</label><input id="rating" name="intention" type="range" min="0" max="10" value="'+(value??5)+'" '+(value==null?'disabled':'')+'>'+
+  '<div class="range-labels"><span>Me</span><span>Us</span><span>Partner</span></div></fieldset>';
+}
+function fields(kind, row, today) {
+  if(kind==='sleep')return input('day','Night starting on','date',row.day,'required max="'+today+'"')+
+    group('Sleep and wake', '<div class="when">'+sleepFields.slice(0,2).map(([k,n])=>input(k,n,'time',row[k])).join('')+'</div>')+
+    '<details class="more-fields"><summary>Optional times</summary><div class="when">'+sleepFields.slice(2).map(([k,n])=>input(k,n,'time',row[k])).join('')+'</div></details>';
+  if(kind==='day')return '<input type="hidden" name="day" value="'+html(row.day)+'">'+
+    group('Day type',checkbox('work','Workday',row.work)+checkbox('exception','Pause normal reminders',row.exception)+'<p class="short-note">A workday can also be an exception day.</p>')+
+    '<div id="hours" '+(!row.work?'hidden':'')+'>'+group('Shift hours','<div class="when">'+input('start','Starts','time',row.start)+input('end','Ends','time',row.end)+'</div>'+
+      (row.flex?'<p class="short-note">A flex time is already set. Remove it in the current app before changing hours that would conflict.</p>':'<p class="short-note">Leave both times blank if your hours aren’t set.</p>'))+'</div>';
+  const name=input('name','Name','text',row.name,'required maxlength="'+(kind==='action'?(row.type==='routine'?100:120):160)+'"');
+  if(kind==='action'){
+    const timings=[['flexible','Whenever'],['once','One time'],['repeat','Recurring']].filter(([k])=>row.type==='routine'?k==='repeat':row.type==='ritual'?k!=='once':true);
+    return name+rating(row.intention)+group('Schedule',select('timing','Timing',row.timing,timings)+
+      (row.type==='routine'?select('level','Availability',row.level,[['recovery','All days'],['reduced','Reduced and full'],['full','Full only']]):
+      '<div id="repeat-block" '+(row.timing!=='repeat'?'hidden':'')+'>'+input('repeat','Repeat every (days)','number',row.repeat,'min="1" max="365"')+'</div>'+
+      (row.type==='ritual'?checkbox('paused','Pause reminders',row.paused):input('planned','Start date (optional)','date',row.planned))));
+  }
+  const duration=input('duration','Minutes (optional)','number',row.duration,'inputmode="numeric" min="1" max="1440"');
+  if(kind==='plan')return name+group('When','<div class="when">'+input('day','Date','date',row.day,'required')+input('time','Time (optional)','time',row.time)+'</div>')+
+    '<details class="more-fields" '+(row.duration||row.confirmed?'open':'')+'><summary>Plan details</summary>'+duration+checkbox('confirmed','Confirmed',row.confirmed)+'</details>';
+  return name+rating(null)+duration;
 }
 
-export function mount(host,{read,actions,exit,emblem}) {
+export function mount(host,{read,inputs,actions,exit,emblem}) {
   const root=host.attachShadow({mode:'open'});
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';stylesheet.href=new URL('./design.css',import.meta.url).href;
   root.append(stylesheet);
   const shell=document.createElement('div');shell.className='surface';root.append(shell);
   const message=document.createElement('div');message.className='sr';message.setAttribute('role','status');root.append(message);
-  let tab='Today', filter='Ready', period=7, selected=read().day, month=selected.slice(0,7), dialog=null;
+  let tab='Today', filter='Ready', period=7, topic='Intention', selected=read().day, month=selected.slice(0,7), dialog=null;
   const iconTabs=Object.entries(chapterIcons);
   const status=t=>{message.textContent=t;};
   function paint() {
@@ -129,51 +165,74 @@ export function mount(host,{read,actions,exit,emblem}) {
     host.dataset.theme=d.dark?'dark':'light';
     shell.dataset.chapter=tab;
     shell.innerHTML='<header class="masthead"><div><img src="'+html(emblem)+'" width="28" height="28" alt=""><strong>Balance</strong><small>Design preview</small></div><a href="'+html(exit)+'">Current app '+svg('next')+'</a></header>'+
-      '<main id="chapter">'+({Today:()=>today(d),Actions:()=>actionsView(d,filter),Plans:()=>planView(d,selected,month),Balance:()=>balance(d,period)}[tab]())+'</main>'+
-      (tab==='Today'?'<div class="quick"><button type="button" class="primary" data-open="moment">'+svg('plus')+' Log moment</button></div>':'')+
+      '<main id="chapter">'+({Today:()=>today(d),Actions:()=>actionsView(d,filter),Plans:()=>planView(d,selected,month),Balance:()=>balance(d,period,topic)}[tab]())+'</main>'+
+      (tab==='Today'?'<div class="quick"><button type="button" class="bare quick-sleep" data-open="sleep">'+svg('moon')+' Log sleep</button><button type="button" class="primary" data-open="moment">'+svg('plus')+' Log moment</button></div>':'')+
       '<nav aria-label="Balance screens">'+iconTabs.map(([label,mark])=>'<button type="button" data-tab="'+label+'" '+(tab===label?'aria-current="page"':'')+'>'+svg(mark)+'<span>'+label+'</span></button>').join('')+'</nav>';
   }
-  function open(kind) {
-    const title=kind==='moment'?'Log a moment':'Add a plan';
+  function open(kind, id) {
+    const now=read().day;
+    const previous=new Date(now+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
+    const row=kind==='moment'?{}:kind==='sleep'?inputs.sleep(id||iso(previous)):kind==='day'?inputs.day(id||selected):inputs[kind](id);
+    if(!row){status('This entry is no longer available.');return;}
+    if(kind==='plan'&&!row.day)row.day=selected;
+    const title={moment:'Log a moment',plan:id?'Edit plan':'Add a plan',sleep:'Log sleep',day:'Day settings',action:id?'Edit action':'Add an action'}[kind];
+    const save={moment:'Save moment',plan:id?'Save changes':'Save plan',sleep:'Save sleep',day:'Save day',action:id?'Save changes':'Save action'}[kind];
     const d=document.createElement('dialog');dialog=d;
+    d.dataset.editor=kind;
     d.setAttribute('aria-labelledby','editor-title');
-    d.innerHTML='<form><header><p class="eyebrow">'+(kind==='moment'?'Today':'Plans')+'</p><h2 id="editor-title">'+title+'</h2></header><div class="sheet-fields">'+
-      fields(kind,selected)+'</div><footer><button type="button" class="bare" data-dismiss>Cancel</button><button class="primary">Save '+(kind==='moment'?'moment':'plan')+'</button></footer></form>';
+    d.innerHTML='<form><header><p class="eyebrow">'+html(kind==='day'?dayLabel(row.day):tab)+'</p><h2 id="editor-title">'+title+'</h2></header><div class="sheet-fields">'+
+      fields(kind,row,now)+'<p role="alert" class="form-error" hidden></p></div><footer><button type="button" class="bare" data-dismiss>Cancel</button><button class="primary">'+save+'</button></footer></form>';
     root.append(d);
+    const form=d.querySelector('form');
     d.querySelector('[data-dismiss]').addEventListener('click',()=>d.close());
-    d.addEventListener('change',ev=>{if(ev.target.id==='rate')d.querySelector('#rating').disabled=!ev.target.checked;});
+    d.addEventListener('change',ev=>{
+      const target=ev.target;
+      if(target.id==='rate')form.elements.intention.disabled=!target.checked;
+      if(target.id==='work')d.querySelector('#hours').hidden=!target.checked;
+      if(target.id==='timing'&&d.querySelector('#repeat-block'))d.querySelector('#repeat-block').hidden=target.value!=='repeat';
+      if(kind==='sleep'&&target.id==='day'&&target.value){
+        const saved=inputs.sleep(target.value);
+        for(const [key] of sleepFields)form.elements[key].value=saved[key];
+      }
+    });
     let saved=false;
     d.addEventListener('close',()=>{
       d.remove();dialog=null;
       if(saved)paint();
-      shell.querySelector('[data-open="'+kind+'"]')?.focus({preventScroll:true});
-      if(saved)status(kind==='moment'?'Moment saved.':'Plan saved.');
+      const trigger=[...shell.querySelectorAll('[data-open]')].find(x=>x.dataset.open===kind&&(x.dataset.id||'')===(id||''));
+      const fallback=shell.querySelector('h1');
+      if(!trigger)fallback?.setAttribute('tabindex','-1');
+      (trigger||fallback)?.focus({preventScroll:true});
+      if(saved)status('Changes saved.');
     });
-    d.querySelector('form').addEventListener('submit',ev=>{
+    form.addEventListener('submit',ev=>{
       ev.preventDefault();
-      const values=Object.fromEntries(new FormData(ev.currentTarget));
-      if(kind==='moment'&&!Object.hasOwn(values,'intention'))values.intention='';
-      if (!actions[kind](values)) {
+      const values=Object.fromEntries(new FormData(form));
+      if((kind==='moment'||kind==='action')&&!Object.hasOwn(values,'intention'))values.intention='';
+      if (!actions[kind](values,id)) {
         const error=d.querySelector('.form-error');error.hidden=false;
-        error.textContent='The entry was not saved. Check the fields and try again.';
+        error.textContent=kind==='day'?'Check that the shift ends after it starts and that it doesn’t conflict with a saved flex time.':'The entry was not saved. Check the fields and try again.';
         return;
       }
       if(kind==='plan'){selected=values.day;month=selected.slice(0,7);}
+      if(kind==='action'&&!id)filter='All';
       saved=true;d.close();
     });
-    d.showModal();d.querySelector('#name').focus();
+    d.showModal();
+    d.querySelector('.sheet-fields input:not([type=hidden]):not(:disabled)')?.focus();
   }
   shell.addEventListener('click',ev=>{
     const b=ev.target.closest('button');if(!b)return;
     const data=b.dataset;
-    if(data.open){open(data.open);return;}
+    if(data.open){open(data.open,data.id);return;}
     if(data.tab){
       const fromNav=b.closest('nav');
       tab=data.tab; paint(); host.scrollTop=0;
       (fromNav?shell.querySelector('nav [aria-current]'):shell.querySelector('h1'))?.setAttribute('tabindex','0');
       (fromNav?shell.querySelector('nav [aria-current]'):shell.querySelector('h1'))?.focus({preventScroll:true});
-    } else if(data.filter||data.period||data.date||data.month) {
+    } else if(data.filter||data.period||data.date||data.month||data.topic) {
       if(data.filter)filter=data.filter;
+      if(data.topic)topic=data.topic;
       if(data.period)period=Number(data.period);
       if(data.date)selected=data.date;
       if(data.month==='now'){selected=read().day;month=selected.slice(0,7);}

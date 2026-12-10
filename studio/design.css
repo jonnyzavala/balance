@@ -198,3 +198,25 @@ dialog input[type=range]:disabled {opacity:.4}
 @media (min-width:590px) {.grid-today {grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:start}}
 @media (max-width:355px) {.masthead small{display:none}.chapter .primary {padding-inline:8px}.calendar-head .bare {min-width:40px}}
 @media (forced-colors:active) {.primary,.date[aria-pressed=true] > span:first-child {border-color:ButtonText}.scale,.triplet span {border:1px solid CanvasText}}
+
+/* One reading order across editors: essentials, optional details, then actions. */
+.day-type {border:1px solid color-mix(in srgb,var(--gold) 34%,var(--line));min-height:44px}
+.day-type:hover,.quick-sleep:hover {filter:brightness(.94)}
+.quick {gap:8px;justify-content:space-between}
+.quick-sleep {pointer-events:auto;background:var(--surface);border:1px solid var(--line);color:var(--quiet)}
+.row-edit {margin-inline-start:auto;flex:none;color:var(--accent)}
+.agenda-list li {align-items:center}
+.agenda-list li strong,.action-card li div {min-width:0}
+.sleep-list li {min-height:46px;height:auto}
+.sleep-list strong {overflow-wrap:anywhere}
+dialog[data-editor=sleep] {--accent:var(--lavender);--tint:var(--lavender-paper)}
+dialog[data-editor=action] {--accent:var(--green);--tint:var(--green-paper)}
+dialog[data-editor=plan] {--accent:var(--blue);--tint:var(--blue-paper)}
+dialog .sheet-fields {gap:13px}
+dialog .field {display:grid;gap:3px;min-width:0}
+dialog .field-group {display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
+dialog .field-group h3 {color:var(--accent);font-size:.97rem;letter-spacing:-.02em}
+dialog .more-fields {border-top:1px solid var(--line);padding-top:4px}
+dialog .more-fields summary {color:var(--quiet);font-size:.88rem;font-weight:660;min-height:44px;padding:11px 2px;cursor:pointer}
+dialog select {font:inherit;color:inherit;width:100%;min-height:44px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:6px 7px}
+dialog [hidden] {display:none!important}
