@@ -1,5 +1,7 @@
 # Active handoff — cohesive redesign of the existing app
 
+Adventures use the same budget, time, energy and setting preferences in Actions and Today. The generator can turn its current idea into a dated plan.
+
 The 0.13.18 source removes Classic navigation, puts the weekly summary below the daylight scene, and adds adventures, opportunities and simplified rituals. The wellbeing chart and report workbook still use fictional data. Historical assets are retained for version integrity.
 
 
