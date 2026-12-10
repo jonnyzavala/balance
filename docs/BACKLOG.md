@@ -1,5 +1,10 @@
 # Balance development backlog
 
+## Wellbeing and reports · v0.13.17
+
+Both Balance layouts link to a standalone fictional workbook. Optional mood, anxiety and energy check-ins, history, trends, clinician-specific agendas, report inclusion/exclusion and print share the same in-memory sample session. The page loads the existing report and wellbeing modules without the app snapshot, sync client or startup code. Leaving or reloading clears edits. Personal longitudinal records and reports remain pending owner-only storage, recovery and device verification. These workflows take priority over further cosmetic polish.
+
+
 ## v0.13.16 · Reference checklist and controls
 
 Implemented in the release candidate: reference checklist layout, counts, completed rows and white slider handles. Pending: compare rendered phone screens for rituals, adventures, charts and wellbeing flows with the original references; track functional gaps independently.

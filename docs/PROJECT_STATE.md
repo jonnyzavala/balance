@@ -1,5 +1,10 @@
 # Active handoff — cohesive redesign of the existing app
 
+## Wellbeing and reports · v0.13.17
+
+Both Balance layouts link to a standalone fictional workbook. Optional mood, anxiety and energy check-ins, history, trends, clinician-specific agendas, report inclusion/exclusion and print share the same in-memory sample session. The page loads the existing report and wellbeing modules without the app snapshot, sync client or startup code. Leaving or reloading clears edits. Personal longitudinal records and reports remain pending owner-only storage, recovery and device verification. These workflows take priority over further cosmetic polish.
+
+
 ## v0.13.16 · Reference checklist and controls
 
 The versioned redesign now shows Today’s saved intentions directly after the daylight scene. Checking a row keeps it visible with a neutral check, muted struck text and an updated group fraction. Foundation, responsibilities and connection use coordinated blue, teal and rose accents. The redesigned editor and Classic sliders use rounded white handles. The redesign remains opt-in. Local unit suite: 30 passed. Mobile regression coverage added for completion, persistence and narrow layouts. Browser CI and physical-device review pending.
@@ -252,7 +257,7 @@ v0.13.7 compact controls candidate. Based on merged 5a7a620. Shared value rows, 
 ## v0.7.5 — Foreground app updates
 - User reports installed iPhone Balance stays on original installed version, unlike Nauvis. Read Nauvis service-worker.js and index.html (read-only): both apps previously network-first, Nauvis also registers worker on load; no explicit foreground update code found. iOS may resume existing document and HTTP cache may return old shell; exact device cause not proven.
 - Balance commits 7082d03ca18c67c8e2639b30e23b8182593e2e9f and b11459d73671260779c3aa3809659ddd67dceeba: release.json check at launch, focus, pageshow, visibility/online changes, periodic foreground check, numeric version comparison, fresh query and no-store fetch, safe automatic cache-busted navigation, manual check/update from version dialog, visible update arrow. Defer automatic reload during unsaved forms, open dialog, active sync, intro or other-tab conflict; protect against repeated reload attempts for 60 seconds using session storage. Local data and session keys unchanged. Worker registered with updateViaCache:none.
-- Worker commit cc21d6f2f011913999620bdd994d6d45f41d1a70: fresh install cache requests, no-store network-first shell, scoped cache cleanup and offline fallback; release.json intentionally excluded from worker caching. Release marker commit 8c6612907ae57e121c611ed58fac70e6511d96b5. For each future release, bump APP_RELEASE, header/changelog/meta version, SW cache and release.json together; ideally atomic release commit, or publish release.json last. 
+- Worker commit cc21d6f2f011913999620bdd994d6d45f41d1a70: fresh install cache requests, no-store network-first shell, scoped cache cleanup and offline fallback; release.json intentionally excluded from worker caching. Release marker commit 8c6612907ae57e121c611ed58fac70e6511d96b5. For each future release, bump APP_RELEASE, header/changelog/meta version, SW cache and release.json together; ideally atomic release commit, or publish release.json last.
 - 14 simulated UI checks and 8 mocked version lifecycle checks passed. Actual installed iPhone upgrade unverified. Old cached documents lack this update code until they load v0.7.5 once; force-quit installed app and reopen online, potentially twice for worker activation. Do not clear storage or delete installation as a first step. No backend changes or Nauvis writes.
 
 ## v0.7.4 — iOS status edge stabilization

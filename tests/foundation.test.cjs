@@ -16,9 +16,13 @@ test('invalid backup is rejected before modifying local records',()=>{const {run
 test('intention scale preserves explicit legacy tags and unknown records; weights time independently',()=>{const {run}=isolatedApp();assert.equal(run("intentionValue({audience:'me'})"),0);assert.equal(run("intentionValue({audience:'us'})"),5);assert.equal(run("intentionValue({cat:'Connection'})"),null);assert.equal(run("intentionValue({audience:'her',intention:null})"),null);assert.equal(run("intentionStats([{intention:2,duration:45},{intention:8,duration:15},{cat:'Other'}]).mean"),5);assert.equal(run("intentionStats([{intention:2,duration:45},{intention:8,duration:15},{cat:'Other'}],'minutes').mean"),3.5);assert.equal(run("intentionStats([{cat:'Connection'}]).mean"),null);assert.equal(run("validIntentionalFields({intention:11})"),false);assert.equal(run("validIntentionalFields({intention:5,together:true})"),true);assert.equal(run("validIntentionalFields({intention:'5'})"),false)});
 
 const sampleReport=require(path.join(root,dir,'report.js'));
-test('sample report is unavailable outside explicit loopback demo mode',()=>{
+test('sample report is limited to the standalone sample page or explicit loopback mode',()=>{
   assert.equal(sampleReport.enabled({hostname:'127.0.0.1',search:'?report=demo'}),true);
   assert.equal(sampleReport.enabled({hostname:'localhost',search:''}),false);
+  const live='https://jonnyzavala.github.io/balance/';
+  assert.equal(sampleReport.enabled(new URL(dir+'/wellbeing.html',live)),true);
+  assert.equal(sampleReport.enabled(new URL('?report=demo',live)),false);
+  assert.equal(sampleReport.enabled(new URL(dir+'/wellbeing.html','https://unrelated.test/balance/')),false);
   assert.equal(sampleReport.enabled({hostname:'example.test',search:'?report=demo'}),false);
 });
 test('sample report exclusion changes summaries, leaves zero ratings intact and isolates clinician topics',()=>{

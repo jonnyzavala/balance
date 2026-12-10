@@ -1,6 +1,6 @@
 /* Balance offline shell. Never cache API calls, release probes or user records. */
-const CACHE='balance-shell-v0.13.16';
-const FILES=['./','./index.html','./assets/v0.13.16/entry.js','./assets/v0.13.16/view.mjs','./assets/v0.13.16/design.css','./assets/v0.13.16/styles.css','./assets/v0.13.16/visual-system.css','./assets/v0.13.16/report.css','./assets/v0.13.16/report.js','./assets/v0.13.16/wellbeing-demo.css','./assets/v0.13.16/wellbeing-demo.js','./assets/v0.13.16/appointments-demo.css','./assets/v0.13.16/appointments-demo.js','./assets/v0.13.16/audio.js','./assets/v0.13.16/release.js','./assets/v0.13.16/state.js','./assets/v0.13.16/sync.js','./assets/v0.13.16/app.js','./assets/v0.13.16/startup.js','./icon.svg','./branding/balance-emblem-v03-transparent.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='balance-shell-v0.13.17';
+const FILES=['./','./index.html','./assets/v0.13.17/wellbeing.html','./assets/v0.13.17/entry.js','./assets/v0.13.17/view.mjs','./assets/v0.13.17/design.css','./assets/v0.13.17/styles.css','./assets/v0.13.17/visual-system.css','./assets/v0.13.17/report.css','./assets/v0.13.17/report.js','./assets/v0.13.17/wellbeing-demo.css','./assets/v0.13.17/wellbeing-demo.js','./assets/v0.13.17/appointments-demo.css','./assets/v0.13.17/appointments-demo.js','./assets/v0.13.17/audio.js','./assets/v0.13.17/release.js','./assets/v0.13.17/state.js','./assets/v0.13.17/sync.js','./assets/v0.13.17/app.js','./assets/v0.13.17/startup.js','./icon.svg','./branding/balance-emblem-v03-transparent.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const allowed=new Set(FILES.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
@@ -26,7 +26,7 @@ self.addEventListener('fetch',event=>{
     } catch(error) {
       const stored=await cache.match(shellURL);
       if(stored)return stored;
-      if(request.mode==='navigate')return await cache.match(new URL('./index.html',self.registration.scope).href)||Response.error();
+      if(request.mode==='navigate')return await cache.match(new URL('./index.html','./assets/v0.13.17/wellbeing.html',self.registration.scope).href)||Response.error();
       return Response.error();
     }
   })());
