@@ -14,7 +14,8 @@
   const stampValid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s)&&Number.isFinite(Date.parse(s+'Z'))&&new Date(s+'Z').toISOString().slice(0,16)===s;
   const dateLabel=s=>s.replace('T',' ');
   const API=BalancePrivateRecordEnvelope;
-  let db, revision=0, secret='', records=[], generation=0, busy=false, restoreEnvelope=null, idle;
+  let db, revision=0, secret='', records=[], generation=0, busy=false, restoreEnvelope=null, idle, editingId=null, historyRows=[];
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   function openDatabase(){
     return new Promise((resolve,reject)=>{
       const req=indexedDB.open('balance-personal-ratings',1);
@@ -43,7 +44,7 @@
   function decode(text){
     const data=JSON.parse(text);
     if(data.version!==1||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
-        typeof r.id==='string'&&metrics.every(k=>r[k]===null||(Number.isInteger(r[k])&&r[k]>=0&&r[k]<=10))&&
+        typeof r.id==='string'&&(r.note===undefined||typeof r.note==='string'&&r.note.length<=1000)&&metrics.every(k=>r[k]===null||(Number.isInteger(r[k])&&r[k]>=0&&r[k]<=10))&&
         metrics.some(k=>r[k]!==null))||new Set(data.records.map(r=>r.id)).size!==data.records.length)throw Error('Invalid records');
     return data.records;
   }
@@ -60,7 +61,7 @@
   function lock(){
     generation++;clearTimeout(idle);secret='';records=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
     closeReport(false);for(const id of ['report','history','chart'])q(id).replaceChildren();
-    q('rating').reset();q('content').hidden=q('lock').hidden=true;q('gate').hidden=false;status('');
+    editingId=null;historyRows=[];q('rating').reset();q('noteDetails').open=false;q('scales').replaceChildren();q('from').value=q('through').value='';q('content').hidden=q('lock').hidden=true;q('gate').hidden=false;status('');
     if(db)gate().catch(()=>status('Browser storage is unavailable.'));
   }
   const activity=()=>{clearTimeout(idle);if(secret)idle=setTimeout(lock,5*60*1000)};
@@ -70,51 +71,100 @@
   const downloadUrls=[];
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!printing)lock()});
   q('lock').onclick=lock;
-  function setupScales(){
+  function setupScales(row=null){
+    editingId=row?.id??null;q('editorTitle').textContent=row?'Edit check-in':'New check-in';
+    q('saveRating').textContent=row?'Save changes':'Save check-in';q('cancelEdit').hidden=!row;
+    q('note').value=row?.note??'';q('noteDetails').open=!!row?.note;
     q('scales').replaceChildren();
     for(const key of metrics){
       const div=document.createElement('div');div.className='scale '+key;
       div.innerHTML='<label><input type="checkbox"> '+label(key)+' <output>—</output></label><input type="range" min="0" max="10" value="5" disabled aria-label="'+label(key)+' rating">';
       const [include,range]=div.querySelectorAll('input'),out=div.querySelector('output');
-      range.name=key;include.onchange=()=>{range.disabled=!include.checked;out.value=include.checked?range.value:'—'};
+      range.name=key;include.checked=row?.[key]!=null;range.disabled=!include.checked;range.value=row?.[key]??5;out.value=include.checked?range.value:'—';include.onchange=()=>{range.disabled=!include.checked;out.value=include.checked?range.value:'—'};
       range.oninput=()=>{out.value=range.value};q('scales').append(div);
     }
-    q('when').value=localStamp(new Date());
+    q('when').value=row?.when??localStamp(new Date());
+  }
+  function bounds(){
+    const today=localStamp(new Date()).slice(0,10), period=q('period').value;
+    if(period==='custom'){
+      const start=q('from').value,end=q('through').value;
+      return start&&end&&start<=end&&end<=today?{start,end}:null;
+    }
+    const first=new Date();first.setDate(first.getDate()-Number(period)+1);
+    return {start:period==='all'?'':localStamp(first).slice(0,10),end:today};
   }
   function selected(){
-    const end=localStamp(new Date()).slice(0,10), first=new Date();first.setDate(first.getDate()-Number(q('period').value)+1);
-    const start=q('period').value==='all'?'':localStamp(first).slice(0,10);
-    return records.filter(r=>r.when.slice(0,10)>=start&&r.when.slice(0,10)<=end).sort((a,b)=>b.when.localeCompare(a.when));
+    const b=bounds();if(!b)return [];
+    return records.filter(r=>r.when.slice(0,10)>=b.start&&r.when.slice(0,10)<=b.end).sort((a,b)=>b.when.localeCompare(a.when));
   }
-  function table(rows){
-    return '<table><thead><tr><th>Local date &amp; time</th>'+metrics.map(k=>'<th>'+label(k)+'</th>').join('')+'</tr></thead><tbody>'+
-      rows.map(r=>'<tr><td>'+dateLabel(r.when)+'</td>'+metrics.map(k=>'<td>'+(r[k]??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  function table(rows,editable=false){
+    return '<table><thead><tr><th>Local date &amp; time</th>'+metrics.map(k=>'<th>'+label(k)+'</th>').join('')+(editable?'<th>Manage</th>':'')+'</tr></thead><tbody>'+
+      rows.map((r,i)=>'<tr><td>'+dateLabel(r.when)+(editable&&r.note?'<small class="record-note">'+esc(r.note)+'</small>':'')+'</td>'+metrics.map(k=>'<td>'+(r[k]??'—')+'</td>').join('')+(editable?'<td><button class="record-edit" data-edit="'+i+'" aria-label="Edit check-in '+dateLabel(r.when)+'">Edit</button><button class="record-remove" data-remove="'+i+'" aria-label="Remove check-in '+dateLabel(r.when)+'">Remove</button></td>':'')+'</tr>').join('')+'</tbody></table>';
   }
-  function chart(rows){
+  function chart(rows,keys=metrics,mode='daily'){
     if(!rows.length)return '<p>No check-ins in this period.</p>';
+    if(!keys.length)return '<p>Select a metric to display.</p>';
     const buckets=new Map();
     for(const r of rows){
       const day=r.when.slice(0,10);
       if(!buckets.has(day))buckets.set(day,Object.fromEntries(metrics.map(k=>[k,[]])));
       for(const k of metrics)if(r[k]!==null)buckets.get(day)[k].push(r[k]);
     }
-    const days=[...buckets.keys()].sort(),first=Date.parse(days[0]),last=Date.parse(days.at(-1));
-    const x=day=>first===last?170:26+288*(Date.parse(day)-first)/(last-first),y=value=>122-value*10;
+    const days=[...buckets.keys()].sort(),individual=mode==='individual';
+    const timestamps=rows.map(r=>Date.parse(r.when+'Z')),first=individual?Math.min(...timestamps):Date.parse(days[0]),last=individual?Math.max(...timestamps):Date.parse(days.at(-1));
+    const x=value=>first===last?170:26+288*(value-first)/(last-first),y=value=>122-value*10;
     const guides=[0,5,10].map(v=>'<path class="guide" d="M24 '+y(v)+'H318"/><text x="4" y="'+(y(v)+3)+'">'+v+'</text>').join('');
-    const traces=metrics.map(k=>{
+    const traces=keys.map(k=>{
+      if(individual)return rows.filter(r=>r[k]!==null).map(r=>'<circle class="'+k+'" cx="'+x(Date.parse(r.when+'Z'))+'" cy="'+y(r[k])+'" r="3"><title>'+dateLabel(r.when)+' '+label(k)+' '+r[k]+'</title></circle>').join('');
       let previous;return days.map(day=>{
         const values=buckets.get(day)[k];if(!values.length){previous=null;return '';}
-        const value=values.reduce((a,b)=>a+b,0)/values.length,px=x(day),py=y(value);
-        const line=previous&&Date.parse(day)-Date.parse(previous.day)===86400000?'<path class="trace '+k+'" d="M'+previous.x+' '+previous.y+'L'+px+' '+py+'"/>':'';
+        const value=values.reduce((a,b)=>a+b,0)/values.length,px=x(Date.parse(day)),py=y(value);
+        const mid=previous?(previous.x+px)/2:0;
+        const line=previous&&Date.parse(day)-Date.parse(previous.day)===86400000?'<path class="trace '+k+'" d="M'+previous.x+' '+previous.y+' C'+mid+' '+previous.y+' '+mid+' '+py+' '+px+' '+py+'"/>':'';
         previous={day,x:px,y:py};return line+'<circle class="'+k+'" cx="'+px+'" cy="'+py+'" r="3"><title>'+day+' '+label(k)+' '+value.toFixed(1)+'</title></circle>';
       }).join('');
     }).join('');
-    return '<p>Daily averages · 0–10</p><svg viewBox="0 0 330 150" role="img" aria-label="Daily mood, energy and anxiety ratings">'+guides+traces+'<text x="22" y="146">'+days[0]+'</text><text x="316" y="146" text-anchor="end">'+days.at(-1)+'</text></svg><div class="legend">'+metrics.map(k=>'<span class="'+k+'">'+label(k)+'</span>').join('')+'</div>';
+    const summary=keys.map(k=>{const values=rows.filter(r=>r[k]!==null);return '<span class="'+k+'"><strong>'+label(k)+'</strong> '+(values.length?(values.reduce((s,r)=>s+r[k],0)/values.length).toFixed(1)+' / 10 · '+values.length+' rated':'No ratings')+'</span>'}).join('');
+    const ticks=days[0]===days.at(-1)?'<text x="170" y="146" text-anchor="middle">'+days[0]+'</text>':'<text x="22" y="146">'+days[0]+'</text><text x="316" y="146" text-anchor="end">'+days.at(-1)+'</text>';
+    return '<p>'+(individual?'Individual readings':'Daily averages')+' · 0–10</p><div class="legend">'+summary+'</div><svg viewBox="0 0 330 150" role="img" aria-label="'+(individual?'Individual':'Daily')+' mood, energy and anxiety ratings">'+guides+traces+ticks+'</svg>';
   }
   function render(){
-    const rows=selected();q('chart').innerHTML=chart(rows);q('history').innerHTML=rows.length?table(rows):'';
+    const b=bounds(),rows=selected();historyRows=rows;
+    q('rangeError').hidden=!!b;q('rangeError').textContent=b?'':'Choose a start and end date in order, through today.';
+    q('preview').disabled=!b;
+    const keys=[...q('series').querySelectorAll('input:checked')].map(i=>i.value).filter(k=>metrics.includes(k));
+    q('chart').innerHTML=b?chart(rows,keys,q('chartMode').value):'';q('history').innerHTML=rows.length?table(rows,true):'';
   }
-  q('period').onchange=render;
+  q('period').onchange=()=>{
+    const custom=q('period').value==='custom';q('customDates').hidden=!custom;
+    if(custom&&!q('from').value){const d=new Date();d.setDate(d.getDate()-13);q('from').value=localStamp(d).slice(0,10);q('through').value=localStamp(new Date()).slice(0,10);}
+    render();
+  };
+  for(const id of ['from','through','series','chartMode'])q(id).onchange=render;
+  q('cancelEdit').onclick=()=>setupScales();
+  q('history').onclick=async event=>{
+    const button=event.target.closest('button');if(!button||!secret||busy)return;
+    const row=historyRows[Number(button.dataset.edit??button.dataset.remove)];if(!row)return;
+    if(button.hasAttribute('data-edit')){
+      setupScales(row);q('editor').scrollIntoView({block:'start'});q('when').focus({preventScroll:true});return;
+    }
+    if(button.hasAttribute('data-remove')&&window.confirm('Remove this check-in? This cannot be undone.')){
+      const saved=await saveRecords(records.filter(r=>r.id!==row.id),'Check-in removed.');
+      if(saved&&editingId===row.id)setupScales();
+    }
+  };
+  async function saveRecords(next,message){
+    if(!secret||busy)return false;
+    busy=true;const epoch=generation;
+    try{
+      const envelope=await API.seal(JSON.stringify({version:1,records:next}),secret,scope);
+      if(epoch!==generation)return false;
+      const rev=await write(envelope,revision);if(epoch!==generation)return false;
+      records=next;revision=rev;render();status(message);return true;
+    }catch{if(epoch===generation)status('Save failed. Your previous entries are intact. If another tab saved a change, lock and reopen before retrying.');return false;}
+    finally{busy=false;}
+  }
   q('unlock').onsubmit=async event=>{
     event.preventDefault();if(busy)return;busy=true;
     const epoch=generation,pass=q('pass').value,restoring=restoreEnvelope;
@@ -129,24 +179,22 @@
       const rev=item?.revision??await write(sealed,0);
       if(epoch!==generation)return;
       revision=rev;records=rows;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
-      q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');setupScales();render();activity();
+      q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;setupScales();render();activity();
     }catch{status('Could not open the vault. Check your passphrase, backup and browser storage.');}finally{busy=false;}
   };
   q('rating').onsubmit=async event=>{
     event.preventDefault();if(!secret||busy)return;
-    const data=new FormData(event.target),row={id:crypto.randomUUID(),when:q('when').value};
+    const data=new FormData(event.target),row={id:editingId??crypto.randomUUID(),when:q('when').value};
     for(const key of metrics)row[key]=data.has(key)?Number(data.get(key)):null;
-    if(!stampValid(row.when)||row.when>localStamp(new Date())||metrics.every(k=>row[k]===null)){status('Choose at least one rating and a time up to now.');return;}
-    busy=true;const epoch=generation;
-    try{
-      const next=[...records,row],envelope=await API.seal(JSON.stringify({version:1,records:next}),secret,scope);
-      if(epoch!==generation)return;
-      const rev=await write(envelope,revision);if(epoch!==generation)return;
-      records=next;revision=rev;setupScales();render();status('Check-in saved on this device.');
-    }catch{status('Save failed. Your previous entries are intact. If another tab saved a change, lock and reopen before retrying.');}finally{busy=false;}
+    const note=q('note').value.trim();if(note)row.note=note;
+    if(!stampValid(row.when)||row.when>localStamp(new Date())||metrics.every(k=>row[k]===null)||!metrics.every(k=>row[k]===null||Number.isInteger(row[k])&&row[k]>=0&&row[k]<=10)||note.length>1000){status('Choose at least one rating and a time up to now.');return;}
+    if(editingId&&!records.some(r=>r.id===editingId)){status('This check-in is no longer available.');return;}
+    const next=editingId?records.map(r=>r.id===editingId?row:r):[...records,row];
+    if(await saveRecords(next,editingId?'Check-in updated.':'Check-in saved on this device.'))setupScales();
   };
   q('preview').onclick=()=>{
-    const rows=selected();
+    if(!secret||!bounds())return;
+    const rows=selected().map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety}));
     clearExport();
     q('exports').hidden=!rows.length;
     if(rows.length){
@@ -160,7 +208,7 @@
       showReport();return;
     }
     const averages=metrics.map(k=>{const rated=rows.filter(r=>r[k]!==null);return '<li>'+label(k)+': '+(rated.length?(rated.reduce((a,r)=>a+r[k],0)/rated.length).toFixed(1)+' / 10 ('+rated.length+' rated)':'No ratings')+'</li>'}).join('');
-    q('report').innerHTML='<h1>Appointment report</h1><p>Self-reported ratings · '+q('period').selectedOptions[0].textContent+'<br>'+dateLabel(rows.at(-1).when)+' – '+dateLabel(rows[0].when)+'</p><p>'+rows.length+' check-in'+(rows.length===1?'':'s')+'. A dash indicates an unrated item.</p><h2>Average per check-in</h2><ul>'+averages+'</ul>'+table(rows);
+    q('report').innerHTML='<h1>Appointment report</h1><p>Self-reported ratings · '+q('period').selectedOptions[0].textContent+'<br>'+dateLabel(rows.at(-1).when)+' – '+dateLabel(rows[0].when)+'</p><p>'+rows.length+' check-in'+(rows.length===1?'':'s')+'. A dash indicates an unrated item.</p><h2>Average per check-in</h2><ul>'+averages+'</ul>'+chart(rows)+table(rows);
     showReport();
   };
   function showReport(){
