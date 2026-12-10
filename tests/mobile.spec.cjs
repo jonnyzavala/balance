@@ -609,14 +609,33 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   await expect(report).toContainText('Mood: 8.0 / 10 (1 rated)');
   await expect(report).toContainText('Energy: No ratings');
   await expect(report).toContainText('Anxiety: 0.0 / 10 (1 rated)');
+  await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
+  await report.getByRole('button',{name:'Share report'}).click();
+  await report.getByRole('button',{name:'PNG',exact:true}).click();
+  const imageDownload=page.waitForEvent('download');
+  await report.getByRole('link',{name:/Download .*\.png/}).click();
+  const png=require('node:fs').readFileSync(await (await imageDownload).path());
+  expect(png.subarray(1,4).toString()).toBe('PNG');
+  expect(png.readUInt32BE(16)).toBe(1080);
+  await report.getByRole('button',{name:'PDF',exact:true}).click();
   const fileEvent=page.waitForEvent('download');
-  await report.getByRole('link',{name:'Save PDF'}).click();
+  await report.getByRole('link',{name:/Download .*\.pdf/}).click();
   const exported=await fileEvent;
   expect(exported.suggestedFilename()).toBe('Balance-appointment-report.pdf');
   const savedPdf=require('node:fs').readFileSync(await exported.path(),'utf8');
   expect(savedPdf).toContain('%PDF-1.4');
   expect(savedPdf).toContain('Mood 8.0');
   expect(savedPdf).toContain('Anxiety 0.0');
+  const pages=await page.evaluate(async()=>{const rows=Array.from({length:23},()=>({when:'2026-12-10T12:00',mood:8,energy:null,anxiety:0}));return (await appointmentImages(rows)).map(f=>f.name);});
+  expect(pages).toEqual(['Balance-appointment-report-1.png','Balance-appointment-report-2.png']);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.sharedTypes=files.map(f=>f.type)}});
+  });
+  for(const [choice,type] of [['PNG','image/png'],['PDF','application/pdf']]){
+    await report.getByRole('button',{name:choice,exact:true}).click();
+    expect(await page.evaluate(()=>window.sharedTypes)).toEqual([type]);
+  }
   await page.emulateMedia({media:'print'});
   await expect(page.getByRole('button',{name:'Print',exact:true})).toBeHidden();
   await expect(report.getByText('Appointment report',{exact:true})).toBeVisible();
