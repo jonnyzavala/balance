@@ -362,3 +362,32 @@ test('Sleep and mood are together only in the fictional preview',async({page})=>
   await expect(preview.getByRole('button',{name:'See trends'})).toBeFocused();
   await assertLayout(page,'Sleep and mood');
 });
+
+test('journal editor sheets keep Cancel and Save in reach as fields scroll',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'light');
+  const dialog=page.locator('#focusEditor');
+  const footer=dialog.locator('.sheet-footer');
+  const layouts=[
+    {open:async()=>page.locator('[data-editor=moment]').click(),name:'#custom-name',save:'Save moment'},
+    {open:async()=>{await go(page,'Care');await page.locator('[data-editor=action]:not([data-key])').click()},name:'#focused-action-name',save:'Save action'},
+    {open:async()=>{await go(page,'Adventures');await page.locator('[data-editor=plan]').click()},name:'#plan-name',save:'Save plan'}
+  ];
+  for(const [i,layout] of layouts.entries()){
+    await layout.open();
+    await expect(dialog).toBeVisible();
+    await expect(footer.getByRole('button',{name:layout.save,exact:true})).toBeVisible();
+    const get=()=>footer.evaluate(el=>({top:el.getBoundingClientRect().top,bottom:el.getBoundingClientRect().bottom,viewport:innerHeight}));
+    const before=await get();
+    await dialog.locator('.sheet-fields').evaluate(el=>{el.scrollTop=el.scrollHeight});
+    const after=await get();
+    expect(Math.abs(before.top-after.top)).toBeLessThan(2);
+    expect(after.bottom).toBeLessThanOrEqual(after.viewport);
+    await page.locator(layout.name).fill('Fictional journal sheet '+i);
+    await footer.getByRole('button',{name:layout.save,exact:true}).click();
+    await expect(dialog).toHaveCount(0);
+    await assertLayout(page,layout.save);
+  }
+  const saved=await page.evaluate(()=>({moment:state.log.some(r=>r.name==='Fictional journal sheet 0'),action:state.responsibilities.some(r=>r.name==='Fictional journal sheet 1'),plan:state.plans.some(r=>r.name==='Fictional journal sheet 2')}));
+  expect(saved).toEqual({moment:true,action:true,plan:true});
+});

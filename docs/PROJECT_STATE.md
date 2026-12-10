@@ -1,5 +1,11 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.10 · Journal editors
+- Rebuilt the moment, action, and plan screens as phone sheets. Name, intention, timing, and optional details now have separate visual groups. Cancel and Save stay anchored below the independently scrolling fields. Plans keep date and time side by side and put duration presets beside their input. Existing save, cancel, draft, and data logic are unchanged.
+- No changes to sync or the sample-only clinical gates. Native keyboard/safe-area review remains separate from browser verification.
+
+## v0.13.9 · Merged baseline
+
 The v0.13.9 candidate starts from installed-app source on main v0.13.8, not draft #35. New clinical workflows are integrated only in explicit loopback sample mode. See [the verified feature and design audit](REDESIGN_AUDIT.md) for shipped, implemented, and still-gated work.
 
 - Usability follow-through: Sleep & mood shows the sleep schedule and a clearly labeled sample wellbeing chart back-to-back; its trends detail and focus return are preserved. Sleep settings no longer crowd the charts. Actions adds a direct Little Rituals shortcut. The inline clinical demo still requires the existing sample gate; no real data, sync or production changes.
