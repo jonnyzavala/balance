@@ -370,3 +370,46 @@ body #wellbeingDemoDialog .wb-visual h3 {margin:0;font-size:1.15rem;letter-spaci
 .wb-score-row > div {display:grid;align-content:start;border-inline-start:3px solid var(--metric-ink);padding-inline-start:7px;min-width:0}
 .wb-score-row span {font-size:.79rem;color:var(--muted);overflow-wrap:anywhere}
 .wb-score-row strong {font-size:1.22rem;line-height:1.08;font-variant-numeric:tabular-nums}
+
+/* Journal: show the reference charts together, with one doorway to their controls. */
+.journal-sleep-stack {display:grid;gap:12px;min-width:0;margin:9px 0 12px}
+body #view .journal-sleep-stack > .panel {min-width:0;margin:0}
+.journal-sleep-summary {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin:10px 0 2px;
+}
+body #view .journal-sleep-summary .sleep-summary {margin:0;text-align:left;padding:0}
+body #view .journal-sleep-summary .sleep-summary strong {
+  color:var(--balance-ink);font-size:clamp(1.3rem,5.3vw,1.85rem);letter-spacing:-.045em
+}
+body #view .journal-sleep-summary .sleep-summary small {display:block;font-size:.75rem}
+body #view .journal-sleep-summary .choice-slider {margin:0;min-width:0}
+body #view .wb-inline-chart.panel {
+  border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:10px 13px 11px
+}
+.wb-inline-heading {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wb-inline-heading small {font-size:.7rem;letter-spacing:.045em;max-width:60%;color:var(--muted)}
+body #view .wb-inline-heading button,body #view .journal-ritual-shortcut button {
+  min-height:44px;padding:4px 12px;border-radius:999px;box-shadow:none!important;
+  border:1px solid var(--line)!important;background:var(--panel)!important;color:var(--text);
+}
+body #view .wb-inline-chart .wb-visual {padding:0;border:0;background:transparent;margin:0}
+body #view .wb-inline-chart .wb-visual h3 {font-size:1.2rem;margin:3px 0 0;font-weight:690}
+body #view .wb-inline-chart .wb-chart {width:100%;max-height:235px;display:block}
+body #view .wb-inline-chart > p {font-size:.78rem;color:var(--muted);margin:8px 0 0}
+body #view .sleep-routine-settings {background:transparent;margin-bottom:12px}
+body #view .journal-review-tools {display:grid;gap:8px}
+body #view .journal-review-tools > .panel {margin:0}
+body #view .journal-ritual-shortcut {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+  margin:10px 0 9px;padding:6px 9px;border:1px solid var(--line);border-radius:14px;background:var(--panel)
+}
+body #view .journal-ritual-shortcut > div {display:flex;align-items:center;gap:8px;min-width:0}
+body #view .journal-ritual-shortcut .feature-icon {
+  flex:none;color:var(--balance-ink);background:var(--balance-fill);
+}
+body #view .journal-ritual-shortcut small {display:block;font-size:.78rem;line-height:1.15}
+@media(max-width:350px) {
+  .journal-sleep-summary {grid-template-columns:1fr;gap:2px}
+  body #view .journal-ritual-shortcut small {max-width:137px}
+}

@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 const release=require('../release.json').version;
 const widths=[{width:320,height:568},{width:360,height:780},{width:375,height:812},{width:390,height:844},{width:430,height:932},{width:844,height:390},{width:768,height:1024},{width:1280,height:800}];
 const views=['Today','Care','Adventures','Insights','Me','Our home','Little rituals','Our world','History'];
-async function go(page,view){if(await page.locator('#focusEditor').isVisible())await page.locator('[data-editor-close]').click();const sub={Me:['Actions','Foundation'],'Our home':['Actions','Our home'],'Little rituals':['Actions','Little rituals'],'Our world':['Balance','Our world'],History:['Balance','History']}[view],label=({Care:'Actions',Adventures:'Plans',Insights:'Balance'})[view]||view;await page.locator('#nav').getByRole('button',{name:sub?sub[0]:label,exact:true}).click();if(sub){if(sub[0]==='Actions'){const d=page.locator('.care-tools');await d.evaluate(el=>el.open=true);await d.locator('[data-tab="'+sub[1]+'"]').click()}else await page.locator('#view [data-tab="'+sub[1]+'"]').click()}}
+async function go(page,view){if(await page.locator('#focusEditor').isVisible())await page.locator('[data-editor-close]').click();const sub={Me:['Actions','Foundation'],'Our home':['Actions','Our home'],'Little rituals':['Actions','Little rituals'],'Our world':['Balance','Our world'],History:['Balance','History']}[view],label=({Care:'Actions',Adventures:'Plans',Insights:'Balance'})[view]||view;await page.locator('#nav').getByRole('button',{name:sub?sub[0]:label,exact:true}).click();if(sub){if(sub[1]==='Little rituals'){await page.locator('.journal-ritual-shortcut [data-tab="Little rituals"]').click()}else if(sub[0]==='Actions'){const d=page.locator('.care-tools');await d.evaluate(el=>el.open=true);await d.locator('[data-tab="'+sub[1]+'"]').click()}else await page.locator('#view [data-tab="'+sub[1]+'"]').click()}}
 function fixture(){const day=new Date().toISOString().slice(0,10);return {profile:{brand:'Balance',name:'Demo',partner:'Demo partner'},log:Array.from({length:27},(_,i)=>({id:'log'+i,name:i===0?'LongActivityName'.repeat(7):'Fictional moment '+i,cat:i%2?'Connection':'Foundation',day})),rituals:[{id:'r',name:'Fictional ritual',linked:'',interval:14}],plans:[{id:'p',name:'Fictional plan',day,time:'12:00'}],ideas:[{id:'i',link:'https://example.org/'+('long-link-'.repeat(30)),note:'Demo idea'}],sleep:[{day,join:'22:00',onset:'23:00',wake:'07:00',rise:'07:20'}],routines:[{id:'routine',name:'Morning routine',level:'recovery'}],responsibilities:[{id:'home',name:'Fictional responsibility',stage:2,repeat:7}],awards:[],reflections:[],mode:'auto',sunrise:'06:35',sunset:'16:45',buffer:30,foundationMode:'full',filter:{budget:'any',duration:'any',energy:'any',setting:'any'},sound:false}}
 async function boot(page,theme,paired=false,preserveOnReload=false){const data=fixture();await page.route(/https?:\/\/[^/]+\.supabase\.co\//,async r=>{if(!paired)return r.abort();let body;try{body=r.request().postDataJSON()}catch{return r.abort()}if(body.action==='devices')return r.fulfill({json:{devices:[{id:'current',name:'Fictional phone',current:true},{id:'other',name:'Fictional laptop',current:false},{id:'third',name:'Fictional tablet',current:false}],recovery_enabled:true}});if(body.action==='pull')return r.fulfill({json:{workspace:'fictional-workspace',device:'current',revision:1,snapshot:data}});if(body.action==='push')return r.fulfill({json:{conflict:false,revision:2}});return r.abort()});await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));await page.route(/https:\/\/.*open-meteo\.com\//,r=>r.abort());await page.addInitScript(({data,theme,paired,preserveOnReload})=>{if(preserveOnReload&&localStorage.getItem('balance-local-v01'))return;localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-appearance-v1',theme);localStorage.setItem('balance-launch-intro-v1','off');if(paired){localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fake',refresh_token:'fake',expires_at:9999999999}));localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace:'fictional-workspace',device:'current',revision:1,baseline:''}))}},{data,theme,paired,preserveOnReload});await page.goto('/');await expect(page.locator('#view')).toBeVisible();}
 async function assertLayout(page,label){const issues=await page.evaluate(()=>{let problems=[];const w=document.documentElement.clientWidth;if(document.documentElement.scrollWidth>w+2)problems.push('document horizontally overflows '+document.documentElement.scrollWidth+' / '+w);for(const field of document.querySelectorAll('#view input:not([type=checkbox]),#view select,#view textarea')){if(!field.getClientRects().length)continue;const card=field.closest('.panel');if(!card)continue;const a=field.getBoundingClientRect(),b=card.getBoundingClientRect();if(a.right>b.right+2||a.left<b.left-2)problems.push('field exceeds card: '+field.name)}return problems});expect(issues,label).toEqual([])}
@@ -339,4 +339,26 @@ test('Balance 2 visual system shares calm chrome and keeps the key action to the
     expect(navStyle.height).toBeGreaterThanOrEqual(44);
     await assertLayout(page,name+' visual system');
   }
+});
+
+test('Sleep and mood are together only in the fictional preview',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,'light');
+  const balance=page.locator('#nav').getByRole('button',{name:'Balance',exact:true});
+  await balance.click();
+  await page.locator('[data-choice=insight-view]').fill('1');
+  await expect(page.locator('.sleep-timeline')).toBeVisible();
+  await expect(page.locator('.wb-inline-chart')).toHaveCount(0);
+  await page.goto('/?report=demo');
+  await balance.click();
+  await page.locator('[data-choice=insight-view]').fill('1');
+  const preview=page.locator('.wb-inline-chart');
+  await expect(page.locator('.sleep-timeline')).toBeVisible();
+  await expect(preview.getByRole('heading',{name:'Mood and activation'})).toBeVisible();
+  await expect(preview.locator('.wb-score-row > div')).toHaveCount(3);
+  await preview.getByRole('button',{name:'See trends'}).click();
+  await expect(page.getByRole('dialog',{name:'Wellbeing trends'})).toBeVisible();
+  await page.getByRole('button',{name:'Close wellbeing'}).click();
+  await expect(preview.getByRole('button',{name:'See trends'})).toBeFocused();
+  await assertLayout(page,'Sleep and mood');
 });

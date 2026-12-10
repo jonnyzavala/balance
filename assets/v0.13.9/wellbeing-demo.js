@@ -104,6 +104,18 @@ const BalanceDemoWellbeing=(()=>{
     }).join('')).join('');
     return '<svg class="wb-chart" viewBox="0 0 302 158" aria-hidden="true">'+guides+traces+'</svg><div class="wb-axis"><span>'+label(first)+'</span><span>'+label(END)+'</span></div>';
   }
+  function trendCard(series,period,lastDay){
+    return (series.some(s=>s.values.length)?'<section class="wb-visual" aria-label="Fictional wellbeing chart"><h3>Mood and activation</h3><small>Daily averages · 0 to 10'+(lastDay?' · '+label(lastDay):'')+'</small><div class="wb-score-row">'+[...series].sort((a,b)=>['mood','energy','anxiety'].indexOf(a.key)-['mood','energy','anxiety'].indexOf(b.key)).map(s=>{const last=s.values.find(x=>x.day===lastDay);return '<div style="--metric-ink:'+s.color+'"><span>'+s.name+'</span><strong>'+(last?Number(last.mean.toFixed(1)):'—')+'</strong></div>'}).join('')+'</div>'+trendSVG(series,period)+'</section>':'<p class="wb-muted">No ratings to chart for the selected metrics.</p>');
+  }
+  function inlineBody(){
+    const period=7,rows=rangeRows(period);
+    const series=metrics.map(([key,name,color])=>({key,name,color,values:aggregate(rows,key)}));
+    return trendCard(series,period,rows[0]?.day);
+  }
+  function inlineChart(){
+    if(!enabled())return '';
+    return '<section class="panel wb-inline-chart" aria-label="Fictional wellbeing preview"><div class="wb-inline-heading"><small>FICTIONAL SAMPLE · LAST 7 DAYS</small><button type="button" data-wb-open="trends">See trends</button></div><div data-wb-inline-body>'+inlineBody()+'</div><p class="wb-muted">Unlogged days leave gaps. These ratings are shown separately from sleep, not as an explanation for it.</p></section>';
+  }
   function open(opener,mode){
     if(!enabled()||document.getElementById('wellbeingDemoDialog'))return;
     const d=document.createElement('dialog');d.id='wellbeingDemoDialog';d.setAttribute('aria-labelledby','wb-title');
@@ -126,7 +138,7 @@ const BalanceDemoWellbeing=(()=>{
         const rows=rangeRows(period), lastDay=rows[0]?.day, selectedMetrics=metrics.filter(([k])=>visible.has(k)), series=selectedMetrics.map(([key,name,color])=>({key,name,color,values:aggregate(rows,key)})), days=[...new Set(rows.map(r=>r.day))].reverse();
         title.textContent='Wellbeing trends';
         body.innerHTML='<div class="wb-trend-heading"><span><strong>'+rows.length+'</strong> sample check-ins</span><label>Date range <select data-wb-period>'+[7,14,30,90].map(n=>'<option '+(n===period?'selected ':'')+'value="'+n+'">'+n+' days</option>').join('')+'</select></label></div><fieldset class="wb-legend"><legend>Show metrics</legend>'+metrics.map(([key,name,color])=>'<label style="--wb-tone:'+color+'"><input type="checkbox" data-wb-visible="'+key+'" '+(visible.has(key)?'checked':'')+'> '+name+'</label>').join('')+'</fieldset>'+
-          (series.some(s=>s.values.length)?'<section class="wb-visual" aria-label="Fictional wellbeing chart"><h3>Mood and activation</h3><small>Daily averages · 0 to 10'+(lastDay?' · '+label(lastDay):'')+'</small><div class="wb-score-row">'+[...series].sort((a,b)=>['mood','energy','anxiety'].indexOf(a.key)-['mood','energy','anxiety'].indexOf(b.key)).map(s=>{const last=s.values.find(x=>x.day===lastDay);return '<div style="--metric-ink:'+s.color+'"><span>'+s.name+'</span><strong>'+(last?Number(last.mean.toFixed(1)):'—')+'</strong></div>'}).join('')+'</div>'+trendSVG(series,period)+'</section>':'<p class="wb-muted">No ratings to chart for the selected metrics.</p>')+
+          trendCard(series,period,lastDay)+
           (series.length&&days.length?'<table class="wb-values"><caption>Daily averages · — means no rating</caption><thead><tr><th>Date</th>'+series.map(s=>'<th>'+s.name+'</th>').join('')+'</tr></thead><tbody>'+days.map(day=>'<tr><th scope="row">'+label(day)+'</th>'+series.map(s=>{const a=s.values.find(x=>x.day===day);return '<td>'+ (a?Number(a.mean.toFixed(1)):'—') +'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'')+
           patternsMarkup(rows,patternMetric)+'<section class="wb-history"><div class="wb-actions"><h3>Check-in history</h3><button type="button" class="wb-primary" data-wb-view="form">Check in</button></div>'+(rows.length?rows.map(r=>'<article class="wb-history-row"><div><strong>'+label(r.day)+' · '+safe(r.time)+' UTC</strong><small>'+safe(described(r))+'</small>'+(r.note?'<p>'+safe(r.note)+'</p>':'')+'</div><button type="button" data-wb-edit="'+r.id+'" aria-label="Edit check-in, '+label(r.day)+' at '+safe(r.time)+' UTC">Edit</button></article>').join(''):'<p class="wb-muted">No check-ins in this range.</p>')+'</section>';
       }
@@ -160,13 +172,13 @@ const BalanceDemoWellbeing=(()=>{
       if(saved)view('trends');
       else d.querySelector('.wb-status').textContent='Choose at least one rating to save.';
     });
-    d.addEventListener('close',()=>{d.remove();if(opener.isConnected)opener.focus()},{once:true});
+    d.addEventListener('close',()=>{d.remove();const inline=document.querySelector('[data-wb-inline-body]');if(inline&&enabled())inline.innerHTML=inlineBody();if(opener.isConnected)opener.focus()},{once:true});
     view(mode==='checkin'?'form':'trends','',false);d.showModal();focusTitle();
   }
   if(typeof document!=='undefined')document.addEventListener('click',ev=>{
     const b=ev.target.closest?.('[data-wb-open]');
     if(b)open(b,b.dataset.wbOpen);
   });
-  return {todayEntry,balanceEntry,reportItems,aggregate,normalize,comparePatterns};
+  return {todayEntry,balanceEntry,inlineChart,sampleAvailable:enabled,reportItems,aggregate,normalize,comparePatterns};
 })();
 if(typeof module!=='undefined')module.exports=BalanceDemoWellbeing;
