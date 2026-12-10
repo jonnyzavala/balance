@@ -2,6 +2,14 @@
 
 **Start here:** [active backlog](BACKLOG.md) · [approved design](BALANCE_2_SPEC.md) · [private storage plan](PRIVATE_STORAGE_PLAN.md) · [release gates](RELEASE_GATES.md).
 
+## v0.13.15 · Everyday tools in the new design
+
+- Actions › Little Rituals can create and edit saved rituals, use quick interval presets, pause/snooze/clear, and remove a ritual without removing any past activity. Uses existing records and save guards.
+- Balance › History removes one selected moment after confirmation. Session-local undo restores that original record (including source metadata) without rolling back intervening changes.
+- Plans › Saved ideas opens the existing inbox records with create/edit/remove and link-to-plan support. Removing an idea leaves the calendar plan intact. A saved plan can export the same local calendar format as Classic. Calendar remains the first view.
+- Actions links to existing household and daily routines, Plans links to outings, and Balance links to world and achievements. These temporary Classic views provide a return button without changing the chosen layout. They are compatibility links, not redesigned native tools.
+- Browser coverage exercises narrow phone and dark mode, saved associations, reminder snooze, private link validation, export, record-specific undo and return to the redesign. The opt-in, data and privacy gates are unchanged. Remaining feature parity and physical iPhone acceptance are not complete.
+
 ## v0.13.14 · Restore the visual features
 
 The opt-in had shipped simplified summaries in place of several agreed visual features. The versioned replacement restores distinct outlined cards, a visible solar/lunar companion on workdays, Little Rituals with real interval bars and a right-aligned logging action, a rounded sleep schedule with distinct bedtime/join markers, line-item intention bars, and weekly activity segments. Sleep leaves incomplete nights blank; weekly patterns count distinct logged days, mark work/exception context, and never infer unrecorded activity. Ritual completion still uses the existing linked log and sync path. No data migration or storage changes; Classic remains default.
