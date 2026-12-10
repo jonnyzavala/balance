@@ -7,6 +7,10 @@
 - The true handoff baseline is `main` at `5f3b1f0` (v0.13.10), including the actual redesign in [#36](https://github.com/jonnyzavala/balance/pull/36) and the newer journal editors in [#37](https://github.com/jonnyzavala/balance/pull/37). The older handoff's P0 checklist is reconciled in the active backlog. Existing arcs, flex, gauges, scheduling, drafts, and sync are baseline behavior to preserve, not tasks to rebuild.
 - The separate owner-only fictional test copy remains out of production. Main's clinical modules still require an explicit loopback demo. No real clinical records, private migration, or partner sharing are enabled.
 
+## v0.13.12 · Lighter journal controls (BAL-10)
+- Applied feedback on dark colors, thick slider rails, and noisy calendar buttons before History. Light-theme daylight and shift panels use paper-like scenes, preserving live readings and glow. Rails are thinner with full touch targets. Calendar uses plain dates, a compact selected date circle, and distinct markers including exceptions. No changes to scheduling, stored data, sync, or the clinical demo gate.
+- History and past-moment editing remain the next redesign batch (BAL-04).
+
 ## v0.13.11 · Settings and canonical backlog
 - Settings now has a four-section index. Daylight shows city forecasts, atmosphere, manual times, and the home-before-dark buffer together. Names save separately from daylight; unsaved edits survive section jumps.
 - Sound keeps its existing interaction toggle, device preferences, theme and cue handlers. Individual cue previews are tucked into a disclosure. Appearance, sync and backup operations use the existing dialogs and handlers. Reset is still confirmed and isolated under Reset options.
