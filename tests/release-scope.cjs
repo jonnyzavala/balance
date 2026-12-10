@@ -41,15 +41,8 @@ function classify({paths,addedPaths=[],readBase,readHead}){
     return expected===newHtml?'style':'full';
   }catch{return 'full'}
 }
-const STYLE_TESTS=[
-  'layout ', 'mobile drafts, date fields and planning','paired sync menu compact controls and device list',
-  'iPhone touch emulation and rotate with menu open','offline shell reload and local event persistence',
-  '320px calendar navigation','phone Today exposes quick logging','ordered section colors',
-  'atmosphere changes every section','calendar first, optional ideas sliders','compact shift form',
-  'intention direction, time weighting','Care groups existing actions','Today suggestions need no configuration',
-  'one quick moment can create','quiet screens show one report'
-];
-const DOC_TESTS=['layout 390x844','paired sync menu compact controls','offline shell reload and local event persistence'];
+const DOC_TESTS=['Today keeps completed checklist rows','paired sync and blocks conflicting writes','shell reloads and saves offline'];
+const STYLE_TESTS=[...DOC_TESTS,'studio editors preserve sleep','new Balance restores real sleep','new Balance manages rituals'];
 function selectedTests(mode){return mode==='style'?STYLE_TESTS:mode==='docs'?DOC_TESTS:[]}
 function git(args){return execFileSync('git',args,{encoding:'utf8',maxBuffer:16*1024*1024})}
 function determineMode(env=process.env){

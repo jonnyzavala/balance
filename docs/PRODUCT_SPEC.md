@@ -1,5 +1,8 @@
 # Balance — living product specification
 
+The current four-tab interface is the only app experience. A ritual is a repeating gesture with its own cadence. Tasks are checklist items. Sleep records track bedtime, wake time and optional shared bedtime. Older nights without that answer remain unspecified.
+
+
 For active redesign work, use the consolidated [Balance 2.0 direction](BALANCE_2_SPEC.md), which supersedes conflicting older visual briefs. [Backlog](BACKLOG.md) tracks implementation status. The [clean-interface cutover](https://github.com/jonnyzavala/balance/issues/41) is active. Older interaction and styling sections in this document are historical release notes where they differ from the approved direction.
 ## Purpose
 Private personal companion for intentional living, wellbeing, relationship initiative, shared responsibilities and individual interests. Support recovery and sustained balance, not perfection, guilt, or relationship scoring. Real-world actions matter more than app engagement. No negative streaks or decay. Never quantify another person's happiness, affection, forgiveness or trauma.
