@@ -1,5 +1,17 @@
 # Active handoff — cohesive redesign of the existing app
 
+**Start here:** [active backlog](BACKLOG.md) · [approved design](BALANCE_2_SPEC.md) · [private storage plan](PRIVATE_STORAGE_PLAN.md) · [release gates](RELEASE_GATES.md).
+
+## Handoff reconciliation · Dec 10, 2026
+- The consolidated handoff in [draft #35](https://github.com/jonnyzavala/balance/pull/35), on `balance-2-design-and-wellbeing` at `2755c9e`, describes the old isolated design reference, not the release branch. Preserve it as history; do not merge the prototype over the app.
+- The true handoff baseline is `main` at `5f3b1f0` (v0.13.10), including the actual redesign in [#36](https://github.com/jonnyzavala/balance/pull/36) and the newer journal editors in [#37](https://github.com/jonnyzavala/balance/pull/37). The older handoff's P0 checklist is reconciled in the active backlog. Existing arcs, flex, gauges, scheduling, drafts, and sync are baseline behavior to preserve, not tasks to rebuild.
+- The separate owner-only fictional test copy remains out of production. Main's clinical modules still require an explicit loopback demo. No real clinical records, private migration, or partner sharing are enabled.
+
+## v0.13.11 · Settings and canonical backlog
+- Settings now has a four-section index. Daylight shows city forecasts, atmosphere, manual times, and the home-before-dark buffer together. Names save separately from daylight; unsaved edits survive section jumps.
+- Sound keeps its existing interaction toggle, device preferences, theme and cue handlers. Individual cue previews are tucked into a disclosure. Appearance, sync and backup operations use the existing dialogs and handlers. Reset is still confirmed and isolated under Reset options.
+- Historical release notes below are retained as dated evidence, not active instructions. The next redesign batch is History and record editors (BAL-04). Native-device verification and the private data gates remain open.
+
 ## v0.13.10 · Journal editors
 - Rebuilt the moment, action, and plan screens as phone sheets. Name, intention, timing, and optional details now have separate visual groups. Cancel and Save stay anchored below the independently scrolling fields. Plans keep date and time side by side and put duration presets beside their input. Existing save, cancel, draft, and data logic are unchanged.
 - No changes to sync or the sample-only clinical gates. Native keyboard/safe-area review remains separate from browser verification.

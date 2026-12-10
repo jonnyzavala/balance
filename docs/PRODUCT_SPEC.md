@@ -7,6 +7,8 @@ Use a native stepped slider for ordered or short mutually exclusive choices inst
 Use the Factorio Command Center as a reference for interaction hierarchy, not colors or shared code. Group direct choices in inset trays with compact raised keys, clear contextual active lighting and equal touch-height targets. Choice groups fit their labels and wrap rather than stretching to fill every row; adjacent filters may share a line. Keep four contextual navigation tiles, centered intention spectrum, arc timers and gauge. Primary actions must be visibly distinct from destructive or secondary actions. Maintain both themes, responsive layouts and existing functionality.
 
 # Balance — living product specification
+
+For active redesign work, use the consolidated [Balance 2.0 direction](BALANCE_2_SPEC.md), which supersedes conflicting older visual briefs. [Backlog](BACKLOG.md) tracks implementation status.
 ## Purpose
 Private personal companion for intentional living, wellbeing, relationship initiative, shared responsibilities and individual interests. Support recovery and sustained balance, not perfection, guilt, or relationship scoring. Real-world actions matter more than app engagement. No negative streaks or decay. Never quantify another person's happiness, affection, forgiveness or trauma.
 
