@@ -67,6 +67,14 @@ jobs:
             await studio.getByRole('button',{name:'Day settings',exact:true}).tap();
             await studio.getByRole('checkbox',{name:'Workday',exact:true}).check();
             await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-workday-'+theme+'-'+width+'.jpg'});
+            await studio.getByRole('button',{name:'Cancel',exact:true}).tap();
+            await dock.getByRole('button',{name:'Balance',exact:true}).tap();
+            await studio.getByRole('button',{name:'History',exact:true}).tap();
+            await studio.getByRole('heading',{name:'Activity history'}).waitFor();
+            await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-history-'+theme+'-'+width+'.jpg'});
+            await studio.getByRole('button',{name:'Edit Read together',exact:true}).tap();
+            await studio.getByRole('dialog',{name:'Edit moment'}).waitFor();
+            await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-history-edit-'+theme+'-'+width+'.jpg'});
             await context.close()
           }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
           NODE
