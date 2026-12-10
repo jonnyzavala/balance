@@ -1,5 +1,8 @@
 # Personal check-ins
 
+## Candidate · Lifestyle comparisons in reports
+Explicitly enable Lifestyle comparisons and select a rating metric and one or more available factors. Only aggregate means, paired-day counts and missingness from included check-ins enter the preview, PDF and PNG. No raw context rows, names or notes are exported. Section off by default; changing recipients or locking clears selection. Context-only reports are supported. Sleep remains an estimate; comparisons are descriptive. Private-site deployment and native iPhone sharing remain separate.
+
 ## Candidate · Lifestyle summary comparisons
 Export selected categories under main Balance → Balance → Patterns → Compare with wellbeing. The transfer contains only local dates and selected summary fields; no activity names, profile names, journal text, clinical ratings or credentials. The JSON file is unencrypted: save privately and delete after import. Private check-ins validates the structure, shows dates/categories and requires explicit import. Matching dates replace only transferred fields. The vault uses payload v3 on the first import, accepts v1/v2 backups, and older clients reject v3. Never downgrade a migrated private client. Backups include imported summaries; removal preserves ratings and appointments. Comparisons pair per-day rating averages with selected context, exclude missing values, and are descriptive only. Unmarked workdays are not confirmed days off; missing activity is not proof of absence. No context is sent back to the main app or included in reports yet. Actual hosted private deployment and native iPhone acceptance remain separate.
 

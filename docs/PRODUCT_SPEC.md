@@ -1,5 +1,7 @@
 # Balance — living product specification
 
+Lifestyle comparisons in appointment reports require explicit opt-in per recipient, use only the included rating entries and selected factors, and do not export raw context.
+
 Lifestyle/wellbeing comparisons use a deliberate local transfer of explicitly selected daily aggregates into the private vault; no raw journal content, credentials, direct database integration or clinical data flowing back to the ordinary app. Report inclusion of lifestyle context requires a separate explicit choice.
 
 Use stepped sliders for small ordered choices, visible current values, compact duration presets and custom input. Today opens personal check-ins via the separate private origin. Personal rating edits and optional notes must remain encrypted locally; notes are excluded from exported reports.

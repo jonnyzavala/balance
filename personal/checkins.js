@@ -252,6 +252,19 @@
   };
   q('compareMetric').onchange=q('compareFactor').onchange=()=>renderContext();
   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+  const factorLabels={sleep:'Prior-night duration',bedtime:'Prior-night bedtime',workMarked:'Workday flag',exception:'Exception flag',outdoor:'Outdoor time',morning:'Morning routine',reading:'Reading',art:'Art',gaming:'Intentional gaming',connection:'Connection activity',loggedMoments:'Recorded activity count',intention:'Daily intention'};
+  const factorKey=factor=>factor==='sleep'?'sleepMinutes':factor;
+  function compareRows(rows,metric,factor){
+    const key=factorKey(factor),daily=new Map(),byDay=new Map(contexts.map(r=>[r.day,r]));
+    if(!metrics.includes(metric)||!Object.hasOwn(factorLabels,factor))return null;
+    for(const r of rows){
+      if(r[metric]===null)continue;const day=r.when.slice(0,10);
+      if(!daily.has(day))daily.set(day,[]);daily.get(day).push(r[metric]);
+    }
+    const pairs=[...daily].map(([day,values])=>({day,rating:mean(values),context:byDay.get(day)})).filter(p=>p.context&&p.context[key]!=null);
+    const groups=comparisonGroups(pairs,factor).map(g=>({name:g.name,count:g.values.length,mean:mean(g.values)}));
+    return {factor:factorLabels[factor],metric,ratedDays:daily.size,pairedDays:groups.reduce((n,g)=>n+g.count,0),groups,pairs};
+  }
   function comparisonGroups(pairs,factor){
     const definitions={
       sleep:[['Under 7 hours',r=>r.sleepMinutes<420],['7 hours or more',r=>r.sleepMinutes>=420]],
@@ -264,6 +277,23 @@
     const defs=definitions[factor]??[['Activity logged',r=>r[factor]===true],['No matching entry',r=>r[factor]===false]];
     return defs.map(([name,test])=>({name,values:pairs.filter(p=>test(p.context)).map(p=>p.rating)}));
   }
+  function comparisonCards(result){
+    return result.groups.map(g=>'<div class="compare-row '+esc(result.metric)+'"><div><strong>'+esc(g.name)+'</strong><small>'+g.count+' paired '+(g.count===1?'day':'days')+'</small></div><strong>'+(g.mean===null?'—':g.mean.toFixed(1)+'/10')+'</strong><progress aria-label="'+esc(g.name)+' mean rating" max="10" '+(g.mean===null?'hidden':'value="'+g.mean+'"')+'></progress></div>').join('');
+  }
+  function reportComparisons(rows){
+    if(!q('includeContext').checked)return [];
+    return [...q('reportFactors').querySelectorAll('input:checked')].map(f=>compareRows(rows,q('reportMetric').value,f.value)).filter(Boolean).map(({pairs,...summary})=>summary);
+  }
+  function comparisonReportMarkup(summaries){
+    if(!summaries.length)return '';
+    return '<h2>Lifestyle comparisons</h2><p class="quiet">One mean rating per local day, based on the included check-ins. Missing context is excluded.</p>'+
+      summaries.map(s=>'<section class="report-comparison"><h3>'+esc(s.factor)+' · '+esc(label(s.metric))+'</h3><p>'+s.pairedDays+' of '+s.ratedDays+' rated days included · '+(s.ratedDays-s.pairedDays)+' without usable context.</p>'+comparisonCards(s)+(s.pairedDays<5?'<p class="quiet">Very few paired days; differences may be unreliable.</p>':'')+'</section>').join('')+
+      '<p class="quiet">Descriptive averages only, not evidence of causation. Unmarked workdays are not confirmed days off. No matching activity entry does not establish absence. Sleep duration is a bedtime-to-wake estimate.</p>';
+  }
+  function resetContextReport(){
+    q('includeContext').checked=false;q('reportContext').hidden=true;q('reportContext').open=false;
+    q('reportMetric').value='mood';q('reportFactors').replaceChildren();
+  }
   function renderContext(){
     if(!secret)return;
     q('contextClear').hidden=!contexts.length;
@@ -272,17 +302,10 @@
     q('contextCoverage').textContent=contexts.length?contexts.length+' imported days. Reimport after changes to your main Balance records.':'No lifestyle summaries imported yet.';
     if(!contexts.length||!b){q('contextComparison').innerHTML='<p class="quiet">Import summaries and select valid rating dates to compare.</p>';return;}
     if(!metrics.includes(metric)||!contextKeys.includes(key))return;
-    const daily=new Map(),byDay=new Map(contexts.map(r=>[r.day,r]));
-    for(const r of selected()){
-      if(r[metric]===null)continue;const day=r.when.slice(0,10);
-      if(!daily.has(day))daily.set(day,[]);daily.get(day).push(r[metric]);
-    }
-    const pairs=[...daily].map(([day,values])=>({day,rating:mean(values),context:byDay.get(day)})).filter(p=>p.context&&p.context[key]!=null);
-    const groups=comparisonGroups(pairs,factor);
-    const compared=groups.reduce((n,g)=>n+g.values.length,0);
-    const cards=groups.map(g=>{const v=mean(g.values);return '<div class="compare-row '+metric+'"><div><strong>'+g.name+'</strong><small>'+g.values.length+' paired '+(g.values.length===1?'day':'days')+'</small></div><strong>'+(v===null?'—':v.toFixed(1)+'/10')+'</strong><progress aria-label="'+g.name+' mean rating" max="10" '+(v===null?'':'value="'+v+'"')+' '+(v===null?'hidden':'')+'></progress></div>';}).join('');
+    const result=compareRows(selected(),metric,factor),pairs=result.pairs,compared=result.pairedDays;
+    const cards=comparisonCards(result);
     const chart=factor==='sleep'&&pairs.length?'<svg viewBox="0 0 330 160" role="img" aria-label="Prior-night duration versus daily rating">'+[0,5,10].map(n=>'<path class="guide" d="M30 '+(130-n*11)+'H318"/><text x="5" y="'+(134-n*11)+'">'+n+'</text>').join('')+pairs.map(p=>'<circle class="'+metric+'" cx="'+(30+288*p.context.sleepMinutes/1440)+'" cy="'+(130-p.rating*11)+'" r="3.5"><title>'+p.day+' · '+(p.context.sleepMinutes/60).toFixed(1)+'h · '+p.rating.toFixed(1)+'</title></circle>').join('')+'<text x="30" y="151">0h</text><text x="174" y="151" text-anchor="middle">12h</text><text x="318" y="151" text-anchor="end">24h</text></svg>':'';
-    q('contextComparison').innerHTML='<p class="quiet">'+compared+' of '+daily.size+' rated days included. '+(daily.size-compared)+' lack usable matching context for these groups.</p>'+cards+chart+
+    q('contextComparison').innerHTML='<p class="quiet">'+compared+' of '+result.ratedDays+' rated days included. '+(result.ratedDays-compared)+' lack usable matching context for these groups.</p>'+cards+chart+
       (compared<5?'<p class="quiet">Very few paired days; avoid interpreting differences as a reliable pattern.</p>':'')+
       '<p class="quiet">These are descriptive averages, not evidence of cause. A day with no matching activity entry may still have included that activity.</p>';
   }
@@ -384,7 +407,7 @@
   function resetReportSetup(){
     excludedRatings.clear();includedTopics.clear();
     q('reportClinician').value='';q('includeSummary').checked=q('includeChart').checked=q('includeTable').checked=true;
-    q('includeTopics').checked=false;q('includeTopics').disabled=true;
+    q('includeTopics').checked=false;q('includeTopics').disabled=true;resetContextReport();q('includeContext').disabled=true;
     q('reportEntries').open=q('reportTopics').open=false;q('reportTopics').hidden=q('reportSince').hidden=q('reportSinceHint').hidden=true;
     for(const id of ['reportEntryList','reportTopicList','reportEntryCount','reportTopicCount','reportRange','reportSinceHint'])q(id).replaceChildren();
   }
@@ -402,7 +425,12 @@
     q('reportRange').textContent=b?(b.start||'All recorded dates')+' through '+b.end:'Choose valid dates in Your ratings.';
     q('reportSince').hidden=!validClinician;q('includeTopics').disabled=!validClinician;
     if(!validClinician)q('includeTopics').checked=false;
-    const useRatings=['includeSummary','includeChart','includeTable'].some(id=>q(id).checked);
+    q('includeContext').disabled=!contexts.length;
+    if(!contexts.length)resetContextReport();
+    q('reportContext').hidden=!q('includeContext').checked;
+    const selectedFactors=new Set([...q('reportFactors').querySelectorAll('input:checked')].map(f=>f.value));
+    q('reportFactors').innerHTML='<legend>Choose factors</legend>'+Object.entries(factorLabels).filter(([factor])=>contexts.some(row=>row[factorKey(factor)]!=null)).map(([factor,name])=>'<label><input type="checkbox" value="'+factor+'" '+(selectedFactors.has(factor)?'checked':'')+'> '+esc(name)+'</label>').join('');
+    const useRatings=['includeSummary','includeChart','includeTable','includeContext'].some(id=>q(id).checked);
     q('reportEntries').hidden=!useRatings;
     q('reportEntryCount').textContent=rows.filter(r=>!excludedRatings.has(r.id)).length+' / '+rows.length;
     q('reportEntryList').innerHTML=rows.length?rows.map((r,i)=>'<label class="report-pick"><input type="checkbox" data-report-row="'+i+'" '+(!excludedRatings.has(r.id)?'checked':'')+' aria-label="'+esc('Include check-in '+dateLabel(r.when)+' '+(i+1))+'"><span>'+dateLabel(r.when)+'<small>'+metrics.map(k=>label(k)+' '+(r[k]??'—')).join(' · ')+'</small></span></label>').join(''):'<p class="quiet">No check-ins in the selected dates.</p>';
@@ -411,11 +439,14 @@
     q('reportTopicList').innerHTML=candidates.length?candidates.map((t,i)=>'<label class="report-pick"><input type="checkbox" data-report-topic="'+i+'" '+(includedTopics.has(t.id)?'checked':'')+' aria-label="'+esc('Include topic: '+t.text)+'"><span>'+esc(t.text)+'<small>'+(t.discussed[c]?'Discussed':'Open')+' · '+esc(t.created)+'</small></span></label>').join(''):'<p class="quiet">No topics for this clinician.</p>';
   }
   q('reportClinician').onchange=()=>{
-    includedTopics.clear();q('includeTopics').checked=false;q('reportTopics').open=false;q('reportSinceHint').hidden=true;renderReportSetup();
+    includedTopics.clear();q('includeTopics').checked=false;q('reportTopics').open=false;resetContextReport();q('reportSinceHint').hidden=true;renderReportSetup();
   };
   q('reportSections').onchange=event=>{
     if(event.target.id==='includeTopics'){
       includedTopics.clear();q('reportTopics').open=q('includeTopics').checked;
+    }
+    if(event.target.id==='includeContext'){
+      if(!q('includeContext').checked)resetContextReport();else q('reportContext').open=true;
     }
     renderReportSetup();
   };
@@ -443,11 +474,14 @@
   q('preview').onclick=()=>{
     if(!secret||busy||!bounds())return;
     const b=bounds(),options={clinician:q('reportClinician').value,from:b.start,through:b.end,summary:q('includeSummary').checked,chart:q('includeChart').checked,table:q('includeTable').checked,topics:selectedReportTopics()};
-    const rows=(options.summary||options.chart||options.table)?selected().filter(r=>!excludedRatings.has(r.id)).map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety})):[];
+    const included=selected().filter(r=>!excludedRatings.has(r.id));
+    options.comparisons=reportComparisons(included);
+    if(q('includeContext').checked&&!options.comparisons.length){status('Choose at least one lifestyle factor to include.');return;}
+    const rows=(options.summary||options.chart||options.table)?included.map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety})):[];
     clearExport();
-    q('exports').hidden=!rows.length&&!options.topics.length;
+    q('exports').hidden=!rows.length&&!options.topics.length&&!options.comparisons.length;
     const heading='<h1>Appointment report</h1><p>'+esc(options.clinician?label(options.clinician):'Self-reported ratings')+' · '+esc(q('period').selectedOptions[0].textContent)+'<br>'+esc(b.start||'All recorded dates')+' – '+esc(b.end)+'</p>';
-    if(!rows.length&&!options.topics.length){
+    if(!rows.length&&!options.topics.length&&!options.comparisons.length){
       q('report').innerHTML=heading+'<p>No entries selected for export. Close this preview to change your selection.</p>';showReport();return;
     }
     try{
@@ -458,7 +492,7 @@
     const ratingSection=rows.length?'<p>'+rows.length+' check-in'+(rows.length===1?'':'s')+'. A dash indicates an unrated item. Self-reported ratings, not a diagnostic screen.</p>'+
       (options.summary?'<h2>Average per check-in</h2><ul>'+averages+'</ul>':'')+(options.chart?'<h2>Daily trends</h2>'+chart(rows,metrics,'daily',false):'')+(options.table?'<h2>Individual readings</h2>'+table(rows):''):'';
     const topicSection=options.topics.length?'<h2>Selected discussion topics</h2><ul class="report-topic-preview">'+options.topics.map(t=>'<li>'+esc(t.text)+' <small>('+ (t.discussed?'Discussed':'Open')+')</small></li>').join('')+'</ul>':'';
-    q('report').innerHTML=heading+ratingSection+topicSection;showReport();
+    q('report').innerHTML=heading+ratingSection+comparisonReportMarkup(options.comparisons)+topicSection;showReport();
   };
   function showReport(){
     q('content').hidden=true;q('sheet').hidden=false;

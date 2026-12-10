@@ -67,3 +67,10 @@ input[type=date]{font:inherit;display:block;width:100%;min-width:0;border:1px so
 .compare-row progress::-webkit-progress-bar{background:#a5aaa944;border-radius:8px}
 .compare-row progress::-webkit-progress-value{background:var(--tone);border-radius:8px}
 .compare-row progress::-moz-progress-bar{background:var(--tone);border-radius:8px}
+
+#reportContext>summary{min-height:44px;padding:.45rem 0;cursor:pointer}
+#reportFactors{border:0;padding:0;margin:.75rem 0}#reportFactors legend{font-weight:650}
+#reportFactors label{display:flex;align-items:center;gap:8px;min-height:36px;margin:0}
+.report-comparison{margin:.6rem 0;padding:0;border:0;box-shadow:none}
+.report-comparison h3{font-size:1rem;margin:.6rem 0 .3rem}.report-comparison>p{font-size:.84rem;margin:.35rem 0}
+@media print{.report-comparison .compare-row{break-inside:avoid}}

@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## Candidate · Report context
+Based on merged v0.13.24 (#57, browser and visual checks passed). Optional lifestyle comparisons use only selected ratings and factors; aggregate means/paired-day counts with missingness and descriptive caveats. Shared layout supports PDF/PNG. Context excluded by default and reset on clinician change/lock. Existing data, vault formats and sync unchanged. Synthetic regression added; CI and independent private-site/native acceptance pending.
+
 ## v0.13.24 candidate · Private lifestyle comparison bridge
 Based on merged PR #56 (selective visual reports). Balance → Patterns exports only explicitly selected daily aggregates to a user-managed JSON file; the file is unencrypted and must be handled privately. The private vault validates and previews import, merges selected fields by date, encrypts the result in payload v3 (old clients fail closed), and supports removal without changing ratings or agendas. Comparison uses equal-day averages and explicitly labels missing context and schedule flags; prior-night time is a bedtime-to-wake estimate, not measured sleep. No automatic cross-origin transfer or sync changes. Context does not enter reports yet. Fictional browser regression added; CI, Pages, separate private host and native iPhone verification pending.
 
