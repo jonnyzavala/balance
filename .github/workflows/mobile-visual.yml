@@ -77,8 +77,19 @@ jobs:
             await dock.getByRole('button',{name:'Actions',exact:true}).tap();
             await studio.getByRole('button',{name:'Little Rituals',exact:true}).tap();
             await studio.getByRole('progressbar').first().waitFor();
+            if(width===390){
+              await studio.getByRole('button',{name:'Edit A small surprise',exact:true}).tap();
+              await studio.getByRole('dialog',{name:'Edit ritual'}).waitFor();
+              await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-ritual-editor-'+theme+'.jpg'});
+              await studio.getByRole('button',{name:'Cancel',exact:true}).tap();
+            }
             await studio.evaluate(el=>el.scrollTop=0);
             await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-rituals-'+theme+'-'+width+'.jpg'});
+            await dock.getByRole('button',{name:'Plans',exact:true}).tap();
+            await studio.getByRole('button',{name:'Saved ideas',exact:true}).tap();
+            await studio.getByRole('heading',{name:'Saved ideas',exact:true}).waitFor();
+            await studio.evaluate(el=>el.scrollTop=0);
+            await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-ideas-'+theme+'-'+width+'.jpg'});
             await dock.getByRole('button',{name:'Balance',exact:true}).tap();
             await studio.getByRole('button',{name:'History',exact:true}).tap();
             await studio.getByRole('heading',{name:'Activity history'}).waitFor();
