@@ -800,3 +800,60 @@ test('private clinician agendas persist independently and follow-ups carry forwa
   await expect(clinic.locator('#appointmentList')).toContainText('Fictional private recommendation');
   await expect(page.locator('#history table')).toContainText('6');
 });
+
+test('selective report exports share one model and keep unselected private data out',async({page})=>{
+  await page.goto('/personal/');
+  const pass='fictional export test passphrase';
+  await page.getByLabel('Passphrase',{exact:true}).fill(pass);
+  await page.getByLabel('Confirm passphrase').fill(pass);
+  await page.getByRole('button',{name:'Create vault'}).click();
+  await expect(page.getByRole('button',{name:'Save check-in'})).toBeVisible();
+  for(const value of ['2','8']){
+    await page.locator('#rating .scale.mood input[type=checkbox]').check();
+    await page.getByRole('slider',{name:'Mood rating'}).fill(value);
+    await page.getByRole('button',{name:'Save check-in'}).click();
+    await expect(page.locator('#history tbody tr')).toHaveCount(value==='2'?1:2);
+    await expect(page.locator('#rating .scale.mood input[type=checkbox]')).not.toBeChecked();
+  }
+  await page.getByText('Topics and appointments',{exact:true}).click();
+  const clinical=page.locator('#clinical');
+  for(const value of ['Fictional topic to share','Fictional topic to exclude']){
+    await clinical.getByText('Add a topic',{exact:true}).click();
+    await clinical.getByLabel('Discussion topic').fill(value);
+    await clinical.getByRole('button',{name:'Save topic',exact:true}).click();
+    await expect(clinical.locator('#topicList')).toContainText(value);
+    await expect(clinical.locator('#topicEditor')).not.toHaveAttribute('open','');
+  }
+  await page.locator('#reportClinician').selectOption('therapist');
+  await page.locator('#includeTopics').check();
+  const share=page.getByRole('checkbox',{name:'Include topic: Fictional topic to share'});
+  await expect(share).not.toBeChecked();await share.check();
+  await page.locator('#reportEntries summary').click();
+  const excluded=page.locator('#reportEntryList label').filter({hasText:'Mood 2'});
+  await excluded.locator('input').uncheck();
+  await page.getByRole('button',{name:'Prepare report'}).click();
+  const report=page.getByRole('region',{name:'Appointment report preview'});
+  await expect(report).toContainText('Mood: 8.0 / 10');
+  await expect(report).toContainText('Fictional topic to share');
+  await expect(report).not.toContainText('Fictional topic to exclude');
+  await expect(report.getByRole('img',{name:'Daily mood, energy and anxiety ratings'})).toBeVisible();
+  await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
+  await report.getByRole('button',{name:'Share report'}).click();
+  await report.getByRole('button',{name:'PDF',exact:true}).click();
+  const event=page.waitForEvent('download');await report.getByRole('link',{name:/Download .*\.pdf/}).click();
+  const bytes=require('node:fs').readFileSync(await (await event).path(),'utf8');
+  expect(bytes).toContain('Mood 8.0');expect(bytes).toContain('Daily averages');
+  expect(bytes).toContain('Fictional topic to share');expect(bytes).not.toContain('Fictional topic to exclude');
+  expect(bytes).toContain('/Count 2');
+  await report.getByRole('button',{name:'PNG',exact:true}).click();
+  await expect(report.getByRole('link',{name:/Download .*\.png/})).toHaveCount(2);
+  await report.getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('#reportClinician').selectOption('psychiatrist');
+  await expect(page.locator('#includeTopics')).not.toBeChecked();
+  await page.getByRole('button',{name:'Prepare report'}).click();
+  await expect(report).not.toContainText('Fictional topic to share');
+  await report.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Lock',exact:true}).click();
+  await expect(page.locator('#reportTopicList')).toBeEmpty();
+  await expect(page.locator('#reportEntryList')).toBeEmpty();
+});
