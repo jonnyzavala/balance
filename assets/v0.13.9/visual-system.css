@@ -1,0 +1,172 @@
+/* Balance 2: editorial typography, one visual anchor per screen, color by meaning. */
+html:root:not([data-theme=dark]) body {
+  --bg:#f8f8f5; --panel:#fff; --panel-raised:#f1f2ee; --input:#fff;
+  --text:#222522; --muted:#5e655f; --line:#d5dbd3;
+  --action-ink:#245746; --action-fill:#dcebe2; --plan-ink:#355c78;
+  --plan-fill:#e1ecf5; --balance-ink:#75466a; --balance-fill:#f1e4ef;
+  --today-ink:#73551d; --today-fill:#f7edcf;
+  background:var(--bg); color:var(--text);
+}
+html:root[data-theme=dark] body {
+  --bg:#191c1b; --panel:#222725; --panel-raised:#2a302e; --input:#222725;
+  --text:#f1f4ef; --muted:#b8c3ba; --line:#464f49;
+  --action-ink:#a5d1bc; --action-fill:#283d34; --plan-ink:#afcce3;
+  --plan-fill:#2a3b48; --balance-ink:#e0bad5; --balance-fill:#403240;
+  --today-ink:#eed499; --today-fill:#423921;
+  background:var(--bg); color:var(--text);
+}
+html[data-active-tab=Today] body {--tone-ink:var(--today-ink);--tone-fill:var(--today-fill)}
+html[data-active-tab=Actions] body {--tone-ink:var(--action-ink);--tone-fill:var(--action-fill)}
+html[data-active-tab=Plans] body {--tone-ink:var(--plan-ink);--tone-fill:var(--plan-fill)}
+html[data-active-tab=Balance] body {--tone-ink:var(--balance-ink);--tone-fill:var(--balance-fill)}
+body {
+  --tone-ink:var(--action-ink); --tone-fill:var(--action-fill);
+  --section-ink:var(--tone-ink); --section-fill:var(--tone-fill);
+  --surface-hover:var(--panel-raised); --control-base:var(--panel); --control-top:var(--panel);
+  --control-tint:var(--section-fill); --nav:var(--bg); --shadow:none;
+  --button-shadow:none; --key-shadow:transparent;
+  font: 400 16px/1.45 system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body main {max-width:670px; padding-inline:max(clamp(12px,4vw,25px),env(safe-area-inset-left,0px)) max(clamp(12px,4vw,25px),env(safe-area-inset-right,0px))}
+body .main-header {border:0; background:var(--bg); padding:0; margin:0 0 6px; gap:4px}
+body .main-header .header-brand {gap:3px; align-items:center}
+body .header-brand small {display:none}
+body .header-brand h1 {color:var(--text);font-size:clamp(1rem,5vw,1.36rem);letter-spacing:-.055em;font-weight:700}
+body .main-header button:not(.brand-emblem-button):not(.update-ready) {background:transparent;border-color:transparent;color:var(--muted)}
+body .main-header button:not(.brand-emblem-button):not(.update-ready):hover,
+body .main-header button:not(.brand-emblem-button).active {background:var(--panel-raised);color:var(--text)}
+body #stickyBalance {border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none;margin-block-end:10px}
+body #stickyBalance #nav {min-height:0; margin:0; border:0; padding:3px 0 7px;background:var(--bg);gap:3px}
+body #nav button {--nav-tone:var(--today-ink);--nav-fill:var(--today-fill)}
+body #nav button:nth-child(2) {--nav-tone:var(--action-ink);--nav-fill:var(--action-fill)}
+body #nav button:nth-child(3) {--nav-tone:var(--plan-ink);--nav-fill:var(--plan-fill)}
+body #nav button:nth-child(4) {--nav-tone:var(--balance-ink);--nav-fill:var(--balance-fill)}
+body #nav button:not(.active),body #nav button.active,
+html.nav-compact body #nav button:not(.active),html.nav-compact body #nav button.active {
+  flex-direction:row;gap:5px;min-height:44px;font-size:clamp(.73rem,3vw,.9rem);
+  font-weight:560;border:0;border-radius:24px;padding:3px;color:var(--muted);background:transparent;
+}
+body #nav button.active,html.nav-compact body #nav button.active {
+  color:var(--nav-tone);background:var(--nav-fill);font-weight:690;
+}
+body #nav button svg,html.nav-compact body #nav button svg {width:17px;height:17px;color:var(--nav-tone);flex-shrink:0}
+body #view :is(.dashboard-heading,.calm-heading) {align-items:center;min-height:44px;margin:0 0 9px}
+body #view .dashboard-heading h2 {
+  color:var(--text);font-size:clamp(1.7rem,6.5vw,2.3rem);
+  letter-spacing:-.06em;font-weight:680;line-height:1.06;
+}
+body #view .dashboard-heading small {font-size:.88rem; margin-top:3px}
+body #view .calm-heading h2 {font-size:1.24rem;font-weight:680;letter-spacing:-.035em}
+body #view .panel:not(.solar):not(.world) {border-radius:16px;background:var(--panel);box-shadow:none}
+body #view :is(.care-panel,.plans-dashboard,.balance-toolbar,.settings-daylight).panel:not(.solar):not(.world),
+body #view:has(.settings-heading) > .panel:not(.solar):not(.world) {
+  margin-block:6px 14px;padding:7px 0 14px;background:transparent;border:0;
+  border-bottom:1px solid var(--line);border-radius:0;color:var(--text);
+}
+body #view .time-balance.panel:not(.solar):not(.world) {
+  padding:clamp(12px,3.8vw,20px);border-color:color-mix(in srgb,var(--balance-ink) 62%,var(--line));
+}
+body #view .time-balance > h2 {color:var(--balance-ink);font-size:1.22rem}
+body #view .calm-day .panel.solar {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:21px;
+  background:radial-gradient(ellipse at 82% 102%,#506f78 0%,#284454 32%,#192941 76%);
+  color:#f3f1ed;box-shadow:0 7px 18px #142a402b;
+}
+body #view .calm-day .panel.solar:not(.shift-hero):not([data-mode=rain]):not([data-mode=night]) {
+  background:radial-gradient(ellipse at 82% 97%,#8b6048 0%,#504a59 36%,#252d47 81%);
+}
+body #view .calm-day .panel.solar[data-mode=morning]:not(.shift-hero) {
+  background:radial-gradient(ellipse at 78% 107%,#94644d 0%,#5c4e63 45%,#292f4a 84%);
+}
+body #view .calm-day .panel.solar[data-mode=rain] {
+  background:radial-gradient(ellipse at 78% 100%,#405f58 0%,#223d47 43%,#182d3b 84%);
+}
+body #view .calm-day .panel.solar:not(.shift-hero),body #view .calm-day .shift-hero {
+  padding:clamp(12px,4vw,20px)!important; min-height:125px;
+  grid-template-columns:minmax(0,1fr) minmax(83px,1.12fr);
+  gap:2px 7px;
+}
+body #view .calm-day .solar:not(.shift-hero) .solar-countdown {font-size:clamp(1.28rem,5.6vw,2.16rem);letter-spacing:-.045em}
+body #view .calm-day .solar:not(.shift-hero) .progress-arc {width:100%;max-width:215px;align-self:center}
+body #view .calm-day .solar-source {color:#e7e8e8}
+body #view .calm-day .solar-source .solar-settings {margin:-8px -5px -8px 0}
+body #view .today-balance {
+  border:0;border-bottom:1px solid var(--line);border-radius:0;
+  background:transparent;box-shadow:none;padding:6px 0;min-height:55px;
+}
+body #view .daily-log-actions {margin-block:8px 14px;gap:8px}
+body #view .daily-log-actions .daily-sleep-button {background:transparent;box-shadow:none;border-color:transparent;color:var(--muted)}
+body #view button.primary:not(:disabled),dialog :is(.wb-primary,.rp-next,.rp-export,.primary):not(:disabled) {
+  background:var(--text)!important;color:var(--panel)!important;
+  border:1px solid var(--text)!important;border-radius:24px;box-shadow:none!important;
+  padding-inline:15px;font-weight:650;min-height:44px;
+}
+body #view .calm-suggestion.intention-group {
+  --group-ink:color-mix(in srgb,var(--feature) 46%,var(--text));
+  background:var(--panel);border:1px solid color-mix(in srgb,var(--feature) 68%,var(--line));
+  border-radius:15px;padding:5px 11px;margin:0;box-shadow:0 2px 7px #16231a0b;
+}
+body #view .calm-suggestion.intention-group h3 {color:var(--group-ink);font-weight:680}
+body #view .calm-suggestion.intention-group h3 span {color:inherit}
+body #view .saved-action-main :is(.saved-action-summary,.saved-action-complete),
+body #view .unified-action,.visual-segments button {
+  box-shadow:none;background-image:none;
+}
+body #view .saved-action-main .saved-action-summary {border:0;background:transparent}
+body #view .unified-action {border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:7px 0}
+body #view .feature-icon {background:var(--section-fill);border:0;box-shadow:none;color:var(--section-ink)}
+body #view .choice-slider,.visual-segments {background:transparent;box-shadow:none;border-color:var(--line)}
+body #view .choice-labels .selected {color:var(--section-ink)}
+body #view .calendar-panel,.calendar-panel .day-cell {box-shadow:none;background-image:none}
+body #view .calendar-panel {border:0;background:transparent;padding-inline:0}
+body #view .calendar-panel button[aria-pressed=true] {
+  outline:1px solid var(--plan-ink);outline-offset:-1px;background:var(--plan-fill);color:var(--plan-ink)
+}
+body #view :is(input:not([type=range]):not([type=checkbox]):not([type=hidden]),select,textarea),
+body dialog :is(input:not([type=range]):not([type=checkbox]):not([type=hidden]),select,textarea) {
+  background:var(--input);box-shadow:none;border:1px solid var(--line);border-radius:10px;color:var(--text);
+}
+body #view :is(button,input,select,textarea,summary):focus-visible,
+body dialog :is(button,input,select,textarea,summary):focus-visible {
+  outline:2px solid var(--section-ink);outline-offset:2px;
+}
+body #view .focus-editor,body .compact-menu,body :is(#sampleReportDialog,#wellbeingDialog,#appointmentDemoDialog) {
+  border:1px solid var(--line);border-radius:20px;background:var(--panel);
+  color:var(--text);box-shadow:0 14px 55px #10161040;
+}
+body #view .focus-editor .editor-header,body dialog :is(.rp-header,.rp-footer,.ap-section-head,.wb-trend-heading) {
+  background:var(--panel);box-shadow:none;
+}
+body #view .focus-editor .editor-header h2,body dialog .rp-header h2 {
+  font-size:1.42rem;font-weight:690;letter-spacing:-.045em;
+}
+body #view .focus-editor .editor-actions .primary,body dialog :is(.rp-next,.rp-export) {margin-inline-start:auto}
+body #view :is(.rp-entry-card):not(.solar):not(.world) {
+  border-color:color-mix(in srgb,var(--balance-ink) 64%,var(--line));background:var(--balance-fill);
+}
+body #view .rp-entry-card h3 {color:var(--balance-ink)}
+body dialog .rp-progress {
+  border:0;border-radius:0;border-bottom:1px solid var(--line);
+  background:transparent;box-shadow:none;
+}
+body dialog .rp-progress [aria-current=step] {color:var(--balance-ink);font-weight:700}
+body dialog :is(.rp-setup,.rp-entry,.ap-entry,.wb-history-row) {
+  background:transparent;box-shadow:none;border-color:var(--line);
+}
+@media (max-width:350px) {
+  body #nav button svg,html.nav-compact body #nav button svg {width:14px;height:14px}
+  body #view .calm-day .panel.solar:not(.shift-hero) {grid-template-columns:minmax(0,1fr) minmax(80px,1fr)}
+}
+
+/* The emblem leads; utility controls remain in the trailing rail. */
+body .main-header {grid-template-columns:minmax(0,1fr) 44px auto;grid-template-rows:auto}
+body .main-header .header-brand {grid-column:1;grid-row:1;justify-self:start;justify-content:flex-start}
+body .main-header .header-left {grid-column:2;grid-row:1;justify-self:end}
+body .main-header .header-controls {grid-column:3;grid-row:1}
+body:has(.stage-notice) .main-header {grid-template-columns:minmax(0,1fr) auto}
+body:has(.stage-notice) .main-header .header-left {display:none}
+body:has(.stage-notice) .main-header .header-controls {grid-column:2}
+body #view .calm-day .solar-source .solar-settings {color:#f3f1ed!important}
+body #view .daily-log-actions .daily-sleep-button {background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+body #view .today-balance {background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
