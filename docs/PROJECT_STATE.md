@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## Candidate · Selective visual appointment reports
+Built on the clinician-agenda branch after fixing the save/report race. Private report setup selects recipient, dates, rating sections, individual check-ins and explicit clinician-specific topics. A shared document layout draws PDF/PNG pages with the same summaries, bounded trend lines, observations and selected topics; Unicode pages rasterize locally. No clinical notes or appointment narratives in exports; lock clears report state. Synthetic regression added; current CI and private-site deployment unverified. Existing main app version and ordinary synchronization unchanged.
+
 ## Candidate · Private clinician agendas
 Separate private-source branch based on the corrected v0.13.23 candidate. Independent discussion state for therapist/psychiatrist, shared topics, dated visit history, takeaways/recommendations, follow-up topics and report date selection. No private clinician text leaves the vault via reports. Atomic revision-checked encrypted writes accept old v1 backups and use v2 after the first clinician change; previous private client rejects v2. Existing public app version unchanged by this batch. Clinician regression and visual snapshots passed; initial Chromium run caught a race between encrypted save and report preview (old rating could be exported before commit). Report preparation is now disabled until the write settles, and regression explicitly waits for updated persisted rating. Rerun and native iPhone checks pending. No changes to live private host, ordinary sync or other repository.
 

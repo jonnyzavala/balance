@@ -1,5 +1,8 @@
 # Personal check-ins
 
+## Candidate · Selective visual appointment reports
+Report setup uses the existing explicit dates (or the selected clinician's last appointment), independent rating sections and per-check-in inclusion. Discussion topics are off by default and individually opt-in only for the chosen clinician. Changing clinician clears topic selection; locking clears all preview, selection and export state. Private notes, appointment takeaways and recommendations never enter the export payload. Preview, print, PDF and PNG use the same selected rows and topics. PDF and PNG share page layout and daily chart geometry; PDF preserves vector text/graphics for ASCII pages and locally rasterizes pages containing Unicode to preserve arbitrary scripts. No external dependencies or requests. Report source only; verify CI, actual private host and native iPhone sharing before deployment.
+
 ## Candidate · Persistent clinician agendas
 The same encrypted device-local vault now supports independent therapist/psychiatrist discussion status, topics for one or both clinicians, appointment date/takeaways/recommendations and new follow-up topics. Unresolved items are retained. A report range can start on the last recorded appointment date for the selected clinician; without an appointment, choose explicit dates. Clinician text is not exported in this batch; report inclusion/exclusion and PDF/PNG chart parity remain open.
 

@@ -42,3 +42,17 @@ input[type=date]{font:inherit;display:block;width:100%;min-width:0;border:1px so
 .clinical-row-actions button,.clinical-row>[data-visit-remove]{font-size:.8rem;min-height:44px;border-color:transparent;background:none;padding:.3rem .5rem}
 .recipient-options{border:0;padding:0;margin:.5rem 0;display:flex;gap:12px;flex-wrap:wrap}
 .recipient-options label{margin:0}#clinical details>summary{min-height:44px;display:list-item;padding:.5rem 0}
+
+/* Selective report setup, independent of the chart's viewing filters. */
+#reportSections{border:0;margin:.75rem 0;padding:0}#reportSections legend{font-weight:650}
+#reportSections label{margin:.3rem 0;display:flex;align-items:center;gap:.5rem;min-height:36px}
+.report-date-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:.5rem;font-size:.82rem}
+.report-date-row button{font-size:.8rem;min-height:44px}
+#reportEntries>summary,#reportTopics>summary{min-height:44px;padding:.45rem 0}
+#reportEntries summary small,#reportTopics summary small{float:right;font-size:.78rem}
+.report-pick{display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid #aaa5;margin:0;padding:.6rem 0;min-height:44px;overflow-wrap:anywhere}
+.report-pick input{margin-top:5px;accent-color:#386c68}.report-pick span{min-width:0;white-space:pre-wrap}
+.report-pick small{display:block;font-size:.75rem;opacity:.82}
+.report-topic-preview li{white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0}
+.report-topic-preview small{opacity:.75}
+@media print{#report svg{max-height:230px}#report li{break-inside:avoid}}

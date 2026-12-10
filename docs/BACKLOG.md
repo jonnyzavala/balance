@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## Candidate · Selective visual appointment reports
+- Report recipient, since-appointment dates, section selection, individual rating exclusions, explicit topic opt-in and review. Shared visual PDF/PNG layout with bounded daily curves and selected topics. Private check-in notes and appointment narratives remain excluded.
+- Remaining: CI, private hosting release/recovery acceptance, safe comparisons with ordinary lifestyle records, header/settings/haptic consistency and legacy removal. No public app release bump.
+
 ## Candidate · Private clinician agenda and appointment history
 - Encrypted local topics and clinician-specific discussion states, dated appointments, private takeaways/recommendations, follow-up topic creation and since-appointment date selection. No clinician text in reports yet. Version 1 vaults read; first clinician save upgrades to v2 with old-client fail-closed behavior.
 - Pending: private-site deployment, browser checks, backup/restore acceptance, explicitly selected report sections/entries, PDF/PNG charts and report agenda inclusion, secure context comparisons. No schema changes to ordinary Balance.
