@@ -7,6 +7,8 @@ This is the active queue. Start from `main`, not the older preview branch. Use [
 - **BAL-02 · Everyday editors** ([#37](https://github.com/jonnyzavala/balance/pull/37), v0.13.10): Moment, Action, and Plan sheets group related fields and keep Cancel and Save in reach. Preserve existing drafts, save behavior, and state. Both browser suites and snapshots passed; Pages release marker verified.
 - **BAL-03 · Settings hierarchy** (v0.13.11): Jump directly to Daylight, Sound, Your space, or Data. Group city, manual daylight and buffer without changing saved format. Keep appearance and sync on their existing dialogs. Put cue previews and the existing reset confirmation behind contextual disclosures. Browser acceptance: drafts survive a jump and unrelated saves; backup controls remain available; reset does not appear by default.
 
+- **BAL-10 · Visual feedback** (v0.13.12): Light theme uses softer daylight and shift cards, slimmer slider tracks with full touch targets, and a flat date grid with small selection, today and event marks. Prioritized ahead of History.
+
 ## Next · cohesive redesign
 - **BAL-04 · History and record edits.** Put the day and real entries first; audit filter density, intention affordances, and empty states. Carry the phone-sheet design into editing a historical moment. Verify backdated edits and unchanged history, totals, and focus restoration.
 - **BAL-05 · Day, shift, exception, and sleep editors.** Bring the secondary editors into the same layout, with explicit field groups and safe-area submit controls. Keep flex math, overnight sleep, calendar selection, and independent work/exception behavior. Preserve all weather fallback and animations.

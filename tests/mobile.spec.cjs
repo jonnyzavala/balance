@@ -423,3 +423,25 @@ test('Settings index keeps drafts and separates daylight from names and backups'
   await page.locator('#cloudDialog .menu-close').click();
   await assertLayout(page,'Settings sections');
 });
+
+
+test('flat calendar keeps date selection and markers without heavy button chrome',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await page.clock.setFixedTime(new Date(2026,11,8,10,0));
+  await boot(page,'light');
+  await go(page,'Adventures');
+  const calendar=page.locator('.calendar-grid');
+  const today=calendar.locator('[aria-current=date]');
+  await expect(today).toHaveCount(1);
+  const next=calendar.locator('[data-cal-day="2026-12-09"]');
+  const quiet=await next.evaluate(el=>({border:getComputedStyle(el).borderTopWidth,fill:getComputedStyle(el).backgroundColor,height:el.getBoundingClientRect().height}));
+  expect(quiet.border).toBe('0px');
+  expect(quiet.fill).toBe('rgba(0, 0, 0, 0)');
+  expect(quiet.height).toBeGreaterThanOrEqual(44);
+  await next.click();
+  await expect(next).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-exception-calendar="2026-12-09"]').check();
+  await expect(next.locator('.exception-dot')).toHaveCount(1);
+  await expect(next).toHaveAccessibleName(/exception day/);
+  await assertLayout(page,'Quiet calendar');
+});
