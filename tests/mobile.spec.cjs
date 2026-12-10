@@ -903,3 +903,21 @@ for(const [width,theme] of [[320,'light'],[390,'light'],[430,'dark'],[1024,'dark
     expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   });
 }
+
+test('Balance opens the wellbeing workbook and prepares a report from the same sample session',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,'light',false,true,'/?design=new');
+  const studio=page.locator('#balance-studio');
+  await studio.getByRole('navigation').getByRole('button',{name:'Balance',exact:true}).click();
+  await studio.getByRole('link',{name:/Wellbeing.*reports/}).click();
+  await expect(page.getByRole('heading',{name:'Mood and activation'})).toBeVisible();
+  await page.getByRole('button',{name:'Check in',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Rate anxiety'}).check();
+  await page.getByRole('slider',{name:'Anxiety rating'}).fill('2');
+  await page.getByRole('button',{name:'Save check-in'}).click();
+  await expect(page.getByRole('heading',{name:'Wellbeing trends'})).toBeVisible();
+  await page.locator('[data-wb-close]').click();
+  await page.getByRole('button',{name:'Prepare report'}).click();
+  await page.getByRole('button',{name:'Review report'}).click();
+  await expect(page.getByRole('button',{name:'Print / Save PDF'})).toBeEnabled();
+});
