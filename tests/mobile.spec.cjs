@@ -580,3 +580,48 @@ test('old World bookmarks open New Balance and adventures turn into plans',async
   await expect(editor).toBeHidden();
   expect(await page.evaluate(name=>state.plans.some(p=>p.name===name),title)).toBe(true);
 });
+test('personal ratings survive lock and reload, drive the report, and restore from encrypted backup',async({page,browser})=>{
+  await page.goto('/personal/');
+  const passphrase='fictional synthetic passphrase';
+  await page.getByLabel('Passphrase',{exact:true}).fill(passphrase);
+  await page.getByLabel('Confirm passphrase').fill(passphrase);
+  await page.getByRole('button',{name:'Create vault'}).click();
+  const save=page.getByRole('button',{name:'Save check-in'});
+  await expect(save).toBeVisible();
+  for(const [metric,value] of [['Mood','8'],['Anxiety','0']]){
+    await page.getByRole('checkbox',{name:new RegExp(metric)}).check();
+    await page.getByRole('slider',{name:metric+' rating'}).fill(value);
+  }
+  await save.click();
+  await expect(page.getByRole('status')).toHaveText('Check-in saved on this device.');
+  await page.reload();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByLabel('Passphrase',{exact:true}).fill('wrong fictional passphrase');
+  await page.getByRole('button',{name:'Unlock',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Could not open');
+  await page.getByLabel('Passphrase',{exact:true}).fill(passphrase);
+  await page.getByRole('button',{name:'Unlock',exact:true}).click();
+  await expect(page.getByRole('table')).toContainText('—');
+  await page.getByRole('button',{name:'Prepare report'}).click();
+  const report=page.getByRole('dialog');
+  await expect(report).toContainText('Mood: 8.0 / 10 (1 rated)');
+  await expect(report).toContainText('Energy: No ratings');
+  await expect(report).toContainText('Anxiety: 0.0 / 10 (1 rated)');
+  await report.getByRole('button',{name:'Close'}).click();
+  await page.getByText('Backup and recovery',{exact:true}).click();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download encrypted backup'}).click();
+  const path=await (await download).path();
+  const recovered=await browser.newContext();
+  try{
+    const target=await recovered.newPage();
+    await target.goto('http://127.0.0.1:8080/personal/');
+    await target.getByText('Restore an encrypted backup').click();
+    await target.getByLabel('Encrypted backup',{exact:true}).setInputFiles(path);
+    await target.getByLabel('Passphrase',{exact:true}).fill(passphrase);
+    await target.getByRole('button',{name:'Restore backup'}).click();
+    await expect(target.getByRole('table')).toContainText('8');
+    await target.getByRole('button',{name:'Lock',exact:true}).click();
+    await expect(target.getByRole('table')).toHaveCount(0);
+  }finally{await recovered.close();}
+});

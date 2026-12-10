@@ -1,5 +1,7 @@
 # Balance development backlog
 
+Personal check-ins (0.13.20) use a dedicated owner-only origin and an encrypted browser-local vault. Balance → Mood links directly to the personal chart, history and appointment report. Household synchronization, sample data and the personal vault are independent. Multi-device cloud health sync and physical iPhone export/recovery acceptance remain pending.
+
 Adventures use the same budget, time, energy and setting preferences in Actions and Today. The generator can turn its current idea into a dated plan.
 
 Shipped scope for 0.13.18 includes the Today adventure, openings, recurring gesture cards, two-time sleep entry and a shared-bedtime flag. Personal longitudinal wellbeing and personal report generation remain pending.
