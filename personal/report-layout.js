@@ -27,7 +27,7 @@ const BalanceReportLayout=(()=>{
   function build(rows,opts={}){
     rows=[...rows].sort((a,b)=>b.when.localeCompare(a.when));
     const cfg={summary:true,chart:true,table:true,topics:[],...opts},pages=[];
-    const from=cfg.from||rows.at(-1)?.when.slice(0,10)||'All recorded dates',through=cfg.through||rows[0]?.when.slice(0,10)||'Not specified';
+    const from=cfg.from===''?'All recorded dates':cfg.from||rows.at(-1)?.when.slice(0,10)||'All recorded dates',through=cfg.through||rows[0]?.when.slice(0,10)||'Not specified';
     const head=(section)=>{
       const p=makePage();pages.push(p);rect(p,0,0,width,height,paper);rect(p,0,0,width,7,'#386c68');
       text(p,42,52,23,'Appointment report',ink,true);

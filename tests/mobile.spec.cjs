@@ -853,6 +853,14 @@ test('selective report exports share one model and keep unselected private data 
   await page.getByRole('button',{name:'Prepare report'}).click();
   await expect(report).not.toContainText('Fictional topic to share');
   await report.getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('#includeSummary').uncheck();
+  await page.locator('#includeTable').uncheck();
+  await page.getByRole('button',{name:'Prepare report'}).click();
+  await expect(report).not.toContainText('Average per check-in');
+  await expect(report).not.toContainText('8.0 / 10');
+  await expect(report.getByRole('table')).toHaveCount(0);
+  await expect(report.getByRole('img',{name:'Daily mood, energy and anxiety ratings'})).toBeVisible();
+  await report.getByRole('button',{name:'Close',exact:true}).click();
   await page.getByRole('button',{name:'Lock',exact:true}).click();
   await expect(page.locator('#reportTopicList')).toBeEmpty();
   await expect(page.locator('#reportEntryList')).toBeEmpty();

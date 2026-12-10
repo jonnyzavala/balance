@@ -119,7 +119,7 @@
     return '<table><thead><tr><th>Local date &amp; time</th>'+metrics.map(k=>'<th>'+label(k)+'</th>').join('')+(editable?'<th>Manage</th>':'')+'</tr></thead><tbody>'+
       rows.map((r,i)=>'<tr><td>'+dateLabel(r.when)+(editable&&r.note?'<small class="record-note">'+esc(r.note)+'</small>':'')+'</td>'+metrics.map(k=>'<td>'+(r[k]??'—')+'</td>').join('')+(editable?'<td><button class="record-edit" data-edit="'+i+'" aria-label="Edit check-in '+dateLabel(r.when)+'">Edit</button><button class="record-remove" data-remove="'+i+'" aria-label="Remove check-in '+dateLabel(r.when)+'">Remove</button></td>':'')+'</tr>').join('')+'</tbody></table>';
   }
-  function chart(rows,keys=metrics,mode='daily'){
+  function chart(rows,keys=metrics,mode='daily',showSummary=true){
     if(!rows.length)return '<p>No check-ins in this period.</p>';
     if(!keys.length)return '<p>Select a metric to display.</p>';
     const buckets=new Map();
@@ -142,7 +142,7 @@
         previous={day,x:px,y:py};return line+'<circle class="'+k+'" cx="'+px+'" cy="'+py+'" r="3"><title>'+day+' '+label(k)+' '+value.toFixed(1)+'</title></circle>';
       }).join('');
     }).join('');
-    const summary=keys.map(k=>{const values=rows.filter(r=>r[k]!==null);return '<span class="'+k+'"><strong>'+label(k)+'</strong> '+(values.length?(values.reduce((s,r)=>s+r[k],0)/values.length).toFixed(1)+' / 10 · '+values.length+' rated':'No ratings')+'</span>'}).join('');
+    const summary=keys.map(k=>{const values=rows.filter(r=>r[k]!==null);return '<span class="'+k+'"><strong>'+label(k)+'</strong>'+(showSummary?' '+(values.length?(values.reduce((s,r)=>s+r[k],0)/values.length).toFixed(1)+' / 10 · '+values.length+' rated':'No ratings'):'')+'</span>'}).join('');
     const ticks=days[0]===days.at(-1)?'<text x="170" y="146" text-anchor="middle">'+days[0]+'</text>':'<text x="22" y="146">'+days[0]+'</text><text x="316" y="146" text-anchor="end">'+days.at(-1)+'</text>';
     return '<p>'+(individual?'Individual readings':'Daily averages')+' · 0–10</p><div class="legend">'+summary+'</div><svg viewBox="0 0 330 150" role="img" aria-label="'+(individual?'Individual':'Daily')+' mood, energy and anxiety ratings">'+guides+traces+ticks+'</svg>';
   }
@@ -356,7 +356,7 @@
     }catch{status('Could not prepare the selected report. No data was shared.');return;}
     const averages=metrics.map(k=>{const rated=rows.filter(r=>r[k]!==null);return '<li>'+label(k)+': '+(rated.length?(rated.reduce((a,r)=>a+r[k],0)/rated.length).toFixed(1)+' / 10 ('+rated.length+' rated)':'No ratings')+'</li>'}).join('');
     const ratingSection=rows.length?'<p>'+rows.length+' check-in'+(rows.length===1?'':'s')+'. A dash indicates an unrated item. Self-reported ratings, not a diagnostic screen.</p>'+
-      (options.summary?'<h2>Average per check-in</h2><ul>'+averages+'</ul>':'')+(options.chart?'<h2>Daily trends</h2>'+chart(rows):'')+(options.table?'<h2>Individual readings</h2>'+table(rows):''):'';
+      (options.summary?'<h2>Average per check-in</h2><ul>'+averages+'</ul>':'')+(options.chart?'<h2>Daily trends</h2>'+chart(rows,metrics,'daily',false):'')+(options.table?'<h2>Individual readings</h2>'+table(rows):''):'';
     const topicSection=options.topics.length?'<h2>Selected discussion topics</h2><ul class="report-topic-preview">'+options.topics.map(t=>'<li>'+esc(t.text)+' <small>('+ (t.discussed?'Discussed':'Open')+')</small></li>').join('')+'</ul>':'';
     q('report').innerHTML=heading+ratingSection+topicSection;showReport();
   };
