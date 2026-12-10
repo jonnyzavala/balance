@@ -219,7 +219,7 @@ for(const theme of ['light','dark'])test('studio editors preserve sleep, schedul
   await nav.getByRole('button',{name:'Actions',exact:true}).click();
   await studio.getByRole('button',{name:'Add action'}).click();
   await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional recurring task');
-  await editor.getByLabel('Timing').selectOption('repeat');
+  await editor.getByRole('slider',{name:'Timing'}).fill(await editor.getByRole('slider',{name:'Timing'}).getAttribute('max'));
   await editor.getByLabel('Repeat every (days)').fill('4');
   await editor.getByRole('button',{name:'Save action'}).click();
   await expect(editor).toBeHidden();
@@ -260,7 +260,7 @@ for(const theme of ['light','dark'])test('studio history keeps backdated edits, 
   await opener.click();
   await expect(editor.getByLabel('Activity date')).toHaveValue('2026-12-09');
   await editor.getByLabel('Activity date').fill('2026-12-08');
-  await editor.getByRole('slider').fill('5');
+  await editor.getByRole('slider',{name:'Intention: Me to Partner'}).fill('5');
   await editor.getByRole('button',{name:'Save changes',exact:true}).click();
   await expect(editor).toBeHidden();
   await expect(opener).toBeFocused();
@@ -441,8 +441,8 @@ test('new Balance manages rituals without rewriting their past activity',async({
   await studio.getByRole('button',{name:'Little Rituals',exact:true}).click();
   await studio.getByRole('button',{name:'Add ritual'}).click();
   await editor.getByLabel('Ritual name').fill('Fictional tea ritual');
-  await editor.getByLabel('Who is this for?').selectOption('us');
-  await editor.getByLabel('Timing').selectOption('repeat');
+  await editor.getByRole('slider',{name:'Who is this for?'}).fill('2');
+  await editor.getByRole('slider',{name:'Timing'}).fill(await editor.getByRole('slider',{name:'Timing'}).getAttribute('max'));
   await editor.getByRole('button',{name:'Every 2 weeks'}).click();
   await editor.getByRole('button',{name:'Save ritual'}).click();
   const card=studio.locator('.ritual-item').filter({hasText:'Fictional tea ritual'});
@@ -589,7 +589,7 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   const save=page.getByRole('button',{name:'Save check-in'});
   await expect(save).toBeVisible();
   for(const [metric,value] of [['Mood','8'],['Anxiety','0']]){
-    await page.getByRole('checkbox',{name:new RegExp(metric)}).check();
+    await page.locator('#rating').getByRole('checkbox',{name:new RegExp(metric)}).check();
     await page.getByRole('slider',{name:metric+' rating'}).fill(value);
   }
   await save.click();
@@ -703,4 +703,41 @@ test('restored next-completion intention, weighted intention track, day drilldow
   await studio.getByRole('button',{name:'Confirm removal'}).click();
   expect((await snapshot()).plans.some(x=>x.id==='cancel-plan')).toBe(false);
   expect((await snapshot()).log.some(x=>x.name==='Fictional canceled plan')).toBe(false);
+});
+
+test('private check-ins edit, remove, filter and keep notes out of reports',async({page})=>{
+  await page.goto('/personal/');
+  const pass='fictional test passphrase 223';
+  await page.getByLabel('Passphrase',{exact:true}).fill(pass);
+  await page.getByLabel('Confirm passphrase').fill(pass);
+  await page.getByRole('button',{name:'Create vault'}).click();
+  await page.locator('.scale.mood input[type=checkbox]').check();
+  await page.getByRole('slider',{name:'Mood rating'}).fill('0');
+  await page.getByText('Private note (optional)',{exact:true}).click();
+  await page.getByLabel('Note',{exact:true}).fill('Fictional <private> note');
+  await page.getByRole('button',{name:'Save check-in'}).click();
+  await expect(page.getByRole('table')).toContainText('Fictional <private> note');
+  await page.getByRole('button',{name:/Edit check-in/}).click();
+  await page.getByRole('slider',{name:'Mood rating'}).fill('7');
+  await page.getByRole('button',{name:'Save changes'}).click();
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+  await page.locator('#period').selectOption('custom');
+  await expect(page.getByLabel('From',{exact:true})).toBeVisible();
+  await page.getByLabel('Chart view').selectOption('individual');
+  await expect(page.getByRole('img',{name:'Individual mood, energy and anxiety ratings'})).toBeVisible();
+  await page.locator('#series input[value=mood]').uncheck();
+  await expect(page.locator('#chart circle.mood')).toHaveCount(0);
+  await page.getByRole('button',{name:'Prepare report'}).click();
+  const report=page.getByRole('region',{name:'Appointment report preview'});
+  await expect(report).toContainText('Mood: 7.0 / 10');
+  await expect(report).not.toContainText('Fictional <private> note');
+  await report.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Lock',exact:true}).click();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByLabel('Passphrase',{exact:true}).fill(pass);
+  await page.getByRole('button',{name:'Unlock',exact:true}).click();
+  await expect(page.getByRole('table')).toContainText('Fictional <private> note');
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:/Remove check-in/}).click();
+  await expect(page.getByRole('table')).toHaveCount(0);
 });

@@ -1,5 +1,10 @@
 # Balance development backlog
 
+## v0.13.23 candidate · Compact editors and real wellbeing follow-through
+- Restore stepped sliders for action/ritual scheduling, ritual audience and togetherness; compact duration presets plus custom entry; direct Today check-in link to the existing private origin.
+- Private check-in source adds editable/deletable records, encrypted optional notes excluded from exports, 14-day/custom dates, metric filters, individual points, bounded curved daily series and report-preview chart. Existing vault format, revision guard, sharing and sync boundaries retained. The separate hosted site must be updated and verified independently; a GitHub merge does not publish that origin.
+- Remaining: real clinician agendas and report inclusion/exclusions, PDF/PNG chart parity, safe cross-context comparisons, settings/header consistency, legacy cleanup and native iPhone acceptance.
+
 ## v0.13.22 candidate · Compact intention indicator
 - User superseded the semicircular gauge requirement: use the existing horizontal green–blue–pink spectrum with a single position marker, centered Me/Us/Partner labels and a neutral empty state. Do not reintroduce the gauge. Preserve moment/time weighting, daily bars and history drilldown.
 - PR #52 (v0.13.21) merged. This follow-up changes presentation only, with regression coverage for marker placement. Required CI and native iPhone acceptance pending.
