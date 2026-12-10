@@ -1,6 +1,6 @@
 # Balance — living product specification
 
-The current four-tab interface must preserve the approved semicircular intention gauge, time/moment weighting, center-out daily direction with history drilldown, per-completion intention overrides independent of saved defaults, optional togetherness, reusable moment logging, and full plan completion/cancellation. These are parity requirements, not optional new features.
+The current four-tab interface must preserve the compact horizontal Me–Us–Partner gradient intention track with a position marker (no semicircular gauge), time/moment weighting, center-out daily direction with history drilldown, per-completion intention overrides independent of saved defaults, optional togetherness, reusable moment logging, and full plan completion/cancellation. These are parity requirements, not optional new features.
 
 Personal check-ins (0.13.20) use a dedicated owner-only origin and an encrypted browser-local vault. Balance → Mood links directly to the personal chart, history and appointment report. Household synchronization, sample data and the personal vault are independent. Multi-device cloud health sync and physical iPhone export/recovery acceptance remain pending.
 
