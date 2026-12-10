@@ -609,8 +609,16 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   await expect(report).toContainText('Mood: 8.0 / 10 (1 rated)');
   await expect(report).toContainText('Energy: No ratings');
   await expect(report).toContainText('Anxiety: 0.0 / 10 (1 rated)');
+  const fileEvent=page.waitForEvent('download');
+  await report.getByRole('link',{name:'Save PDF'}).click();
+  const exported=await fileEvent;
+  expect(exported.suggestedFilename()).toBe('Balance-appointment-report.pdf');
+  const savedPdf=require('node:fs').readFileSync(await exported.path(),'utf8');
+  expect(savedPdf).toContain('%PDF-1.4');
+  expect(savedPdf).toContain('Mood 8.0');
+  expect(savedPdf).toContain('Anxiety 0.0');
   await page.emulateMedia({media:'print'});
-  await expect(page.getByRole('button',{name:'Print / Save PDF'})).toBeHidden();
+  await expect(page.getByRole('button',{name:'Print',exact:true})).toBeHidden();
   await expect(report.getByText('Appointment report',{exact:true})).toBeVisible();
   if(browserName==='chromium'){
     const pdf=await page.pdf();

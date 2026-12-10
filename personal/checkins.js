@@ -66,7 +66,7 @@
   const activity=()=>{clearTimeout(idle);if(secret)idle=setTimeout(lock,5*60*1000)};
   document.addEventListener('pointerdown',activity);document.addEventListener('keydown',activity);
   window.addEventListener('pagehide',lock);
-  let printing=false;
+  let printing=false, pdfUrl=null, reportFile=null;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!printing)lock()});
   q('lock').onclick=lock;
   function setupScales(){
@@ -146,7 +146,14 @@
   };
   q('preview').onclick=()=>{
     const rows=selected();
-    q('print').hidden=!rows.length;
+    clearExport();
+    q('exports').hidden=!rows.length;
+    if(rows.length){
+      const blob=appointmentPdf(rows);
+      pdfUrl=URL.createObjectURL(blob);q('downloadReport').href=pdfUrl;
+      reportFile=new File([blob],'Balance-appointment-report.pdf',{type:'application/pdf'});
+      q('shareReport').hidden=!navigator.canShare?.({files:[reportFile]});
+    }
     if(!rows.length){
       q('report').innerHTML='<h1>Appointment report</h1><p>No saved check-ins in this period. Close this preview to change the date range or save your first check-in.</p>';
       showReport();return;
@@ -161,7 +168,17 @@
   }
   q('print').onclick=()=>{printing=true;window.print()};
   window.addEventListener('afterprint',()=>{printing=false;if(document.hidden)lock();else activity()});
+  function clearExport(){
+    if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+    pdfUrl=null;reportFile=null;q('downloadReport').removeAttribute('href');
+  }
+  q('shareReport').onclick=async()=>{
+    if(!reportFile)return;
+    try{await navigator.share({files:[reportFile]});}
+    catch(error){if(error.name!=='AbortError')status('File sharing is unavailable here. Use Save PDF.');}
+  };
   function closeReport(returnToRatings){
+    clearExport();
     printing=false;q('sheet').hidden=true;q('report').replaceChildren();
     if(returnToRatings&&secret){q('content').hidden=false;q('preview').focus();}
   }
