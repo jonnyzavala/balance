@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Personal check-ins · Balance</title><link rel="stylesheet" href="checkins.css">
+<main><nav><a href="https://jonnyzavala.github.io/balance/">‹ Balance</a><button id="lock" hidden>Lock</button></nav>
+<h1>Mood and activation</h1>
+<section id="gate"><form id="unlock"><h2 id="gateTitle">Private check-ins</h2><p id="help"></p>
+<label>Passphrase<input id="pass" type="password" minlength="16" maxlength="256" required></label>
+<label id="confirmLabel" hidden>Confirm passphrase<input id="confirm" type="password" autocomplete="new-password"></label>
+<button id="enter" disabled>Open check-ins</button></form>
+<details><summary>Restore an encrypted backup</summary><p>Use an empty vault and the passphrase used when the backup was made.</p><input id="restore" type="file" accept=".json,application/json" aria-label="Encrypted backup"></details></section>
+<div id="content" hidden><section><h2>New check-in</h2><form id="rating">
+<label>When<input id="when" type="datetime-local" required></label><div id="scales"></div><button>Save check-in</button></form></section>
+<section><h2>Your ratings</h2><label>Show<select id="period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All dates</option></select></label>
+<div id="chart"></div><div id="history"></div></section>
+<section><h2>Appointment report</h2><p>Preview the ratings for the selected period before printing or saving a PDF.</p><button id="preview">Prepare report</button></section>
+<details><summary>Backup and recovery</summary><p>Records stay in this browser. Keep an encrypted backup and your passphrase to recover them after a device change or browser reset.</p><button id="backup">Download encrypted backup</button></details></div>
+<p id="status" role="status"></p><section id="sheet" role="region" aria-label="Appointment report preview" tabindex="-1" hidden><div id="report"></div><footer><span id="exports"><button id="shareReport" aria-expanded="false" aria-controls="formats">Share report</button><span id="formats" role="group" aria-label="Choose report format" hidden><button id="pdfChoice">PDF</button> <button id="pngChoice">PNG</button><small id="formatStatus" role="status"></small><span id="downloads"></span></span> <button id="print">Print</button></span> <button id="close">Close</button></footer></section>
+</main><script src="../privacy/private-record-envelope.js"></script><script src="report-png.js"></script><script src="report-pdf.js"></script><script src="checkins.js"></script></html>
