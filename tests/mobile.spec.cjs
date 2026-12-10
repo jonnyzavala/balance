@@ -593,12 +593,12 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
     await page.getByRole('slider',{name:metric+' rating'}).fill(value);
   }
   await save.click();
-  await expect(page.getByRole('status')).toHaveText('Check-in saved on this device.');
+  await expect(page.locator('#status')).toHaveText('Check-in saved on this device.');
   await page.reload();
   await expect(page.getByRole('table')).toHaveCount(0);
   await page.getByLabel('Passphrase',{exact:true}).fill('wrong fictional passphrase');
   await page.getByRole('button',{name:'Unlock',exact:true}).click();
-  await expect(page.getByRole('status')).toContainText('Could not open');
+  await expect(page.locator('#status')).toContainText('Could not open');
   await page.getByLabel('Passphrase',{exact:true}).fill(passphrase);
   await page.getByRole('button',{name:'Unlock',exact:true}).click();
   await expect(page.getByRole('table')).toContainText('—');
