@@ -580,7 +580,7 @@ test('old World bookmarks open New Balance and adventures turn into plans',async
   await expect(editor).toBeHidden();
   expect(await page.evaluate(name=>state.plans.some(p=>p.name===name),title)).toBe(true);
 });
-test('personal ratings survive lock and reload, drive the report, and restore from encrypted backup',async({page,browser})=>{
+test('personal ratings survive lock and reload, drive the report, and restore from encrypted backup',async({page,browser,browserName})=>{
   await page.goto('/personal/');
   const passphrase='fictional synthetic passphrase';
   await page.getByLabel('Passphrase',{exact:true}).fill(passphrase);
@@ -607,11 +607,21 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   await expect(report).toContainText('Mood: 8.0 / 10 (1 rated)');
   await expect(report).toContainText('Energy: No ratings');
   await expect(report).toContainText('Anxiety: 0.0 / 10 (1 rated)');
+  await page.emulateMedia({media:'print'});
+  await expect(page.getByRole('button',{name:'Print / Save PDF'})).toBeHidden();
+  await expect(report.getByText('Appointment report',{exact:true})).toBeVisible();
+  if(browserName==='chromium'){
+    const pdf=await page.pdf();
+    expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
+  }
+  await page.emulateMedia({media:'screen'});
   await report.getByRole('button',{name:'Close'}).click();
   await page.getByText('Backup and recovery',{exact:true}).click();
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download encrypted backup'}).click();
   const path=await (await download).path();
+  const envelope=JSON.parse(require('node:fs').readFileSync(path,'utf8'));
+  expect(Object.keys(envelope).sort()).toEqual(['ciphertext','nonce','salt','suite','version']);
   const recovered=await browser.newContext();
   try{
     const target=await recovered.newPage();
