@@ -26,7 +26,7 @@ const BalanceReportLayout=(()=>{
   }
   function build(rows,opts={}){
     rows=[...rows].sort((a,b)=>b.when.localeCompare(a.when));
-    const cfg={summary:true,chart:true,table:true,topics:[],...opts},pages=[];
+    const cfg={summary:true,chart:true,table:true,topics:[],comparisons:[],...opts},pages=[];
     const from=cfg.from===''?'All recorded dates':cfg.from||rows.at(-1)?.when.slice(0,10)||'All recorded dates',through=cfg.through||rows[0]?.when.slice(0,10)||'Not specified';
     const head=(section)=>{
       const p=makePage();pages.push(p);rect(p,0,0,width,height,paper);rect(p,0,0,width,7,'#386c68');
@@ -76,6 +76,26 @@ const BalanceReportLayout=(()=>{
         }
         text(p,42,738,9,'Missing ratings are not zero. Self-reported observations are not a diagnostic screen.',muted);
       }
+    }
+    if(cfg.comparisons.length){
+      let p=head('Lifestyle comparisons'),y=136;
+      const caveats=['One mean rating per local day, based on included check-ins.','Missing context is excluded. Descriptive averages only, not evidence of causation.','Unmarked workdays are not confirmed days off. No matching entry does not establish absence.','Sleep duration is a bedtime-to-wake estimate.'];
+      for(const s of cfg.comparisons){
+        const block=54+42*s.groups.length+(s.pairedDays<5?15:0);
+        if(y+block>696){p=head('Lifestyle comparisons (continued)');y=136;}
+        const color=colors[keys.indexOf(s.metric)]||ink;
+        text(p,42,y,13,s.factor+' | '+title(s.metric),ink,true);y+=18;
+        text(p,42,y,10,s.pairedDays+' of '+s.ratedDays+' rated days included | '+(s.ratedDays-s.pairedDays)+' without usable context',muted);y+=20;
+        for(const g of s.groups){
+          text(p,42,y,11,g.name,ink,true);text(p,425,y,11,g.mean===null?'Unrated':g.mean.toFixed(1)+' / 10',color,true);
+          text(p,42,y+14,9,g.count+' paired '+(g.count===1?'day':'days'),muted);
+          rect(p,42,y+22,528,5,rule);if(g.mean!==null)rect(p,42,y+22,528*g.mean/10,5,color);y+=42;
+        }
+        if(s.pairedDays<5){text(p,42,y,9,'Very few paired days; differences may be unreliable.',muted);y+=15;}
+        line(p,42,y,570,y);y+=16;
+      }
+      if(y+70>714){p=head('Lifestyle comparisons | Interpretation');y=139;}
+      for(const c of caveats){text(p,42,y,9,c,muted);y+=15;}
     }
     if(cfg.topics.length){
       let p=head('Selected discussion topics'),y=139;
