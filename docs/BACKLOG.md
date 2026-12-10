@@ -1,5 +1,10 @@
 # Balance development backlog
 
+## v0.13.16 · Reference checklist and controls
+
+Implemented in the release candidate: reference checklist layout, counts, completed rows and white slider handles. Pending: compare rendered phone screens for rituals, adventures, charts and wellbeing flows with the original references; track functional gaps independently.
+
+
 This is the active queue. Start from `main`, not the older preview branch. Use [project history](PROJECT_STATE.md) for landed scope and evidence, the [approved design](BALANCE_2_SPEC.md) for direction, and the [release gates](RELEASE_GATES.md) for verification. Update the queue and handoff in the same PR as the work. Ship coherent verified batches; don't reopen a shipped feature to rebuild its sample equivalent.
 
 ## Shipped

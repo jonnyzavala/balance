@@ -886,3 +886,20 @@ test('new Balance saves ideas, links plans, exports ICS, and returns from existi
   await page.getByRole('link',{name:'Return to new Balance'}).click();
   await expect(nav).toBeVisible();
 });
+
+for(const [width,theme] of [[320,'light'],[390,'light'],[430,'dark'],[1024,'dark']]){
+  test('Today keeps completed checklist rows at '+width+' in '+theme,async({page})=>{
+    await page.setViewportSize({width,height:844});
+    await boot(page,theme,false,true,'/?design=new');
+    const studio=page.locator('#balance-studio');
+    const group=studio.locator('.opportunities .checklist.tone-me');
+    await expect(group.locator('.count')).toHaveText('0/1');
+    const button=group.getByRole('button',{name:'Complete Morning routine',exact:true});
+    await button.click();
+    await expect(group.locator('.count')).toHaveText('1/1');
+    await expect(group.getByRole('button',{name:'Completed Morning routine',exact:true})).toBeDisabled();
+    await page.reload();
+    await expect(group.locator('.count')).toHaveText('1/1');
+    expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  });
+}

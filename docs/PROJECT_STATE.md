@@ -1,5 +1,10 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.16 · Reference checklist and controls
+
+The versioned redesign now shows Today’s saved intentions directly after the daylight scene. Checking a row keeps it visible with a neutral check, muted struck text and an updated group fraction. Foundation, responsibilities and connection use coordinated blue, teal and rose accents. The redesigned editor and Classic sliders use rounded white handles. The redesign remains opt-in. Local unit suite: 30 passed. Mobile regression coverage added for completion, persistence and narrow layouts. Browser CI and physical-device review pending.
+
+
 **Start here:** [active backlog](BACKLOG.md) · [approved design](BALANCE_2_SPEC.md) · [private storage plan](PRIVATE_STORAGE_PLAN.md) · [release gates](RELEASE_GATES.md).
 
 ## v0.13.15 · Everyday tools in the new design
