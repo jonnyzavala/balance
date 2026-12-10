@@ -1,5 +1,7 @@
 # Balance — living product specification
 
+Settings sections use the same compact, scoped editors as the active app, preserving city forecasts, manual daylight, device audio/touch controls, opening preferences, identity, backup and recovery guards. Changes requiring data replacement must retain explicit confirmation. No old full Settings page reachable from the active interface.
+
 The active header is compact and sticky, with emblem gallery, version/history, accurate sync status and Settings. Settings offers direct sections rather than an additional main tab.
 
 Lifestyle comparisons in appointment reports require explicit opt-in per recipient, use only the included rating entries and selected factors, and do not export raw context.

@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## v0.13.26 candidate · Native Settings editors
+- Replace the active legacy Settings dialog with cohesive, individually scoped daylight/weather, sound, identity/opening and data/privacy sheets. Preserve city APIs, local device preferences, existing commit validation, backup import and reset confirmation. Navigation, sync, version and emblem remain in the compact header. No storage format change.
+- Pending: release gates, native-device audio/haptics and weather/restore acceptance, remove unused legacy markup and styles incrementally without deleting recovery/onboarding/shared domain code, actual daylight-duration logging, separate private host deployment.
+
 ## v0.13.25 candidate · Compact header and report context
 - Restore sticky compact header, emblem gallery, version history, status indicator and direct Settings section links. Reuse existing settings/dialogs for now; navigation and slider sounds call established device cue handlers. Optional report comparisons committed in same release. Remaining: native Settings migration, deeper haptic/visual review, obsolete active shell cleanup, actual daylight-duration tracking, private hosting and iPhone acceptance. Required CI pending.
 

@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.26 candidate · Native Settings editors
+Based on the corrected v0.13.25 candidate. Everyday Settings sections now use the same shadow-root editor sheet design as the four-tab interface rather than mounting the old full settings page. Daylight and names reuse validated commit paths; device audio preferences reuse an extracted save helper. City forecasts, intro preview, local backup import/export and confirmed reset retain existing behavior and guards. No ordinary or private schema changes. Old setup/recovery and shared dialogs remain; full active legacy removal is still pending. New regression covers save, cancel, backup export and persistence; browser/visual checks and iPhone acceptance pending. No private-site or other-repository changes.
+
 ## v0.13.25 candidate · Compact header and report context
 Compact sticky header restores emblem and release dialogs, sync state and Settings links to the existing sectioned preferences; no new primary tabs. Reconnect navigation and slider cues through established audio handlers; no claims about native iOS haptics. Changelog refreshed and synthetic regression added. Optional report comparisons included in same candidate. Existing data, vault formats and sync unchanged. Native Settings/legacy presentation cleanup remain open. Initial CI failed on a syntax typo in the new regression and the snapshot workflow's existing Settings heading selector; corrected the test and retained the recognizable heading. Rerun, Pages/private host and physical device acceptance pending.
 

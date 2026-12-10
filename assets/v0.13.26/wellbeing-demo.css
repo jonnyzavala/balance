@@ -1,0 +1,65 @@
+/* Fictional wellbeing UI shares the Balance report palette and spacing. */
+#view .wb-entry {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#view .wb-entry h3 {margin:0 0 2px}
+#view .wb-entry small {color:var(--muted)}
+#view .wb-entry button {flex:none;min-height:44px}
+#wellbeingDemoDialog {
+  width:min(560px,calc(100% - 20px));max-width:none;
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px);
+  margin:auto;padding:0;color:var(--text);background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 15px 50px #0004;overflow:hidden
+}
+#wellbeingDemoDialog[open] {display:flex;flex-direction:column}
+#wellbeingDemoDialog::backdrop {background:#101522b0}
+#wellbeingDemoDialog>header,.wb-actions,.wb-trend-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#wellbeingDemoDialog>header {flex:none;padding:9px 13px;border-bottom:1px solid var(--line)}
+#wellbeingDemoDialog>header h2 {font-size:1.2rem;margin:0}
+#wellbeingDemoDialog>header small {font-size:.67rem;letter-spacing:.1em;color:var(--muted);font-weight:700}
+#wellbeingDemoDialog>header button {min-width:44px;font-size:1.15rem;padding:3px!important}
+#wellbeingDemoDialog button,#wellbeingDemoDialog select {min-height:44px}
+#wellbeingDemoDialog :is(button,input,textarea,select):focus-visible {outline:2px solid var(--text);outline-offset:2px}
+.wb-body {min-height:0;overflow:auto;overscroll-behavior:contain;padding:9px 13px 13px}
+.wb-muted,.wb-axis,.wb-history-row small,.wb-values caption,.wb-note small {color:var(--muted)}
+.wb-muted {margin:3px 0 10px;font-size:.88rem}
+.wb-form fieldset,.wb-legend {margin:0 0 7px;padding:4px 8px 8px;min-inline-size:0;border:1px solid var(--line);border-radius:10px}
+.wb-form fieldset:has(input[type=checkbox]:checked) {border-color:color-mix(in srgb,var(--wb-tone) 55%,var(--line))}
+#wellbeingDemoDialog :is(.wb-toggle,.wb-legend label,.wb-note,.wb-trend-heading label) {
+  display:flex;min-height:44px;align-items:center;gap:7px;margin:0;color:var(--text);
+  font-size:.86rem;font-weight:600;text-transform:none;letter-spacing:normal
+}
+#wellbeingDemoDialog input[type=checkbox] {width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--wb-tone)}
+.wb-slider {display:grid;grid-template-columns:minmax(0,1fr) 53px;align-items:center;gap:7px}
+#wellbeingDemoDialog input[type=range] {width:100%;min-width:0;min-height:30px;margin:0;accent-color:var(--wb-tone)}
+.wb-slider output {color:var(--muted);font-size:.76rem;text-align:right}
+.wb-note small {font-size:.72rem;font-weight:400;margin-left:auto;text-align:right}
+#wellbeingDemoDialog textarea {width:100%;min-width:0;margin:0;box-sizing:border-box;font-size:16px;resize:vertical}
+.wb-actions {margin-top:6px}
+#wellbeingDemoDialog .wb-primary {color:var(--panel);background:var(--text);border-color:var(--text)}
+.wb-status {font-size:.8rem;color:var(--muted);margin:5px 0}
+.wb-status:empty {display:none}
+.wb-trend-heading {flex-wrap:wrap;margin-bottom:5px}
+#wellbeingDemoDialog .wb-trend-heading select {width:auto;max-width:100%;margin:0;font-size:16px}
+.wb-legend {display:flex;gap:0 12px;flex-wrap:wrap}
+.wb-legend legend {color:var(--muted);font-size:.77rem}
+.wb-chart {display:block;width:100%;max-width:390px;color:var(--muted)}
+.wb-chart text {font:10px system-ui,sans-serif;fill:currentColor}
+.wb-axis {display:flex;justify-content:space-between;max-width:390px;font-size:.75rem}
+.wb-values {width:100%;border-collapse:collapse;margin:9px 0;font-size:.77rem}
+.wb-values caption {text-align:left;margin-bottom:4px}
+.wb-values :is(th,td) {text-align:left;padding:4px 3px;border-top:1px solid var(--line)}
+.wb-history h3 {font-size:1rem;margin:0}
+.wb-history-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.wb-history-row small,.wb-history-row strong {display:block;font-size:.8rem}
+.wb-history-row p {margin:3px 0;font-size:.82rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.wb-patterns {border:1px solid var(--line);border-radius:10px;padding:0 8px 7px;margin:8px 0}
+.wb-patterns summary {display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:650}
+.wb-patterns summary::before {content:'▸';margin-right:7px}
+.wb-patterns[open] summary::before {content:'▾'}
+.wb-pattern-picker {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+#wellbeingDemoDialog .wb-patterns select {width:auto;max-width:100%;margin:0;font-size:16px}
+.wb-pattern-list article {border-top:1px solid var(--line);padding:6px 0}
+.wb-pattern-list h4 {margin:2px 0;font-size:.88rem}
+.wb-pattern-list dl {margin:0;font-size:.8rem}
+.wb-pattern-list dl div {display:flex;justify-content:space-between;gap:6px}
+.wb-pattern-list dd {margin:0;text-align:right}
+.wb-pattern-list small {color:var(--muted);font-size:.73rem}
