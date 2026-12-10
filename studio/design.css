@@ -43,7 +43,7 @@ main {max-width:760px;margin:auto;padding:0 var(--side) calc(var(--dock) + 54px 
 .masthead a {min-height:44px;padding-inline:3px;font-size:.75rem;font-weight:650;color:var(--quiet);white-space:nowrap}
 .masthead a:hover {color:var(--ink)}
 .masthead a .symbol {width:14px;height:14px}
-h1 {font-family:ui-serif,Georgia,serif;font-size:clamp(2.15rem,9vw,3.85rem);font-weight:650;line-height:.99;letter-spacing:-.059em;overflow-wrap:anywhere}
+h1 {font-family:inherit;font-size:clamp(2rem,8.7vw,3.65rem);font-weight:760;line-height:1.06;letter-spacing:-.055em;overflow-wrap:anywhere}
 h2 {font-size:1.02rem;letter-spacing:-.032em;line-height:1.22}
 small {color:var(--quiet)}
 .eyebrow {display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:740;font-size:.69rem;letter-spacing:.10em;text-transform:uppercase}
