@@ -44,7 +44,7 @@ test('wind-down reminder handles midnight without counting the following evening
 test('device audio preferences and explicit rain toggle',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');await page.locator('#settingsButton').click();await page.locator('#audioPrefs input[name=volume]').fill('65');await expect(page.locator('#audioPrefs output')).toHaveText('65%');await page.locator('#audioPrefs button.primary').click();expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-audio-device-v1')).volume)).toBe(65);await page.locator('[data-sound-preview=milestone]').click();await go(page,'Our world');await expect(page.locator('#ambientToggle')).toHaveAttribute('aria-pressed','false');await page.locator('#ambientToggle').click();await expect(page.locator('#ambientToggle')).toHaveAttribute('aria-pressed','true');await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();expect(await page.evaluate(()=>ambience===null)).toBe(true);await assertLayout(page,'Sound controls')});
 
 test('Our Home one-tap completion, undo and automatic recurring return',async({page})=>{await page.setViewportSize({width:320,height:568});await boot(page,'light');await go(page,'Our home');await expect(page.locator('.simple-home')).not.toContainText('Anticipate');await expect(page.locator('.simple-home')).toContainText('Ready to handle');await page.locator('[data-daily=handle][data-id=home]').click();expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);await expect(page.locator('.home-later summary').first()).toContainText('Coming up');await page.locator('.simple-home #undo').click();await expect(page.locator('[data-daily=handle][data-id=home]')).toBeVisible();expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(0);await page.locator('[data-daily=handle][data-id=home]').click();await page.evaluate(()=>commit(()=>state.responsibilities.find(x=>x.id==='home').next=date()));await expect(page.locator('[data-daily=handle][data-id=home]')).toBeVisible();await assertLayout(page,'Simple household checklist')});
-test('optional household planning date and shared Today completion',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'dark');await go(page,'Our home');await page.locator('.home-add > summary').click();await page.locator('#homeForm input[name=name]').fill('Fictional repair');await page.locator('#homeForm input[name=planned]').fill(await page.evaluate(()=>nextDate(2)));await page.locator('#homeForm button.primary').click();await expect(page.locator('.home-later')).toContainText('Fictional repair');await page.evaluate(()=>commit(()=>state.intentions={home:['home'],connection:[]}));await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await page.locator('[data-intent=home][data-id=home]').click();await expect(page.locator('[data-intent=home][data-id=home]')).toHaveCount(0);expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);await assertLayout(page,'Today household completion')});
+test('optional household planning date and shared Today completion',async({page})=>{await page.clock.setFixedTime(new Date(2026,10,28,12,0));await page.setViewportSize({width:390,height:844});await boot(page,'dark');await go(page,'Our home');await page.locator('.home-add > summary').click();await page.locator('#homeForm input[name=name]').fill('Fictional repair');await page.locator('#homeForm input[name=planned]').fill(await page.evaluate(()=>nextDate(2)));await page.locator('#homeForm button.primary').click();await expect(page.locator('.home-later')).toContainText('Fictional repair');await page.evaluate(()=>commit(()=>state.intentions={home:['home'],connection:[]}));await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await page.locator('[data-intent=home][data-id=home]').click();await expect(page.locator('[data-intent=home][data-id=home]')).toHaveCount(0);expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);await assertLayout(page,'Today household completion')});
 
 test('dated household tasks appear in calendar and completion moves recurring marker',async({page})=>{await page.setViewportSize({width:320,height:568});await boot(page,'light');await go(page,'Our home');await page.locator('.home-add > summary').click();await page.locator('#homeForm input[name=name]').fill('Fictional supplies');await page.locator('#homeForm input[name=repeat]').fill('7');const day=await page.evaluate(()=>nextDate(2));await page.locator('#homeForm input[name=planned]').fill(day);await page.locator('#homeForm button.primary').click();const id=await page.evaluate(()=>state.responsibilities.find(x=>x.name==='Fictional supplies').id);await page.locator('.home-later summary').first().click();await page.locator('[data-home-calendar="'+id+'"]').click();await expect(page.locator('.calendar-day[data-cal-day="'+day+'"] .home-dot')).toBeVisible();await expect(page.locator('[data-calendar-home="'+id+'"]')).toContainText('Fictional supplies');await assertLayout(page,'Home calendar');await page.locator('[data-calendar-home="'+id+'"]').click();await expect(page.locator('#focusEditor input[name=name]')).toHaveValue('Fictional supplies');await go(page,'Care');await page.locator('[data-choice=action-status]').fill('2');await page.locator('.unified-action').filter({hasText:'Fictional supplies'}).locator('.saved-action-check').click();expect(await page.evaluate(id=>({entries:state.log.filter(x=>x.source==='home:'+id).length,plans:state.plans.filter(x=>x.name==='Fictional supplies').length,date:homeCalendarDate(state.responsibilities.find(x=>x.id===id))}),id)).toEqual({entries:1,plans:0,date:await page.evaluate(()=>nextDate(7))});await assertLayout(page,'Home recurring calendar')});
 
@@ -193,4 +193,64 @@ test('Balance direction bars report rated quantities without counting unknown in
   await expect(meters).toHaveCount(3);
   expect(await meters.evaluateAll(nodes=>nodes.map(m=>[m.value,m.max]))).toEqual([[1,3],[1,3],[1,3]]);
   await expect(page.locator('.balance-direction')).toContainText('3/4 rated');
+});
+
+test('Prepare Report isolates fictional preview, exclusions and print document',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'light');
+  await go(page,'Insights');
+  await expect(page.getByRole('button',{name:'Prepare report'})).toHaveCount(0);
+  await page.goto('/?report=demo');
+  await go(page,'Insights');
+  const initial=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
+  const opener=page.getByRole('button',{name:'Prepare report',exact:true});
+  await opener.click();
+  const d=page.getByRole('dialog',{name:'Prepare report'});
+  await expect(d).toBeVisible();
+  await expect(d.getByText('FICTIONAL SAMPLE').first()).toBeVisible();
+  const preview=d.locator('#rpPreview');
+  await expect(preview).toContainText('Sample therapist topic');
+  await expect(preview).not.toContainText('Sample psychiatrist topic');
+  await expect(d.getByRole('button',{name:'Print / Save PDF'})).toBeEnabled();
+  await d.getByLabel('Date range').selectOption('since');
+  await expect(preview).toContainText('2026-12-04 to 2026-12-09');
+  await d.getByRole('radio',{name:'Psychiatrist',exact:true}).check();
+  await expect(d.locator('#rpRangeStatus')).toContainText('last 14 days');
+  await expect(preview).toContainText('Sample psychiatrist topic');
+  await expect(preview).not.toContainText('Sample therapist topic');
+  await d.getByLabel('Date range').selectOption('custom');
+  await d.getByLabel('From',{exact:true}).fill('2026-12-07');
+  await d.getByLabel('Through',{exact:true}).fill('2026-12-08');
+  await expect(preview).toContainText('2026-12-07 to 2026-12-08');
+  await d.locator('.rp-entries summary').click();
+  await d.locator('[data-rp-entry=t3]').uncheck();
+  await expect(preview).not.toContainText('Sample psychiatrist topic');
+  await expect(d.locator('#rpEntryCount')).toHaveText('2 of 3 included');
+  await d.getByRole('checkbox',{name:'Discussion topics',exact:true}).uncheck();
+  await expect(preview.getByRole('heading',{name:'Discussion topics',exact:true})).toHaveCount(0);
+  await d.getByRole('checkbox',{name:'Sleep',exact:true}).check();
+  await expect(preview).toContainText('7h 20m');
+  await expect(preview.getByRole('row',{name:'Dec 7 6 3 0'})).toBeVisible();
+  const bounds=await d.evaluate(el=>({width:el.scrollWidth,client:el.clientWidth,body:el.querySelector('.rp-body').scrollWidth,inner:el.querySelector('.rp-body').clientWidth}));
+  expect(bounds.width).toBeLessThanOrEqual(bounds.client+1);
+  expect(bounds.body).toBeLessThanOrEqual(bounds.inner+1);
+  await page.evaluate(()=>{
+    document.addEventListener('load',({target:frame})=>{
+      if(frame instanceof HTMLIFrameElement&&frame.classList.contains('rp-print-frame')){
+        frame.contentWindow.print=()=>{frame.setAttribute('data-printed','yes')};
+      }
+    },true);
+  });
+  await d.getByRole('button',{name:'Print / Save PDF'}).click();
+  const frame=page.locator('.rp-print-frame');
+  await expect(frame).toHaveAttribute('data-printed','yes');
+  const printed=await frame.getAttribute('srcdoc');
+  expect(printed).toContain('Appointment report');
+  expect(printed).toContain('7h 20m');
+  expect(printed).not.toContain('Sample psychiatrist topic');
+  expect(printed).not.toContain('Fictional moment 13');
+  expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).toBe(initial);
+  await d.getByRole('button',{name:'Close report',exact:true}).click();
+  await expect(d).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });

@@ -4,8 +4,10 @@ The v0.13.9 candidate starts from installed-app source on main v0.13.8, not the 
 
 - Actual app changes: `assets/v0.13.9/app.js` and `styles.css`; Today keeps its live timer and exposes Log sleep using the existing editor; the four primary views and focused editors now share more consistent controls; Balance adds bars for rated direction counts or minutes. Prior versioned assets are left intact.
 - Regression coverage: Today sleep saves and reloads through existing storage, and non-rated records are excluded from the direction bars. Existing suites cover shift/flex, calendar, paired sync and offline behavior.
+- Added a development-only Prepare Report from the existing Balance view: use `?report=demo` on loopback, with fixed fictional fixtures, recipient-specific topics, preset/custom dates, eight section switches, individual exclusions, daily ratings and an isolated print document. No real report input is available. See the [audit](REDESIGN_AUDIT.md#try-the-report-safely).
+- Secondary redesign: simpler action/plan/idea controls with associated labels, focus restoration, safe-area editor bounds, isolated delete/reset actions, and a direct shortcut to Daylight settings. Fixed an inherited time-dependent household regression fixture by pinning the test clock to noon.
 - No release, private records, state schema, sync logic, backend or other project changes. Wellbeing input, clinician history and live reporting remain blocked from real data use by the existing privacy gate.
-- Next: verify both browser engines and snapshots, review on a physical iPhone, then finish remaining secondary-screen refinements. Keep the privacy-gated work separate from the redesign candidate.
+- Next: verify both browser engines and snapshots, review on a physical iPhone, and keep the private-storage and real-record feature work separate from the redesign candidate.
 
 v0.13.7 compact controls candidate. Based on merged 5a7a620. Shared value rows, date-aware day switches, focused record editor, compact calendar and tappable selector captions. Physical-device keyboard and large-text review pending.
 

@@ -1119,3 +1119,18 @@ dialog :is(button, input, select, summary):focus-visible {
 
 #view .calm-day .solar-source .solar-settings {color: inherit;}
 #view .solar-settings svg {width: 19px; height: 19px; vertical-align: middle;}
+
+/* Secondary flows: stable mobile editor chrome and clear, separate actions. */
+#view .focus-editor {
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  width: min(calc(100% - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 450px);
+}
+#view .focus-editor .editor-header {min-height: 56px;}
+#view .focus-editor .editor-close {flex: 0 0 44px; min-height: 44px; min-width: 44px;}
+#view .focus-editor .editor-body {padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));}
+#view .editor-actions {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px;}
+#view .editor-actions button {min-height: 44px; flex: 0 1 auto;}
+#view .editor-danger-zone,
+#view .settings-danger-zone {margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line);}
+#view .editor-danger-zone button[data-action-remove] {min-height: 44px; color: var(--text); text-decoration: underline; text-underline-offset: 3px;}
+#view .settings-daylight {scroll-margin-top: calc(var(--edge-height, 0px) + 95px);}
