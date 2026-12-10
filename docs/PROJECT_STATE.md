@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.22 candidate · Compact intention indicator
+User requested removing the semicircular gauge in favor of the existing horizontal gradient spectrum and a single dot showing the weighted intention position. Implemented in the active Balance view, retaining the same statistics, time weighting, distribution, daily bars and history drilldown. Neutral track with no marker for missing ratings. Updated the active product requirement and regression assertions. Based on merged PR #52; current candidate CI and actual iPhone acceptance pending. No private storage or sync changes.
+
 ## v0.13.21 candidate · Everyday workflow and visual parity
 Based on merged #51 (v0.13.20). The active four-tab presentation restores the semicircular gauge, time weighting, center-out daily bars with history drilldown, next-completion task intention, optional togetherness, reusable moment logging, removal of saved actions, and plan completion/cancellation. Uses existing intention statistics, log, plan and guarded commit pathways. Prior assets and state/sync formats remain unchanged. Fictional regression added; CI, Pages and physical iPhone checks are not yet verified. The private site and privacy boundaries are unchanged.
 

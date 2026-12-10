@@ -665,7 +665,7 @@ test('personal ratings survive lock and reload, drive the report, and restore fr
   }finally{await recovered.close();}
 });
 
-test('restored next-completion intention, weighted gauge, day drilldown and plan lifecycle',async({page})=>{
+test('restored next-completion intention, weighted intention track, day drilldown and plan lifecycle',async({page})=>{
   await boot(page,'light',false,true);
   const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
   await page.evaluate(()=>commit(()=>{
@@ -680,9 +680,13 @@ test('restored next-completion intention, weighted gauge, day drilldown and plan
   expect((await snapshot()).log.find(x=>x.source==='home:home').intention).toBe(8);
   expect((await snapshot()).responsibilities.find(x=>x.id==='home').intention).toBe(2);
   await nav.getByRole('button',{name:'Balance',exact:true}).click();
+  const track=studio.locator('.intention-track');
   await expect(studio.getByRole('img',{name:'Mean intention 6.0 out of 10'})).toBeVisible();
+  await expect(studio.locator('.intention-gauge')).toHaveCount(0);
+  await expect(track.locator('.scale span')).toHaveAttribute('style','--position:60%');
   await studio.getByRole('button',{name:'Time',exact:true}).click();
   await expect(studio.getByRole('img',{name:'Mean intention 8.6 out of 10'})).toBeVisible();
+  expect(await track.locator('.scale span').evaluate(el=>parseFloat(el.style.getPropertyValue('--position')))).toBeCloseTo(600/7,4);
   await expect(studio.getByText('Missing time is excluded.',{exact:false})).toBeVisible();
   await studio.locator('[data-history-day]').first().click();
   await expect(studio.getByRole('heading',{name:'Activity history'})).toBeVisible();

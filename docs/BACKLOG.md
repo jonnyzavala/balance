@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## v0.13.22 candidate · Compact intention indicator
+- User superseded the semicircular gauge requirement: use the existing horizontal green–blue–pink spectrum with a single position marker, centered Me/Us/Partner labels and a neutral empty state. Do not reintroduce the gauge. Preserve moment/time weighting, daily bars and history drilldown.
+- PR #52 (v0.13.21) merged. This follow-up changes presentation only, with regression coverage for marker placement. Required CI and native iPhone acceptance pending.
+
 ## v0.13.21 candidate · Reconciled everyday UI
 - Restore the semicircular intention gauge, moments/time weighting, center-out daily bars and day-to-history drilldown; keep unrated and missing duration distinct.
 - Restore next-completion sliders in Tasks without changing saved action defaults, optional togetherness, save-as-reusable moment, saved-action removal and plan completion/cancellation.
