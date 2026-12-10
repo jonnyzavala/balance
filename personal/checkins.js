@@ -6,7 +6,7 @@
   if(location.origin!==production&&!['127.0.0.1','localhost'].includes(location.hostname)){
     status('Open Personal check-ins from Balance on the private site.');return;
   }
-  const metrics=['mood','energy','anxiety'];
+  const metrics=['mood','energy','anxiety'],clinicians=['therapist','psychiatrist'];
   const label=key=>key[0].toUpperCase()+key.slice(1);
   const scope='balance/personal-checkins/v1';
   const pad=n=>String(n).padStart(2,'0');
@@ -15,6 +15,7 @@
   const dateLabel=s=>s.replace('T',' ');
   const API=BalancePrivateRecordEnvelope;
   let db, revision=0, secret='', records=[], generation=0, busy=false, restoreEnvelope=null, idle, editingId=null, historyRows=[];
+  let topics=[],appointments=[],vaultVersion=1,clinician='therapist',topicEditing=null,visibleTopics=[],visibleVisits=[];
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   function openDatabase(){
     return new Promise((resolve,reject)=>{
@@ -41,12 +42,25 @@
       tx.oncomplete=()=>resolve(expected+1);tx.onabort=tx.onerror=()=>reject(new Error('Save failed'));
     });
   }
+  const dayValid=s=>typeof s==='string'&&stampValid(s+'T12:00');
+  const today=()=>localStamp(new Date()).slice(0,10);
+  const stringLimit=(s,max)=>typeof s==='string'&&s.length<=max;
+  const unique=items=>new Set(items.map(r=>r.id)).size===items.length;
+  const validTopic=t=>t&&stringLimit(t.id,100)&&stringLimit(t.text,1000)&&!!t.text.trim()&&dayValid(t.created)&&
+    Array.isArray(t.recipients)&&t.recipients.length>0&&new Set(t.recipients).size===t.recipients.length&&t.recipients.every(c=>clinicians.includes(c))&&
+    t.discussed&&typeof t.discussed==='object'&&clinicians.every(c=>typeof t.discussed[c]==='boolean')&&
+    clinicians.every(c=>t.recipients.includes(c)||!t.discussed[c]);
+  const validVisit=v=>v&&stringLimit(v.id,100)&&clinicians.includes(v.clinician)&&dayValid(v.day)&&
+    stringLimit(v.takeaways,2000)&&stringLimit(v.recommendations,2000);
   function decode(text){
     const data=JSON.parse(text);
-    if(data.version!==1||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
+    if(!data||![1,2].includes(data.version)||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
         typeof r.id==='string'&&(r.note===undefined||typeof r.note==='string'&&r.note.length<=1000)&&metrics.every(k=>r[k]===null||(Number.isInteger(r[k])&&r[k]>=0&&r[k]<=10))&&
-        metrics.some(k=>r[k]!==null))||new Set(data.records.map(r=>r.id)).size!==data.records.length)throw Error('Invalid records');
-    return data.records;
+        metrics.some(k=>r[k]!==null))||!unique(data.records))throw Error('Invalid records');
+    if(data.version===1)return {version:1,records:data.records,topics:[],appointments:[]};
+    if(!Array.isArray(data.topics)||!data.topics.every(validTopic)||!unique(data.topics)||
+      !Array.isArray(data.appointments)||!data.appointments.every(validVisit)||!unique(data.appointments))throw Error('Invalid clinician records');
+    return data;
   }
   async function gate(){
     const item=await read();
@@ -59,8 +73,9 @@
     q('enter').disabled=false;
   }
   function lock(){
-    generation++;clearTimeout(idle);secret='';records=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
-    closeReport(false);for(const id of ['report','history','chart'])q(id).replaceChildren();
+    generation++;clearTimeout(idle);secret='';records=[];topics=[];appointments=[];vaultVersion=1;clinician='therapist';topicEditing=null;visibleTopics=[];visibleVisits=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
+    closeReport(false);for(const id of ['report','history','chart','topicList','appointmentList'])q(id).replaceChildren();
+    q('topicForm').reset();q('visitForm').reset();q('topicEditor').open=q('visitEditor').open=q('clinicalDetails').open=false;q('openCount').textContent='';q('sinceHint').textContent='Appointment dates can be used to set the rating report range.';
     editingId=null;historyRows=[];q('rating').reset();q('noteDetails').open=false;q('scales').replaceChildren();q('from').value=q('through').value='';q('content').hidden=q('lock').hidden=true;q('gate').hidden=false;status('');
     if(db)gate().catch(()=>status('Browser storage is unavailable.'));
   }
@@ -154,17 +169,88 @@
       if(saved&&editingId===row.id)setupScales();
     }
   };
-  async function saveRecords(next,message){
+  async function saveRecords(next,message){return saveVault(next,topics,appointments,message,vaultVersion);}
+  async function saveVault(next,nextTopics,nextAppointments,message,version=2){
     if(!secret||busy)return false;
     busy=true;const epoch=generation;
     try{
-      const envelope=await API.seal(JSON.stringify({version:1,records:next}),secret,scope);
+      const payload=version===1?{version:1,records:next}:{version:2,records:next,topics:nextTopics,appointments:nextAppointments};
+      decode(JSON.stringify(payload));
+      const envelope=await API.seal(JSON.stringify(payload),secret,scope);
       if(epoch!==generation)return false;
       const rev=await write(envelope,revision);if(epoch!==generation)return false;
-      records=next;revision=rev;render();status(message);return true;
+      records=next;topics=nextTopics;appointments=nextAppointments;vaultVersion=version;revision=rev;render();renderClinical();status(message);return true;
     }catch{if(epoch===generation)status('Save failed. Your previous entries are intact. If another tab saved a change, lock and reopen before retrying.');return false;}
     finally{busy=false;}
   }
+  function resetTopic(){
+    topicEditing=null;q('topicForm').reset();q('topicTherapist').checked=clinician==='therapist';q('topicPsychiatrist').checked=clinician==='psychiatrist';
+    q('saveTopic').textContent='Save topic';q('cancelTopic').hidden=true;q('topicEditor').querySelector('summary').textContent='Add a topic';
+  }
+  function renderClinical(){
+    if(!secret)return;
+    q('clinical').querySelectorAll('[data-clinician]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.clinician===clinician)));
+    visibleTopics=topics.filter(t=>t.recipients.includes(clinician)).sort((a,b)=>Number(a.discussed[clinician])-Number(b.discussed[clinician])||b.created.localeCompare(a.created));
+    const open=visibleTopics.filter(t=>!t.discussed[clinician]).length;
+    q('openCount').textContent=open+' open';
+    q('topicList').innerHTML=visibleTopics.length?visibleTopics.map((t,i)=>'<article class="clinical-row"><label class="topic-toggle"><input type="checkbox" data-discuss="'+i+'" '+(t.discussed[clinician]?'checked':'')+' aria-label="'+esc('Discussed: '+t.text)+'"><span class="'+(t.discussed[clinician]?'discussed':'')+'">'+esc(t.text)+'</span></label><small>'+esc(t.created)+(t.recipients.length===2?' · Both clinicians':'')+'</small><div class="clinical-row-actions"><button type="button" data-topic-edit="'+i+'" aria-label="'+esc('Edit topic: '+t.text)+'">Edit</button><button type="button" data-topic-remove="'+i+'" aria-label="'+esc('Remove topic: '+t.text)+'">Remove</button></div></article>').join(''):'<p class="quiet">No topics for this clinician yet.</p>';
+    visibleVisits=appointments.filter(v=>v.clinician===clinician).sort((a,b)=>b.day.localeCompare(a.day));
+    q('appointmentList').innerHTML=visibleVisits.length?visibleVisits.map((v,i)=>'<article class="clinical-row"><strong>'+esc(v.day)+'</strong>'+(v.takeaways?'<p class="private-text"><strong>Takeaways</strong> '+esc(v.takeaways)+'</p>':'')+(v.recommendations?'<p class="private-text"><strong>Recommendations</strong> '+esc(v.recommendations)+'</p>':'')+'<button type="button" data-visit-remove="'+i+'" aria-label="Remove appointment '+esc(v.day)+'">Remove</button></article>').join(''):'<p class="quiet">No appointments recorded.</p>';
+  }
+  q('clinical').querySelectorAll('[data-clinician]').forEach(b=>b.onclick=()=>{
+    if(!secret||busy||b.dataset.clinician===clinician)return;
+    if((q('topicText').value.trim()||q('visitTakeaways').value.trim()||q('visitRecommendations').value.trim()||q('visitFollowup').value.trim())&&!window.confirm('Switch clinician and discard unsaved form changes?'))return;
+    clinician=b.dataset.clinician;resetTopic();q('visitForm').reset();q('visitDate').value=today();
+    q('sinceHint').textContent='Appointment dates can be used to set the rating report range.';renderClinical();
+  });
+  q('cancelTopic').onclick=resetTopic;
+  q('topicForm').onsubmit=async event=>{
+    event.preventDefault();if(!secret||busy)return;
+    const text=q('topicText').value.trim(),recipients=clinicians.filter(c=>q(c==='therapist'?'topicTherapist':'topicPsychiatrist').checked);
+    if(!text||text.length>1000||!recipients.length){status('Enter a topic and choose at least one clinician.');return;}
+    const existing=topics.find(t=>t.id===topicEditing);
+    if(topicEditing&&!existing)return;
+    const topic={id:existing?.id??crypto.randomUUID(),text,created:existing?.created??today(),recipients,
+      discussed:Object.fromEntries(clinicians.map(c=>[c,recipients.includes(c)&&!!existing?.discussed[c]]))};
+    if(await saveVault(records,existing?topics.map(t=>t.id===topic.id?topic:t):[...topics,topic],appointments,'Topic saved.')){resetTopic();q('topicEditor').open=false;}
+  };
+  q('topicList').onchange=async event=>{
+    const field=event.target;if(!field.matches('[data-discuss]')||!secret||busy)return;
+    const row=visibleTopics[Number(field.dataset.discuss)];if(!row)return;
+    const next=topics.map(t=>t.id===row.id?{...t,discussed:{...t.discussed,[clinician]:field.checked}}:t);
+    if(!await saveVault(records,next,appointments,'Topic updated.'))renderClinical();
+  };
+  q('topicList').onclick=async event=>{
+    const b=event.target.closest('button');if(!b||!secret||busy)return;
+    const row=visibleTopics[Number(b.dataset.topicEdit??b.dataset.topicRemove)];if(!row)return;
+    if(b.hasAttribute('data-topic-edit')){
+      topicEditing=row.id;q('topicText').value=row.text;q('topicTherapist').checked=row.recipients.includes('therapist');q('topicPsychiatrist').checked=row.recipients.includes('psychiatrist');
+      q('saveTopic').textContent='Save topic changes';q('cancelTopic').hidden=false;q('topicEditor').querySelector('summary').textContent='Edit topic';q('topicEditor').open=true;q('topicText').focus();return;
+    }
+    if(b.hasAttribute('data-topic-remove')&&window.confirm('Remove this topic from all assigned clinicians?')){
+      if(await saveVault(records,topics.filter(t=>t.id!==row.id),appointments,'Topic removed.')&&topicEditing===row.id)resetTopic();
+    }
+  };
+  q('visitForm').onsubmit=async event=>{
+    event.preventDefault();if(!secret||busy)return;
+    const day=q('visitDate').value,takeaways=q('visitTakeaways').value.trim(),recommendations=q('visitRecommendations').value.trim(),followups=q('visitFollowup').value.split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+    if(!dayValid(day)||day>today()||!stringLimit(takeaways,2000)||!stringLimit(recommendations,2000)||followups.some(t=>t.length>1000)){status('Check the appointment date and text lengths.');return;}
+    const visit={id:crypto.randomUUID(),clinician,day,takeaways,recommendations};
+    const added=followups.map(text=>({id:crypto.randomUUID(),text,created:today(),recipients:[clinician],discussed:{therapist:false,psychiatrist:false}}));
+    if(await saveVault(records,[...topics,...added],[...appointments,visit],'Appointment saved.')){q('visitForm').reset();q('visitDate').value=today();q('visitEditor').open=false;}
+  };
+  q('appointmentList').onclick=async event=>{
+    const b=event.target.closest('[data-visit-remove]');if(!b||!secret||busy)return;
+    const row=visibleVisits[Number(b.dataset.visitRemove)];if(!row)return;
+    if(window.confirm('Remove this appointment? Follow-up topics will stay in the agenda.'))await saveVault(records,topics,appointments.filter(v=>v.id!==row.id),'Appointment removed.');
+  };
+  q('sinceVisit').onclick=()=>{
+    if(!secret)return;
+    const last=appointments.filter(v=>v.clinician===clinician&&v.day<=today()).map(v=>v.day).sort().at(-1);
+    if(!last){q('sinceHint').textContent='No previous '+clinician+' appointment. Choose explicit report dates instead.';q('period').value='custom';q('period').onchange();return;}
+    q('period').value='custom';q('period').onchange();q('from').value=last;q('through').value=today();render();
+    q('sinceHint').textContent='Report range starts on '+last+' (appointment day included).';
+  };
   q('unlock').onsubmit=async event=>{
     event.preventDefault();if(busy)return;busy=true;
     const epoch=generation,pass=q('pass').value,restoring=restoreEnvelope;
@@ -173,13 +259,13 @@
       if(!item&&!restoring&&pass!==q('confirm').value){status('The passphrases differ. Enter them again.');return;}
       if(item&&restoring)throw Error('Vault already exists');
       const envelope=item?.envelope??restoring;
-      const rows=envelope?decode(await API.open(envelope,pass,scope)):[];
+      const decoded=envelope?decode(await API.open(envelope,pass,scope)):{version:1,records:[],topics:[],appointments:[]};
       const sealed=envelope??await API.seal(JSON.stringify({version:1,records:[]}),pass,scope);
       if(epoch!==generation)return;
       const rev=item?.revision??await write(sealed,0);
       if(epoch!==generation)return;
-      revision=rev;records=rows;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
-      q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;setupScales();render();activity();
+      revision=rev;records=decoded.records;topics=decoded.topics;appointments=decoded.appointments;vaultVersion=decoded.version;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
+      q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();render();renderClinical();activity();
     }catch{status('Could not open the vault. Check your passphrase, backup and browser storage.');}finally{busy=false;}
   };
   q('rating').onsubmit=async event=>{

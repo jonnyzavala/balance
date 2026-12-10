@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## Candidate · Private clinician agenda and appointment history
+- Encrypted local topics and clinician-specific discussion states, dated appointments, private takeaways/recommendations, follow-up topic creation and since-appointment date selection. No clinician text in reports yet. Version 1 vaults read; first clinician save upgrades to v2 with old-client fail-closed behavior.
+- Pending: private-site deployment, browser checks, backup/restore acceptance, explicitly selected report sections/entries, PDF/PNG charts and report agenda inclusion, secure context comparisons. No schema changes to ordinary Balance.
+
 ## v0.13.23 candidate · Compact editors and real wellbeing follow-through
 - Restore stepped sliders for action/ritual scheduling, ritual audience and togetherness; compact duration presets plus custom entry; direct Today check-in link to the existing private origin.
 - Private check-in source adds editable/deletable records, encrypted optional notes excluded from exports, 14-day/custom dates, metric filters, individual points, bounded curved daily series and report-preview chart. Existing vault format, revision guard, sharing and sync boundaries retained. The separate hosted site must be updated and verified independently; a GitHub merge does not publish that origin.
