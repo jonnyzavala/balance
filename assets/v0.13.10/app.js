@@ -372,7 +372,7 @@ function intentionFields(value,together,audience){const n=value===undefined?lega
 function intentionLabel(n){return n===null?'Not rated':n===0?'For me':n===5?'Equally for us':n===10?'For '+partnerLabel():n<5?'Leaning toward me':'Leaning toward '+partnerLabel()}
 function partnerLabel(){return state.profile?.partner?.trim()||'my partner'}
 const sliderChoices={
- together:[['no','Solo'],['','Unspecified'],['yes','Together']],
+ together:[['no','Solo'],['','Not set'],['yes','Together']],
  timing:[['flexible','Whenever'],['once','One time'],['repeat','Recurring']],
  'action-status':[['ready','Ready'],['upcoming','Later'],['all','All']],
  'plan-surface':[['calendar','Calendar'],['upcoming','Upcoming'],['ideas','Ideas']],
