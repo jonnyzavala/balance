@@ -34,8 +34,8 @@ jobs:
           const {webkit,devices}=require('@playwright/test');
           const fs=require('node:fs');
           const base='http://127.0.0.1:8080';
-          const day=new Date().toISOString().slice(0,10);
-          const fixture={profile:{name:'Demo',partner:'Companion',brand:'Balance'},log:[{id:'log1',name:'Read together',cat:'Connection',day,intention:5},{id:'log2',name:'Outside time',cat:'Foundation',day,duration:25,intention:2}],rituals:[{id:'r1',name:'A small surprise',interval:7}],routines:[{id:'routine1',name:'Open blinds',level:'recovery'},{id:'routine2',name:'Movement',level:'reduced'}],responsibilities:[{id:'h1',name:'Fresh groceries',stage:2,repeat:7}],ideas:[{id:'i1',link:'https://example.org/outing',note:'A nearby park',stage:'ready'}],plans:[{id:'p1',name:'Coffee walk',day,time:'15:00',duration:30}],sleep:[{day,onset:'23:00',wake:'07:00'}]};
+          const day=new Date().toISOString().slice(0,10), past=n=>new Date(Date.parse(day)-n*86400000).toISOString().slice(0,10);
+          const fixture={profile:{name:'Demo',partner:'Companion',brand:'Balance'},log:[{id:'log1',name:'Read together',cat:'Connection',day,intention:5},{id:'log2',name:'Outside time',cat:'Foundation',day,duration:25,intention:2},{id:'read1',name:'Reading',cat:'Restoration',day:past(2),intention:3},{id:'read2',name:'Reading',cat:'Restoration',day:past(5),intention:3},{id:'remembered',name:'A small surprise',cat:'Connection',day:past(3),source:'ritual:r1',intention:7}],rituals:[{id:'r1',name:'A small surprise',interval:7}],routines:[{id:'routine1',name:'Open blinds',level:'recovery'},{id:'routine2',name:'Movement',level:'reduced'}],responsibilities:[{id:'h1',name:'Fresh groceries',stage:2,repeat:7}],ideas:[{id:'i1',link:'https://example.org/outing',note:'A nearby park',stage:'ready'}],plans:[{id:'p1',name:'Coffee walk',day,time:'15:00',duration:30}],sleep:[{day,onset:'23:00',wake:'07:00'},{day:past(1),onset:'23:40',wake:'07:05',partnerBed:'22:30',join:'22:45'},{day:past(2),onset:'00:20',wake:'08:20'},{day:past(4),onset:'22:30',wake:'06:15'}]};
           (async()=>{const browser=await webkit.launch();fs.mkdirSync('mobile-snapshots',{recursive:true});try{
           for(const [theme,width,height] of [['light',390,844],['dark',390,844],['light',320,568]]){
             const context=await browser.newContext({...devices['iPhone 13'],viewport:{width,height},screen:{width,height},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
@@ -68,6 +68,17 @@ jobs:
             await studio.getByRole('checkbox',{name:'Workday',exact:true}).check();
             await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-workday-'+theme+'-'+width+'.jpg'});
             await studio.getByRole('button',{name:'Cancel',exact:true}).tap();
+            await dock.getByRole('button',{name:'Balance',exact:true}).tap();
+            for(const name of ['Sleep','Patterns']){
+              await studio.getByRole('button',{name,exact:true}).tap();
+              await studio.evaluate(el=>el.scrollTop=0);
+              await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-'+name.toLowerCase()+'-chart-'+theme+'-'+width+'.jpg'});
+            }
+            await dock.getByRole('button',{name:'Actions',exact:true}).tap();
+            await studio.getByRole('button',{name:'Little Rituals',exact:true}).tap();
+            await studio.getByRole('progressbar').first().waitFor();
+            await studio.evaluate(el=>el.scrollTop=0);
+            await page.screenshot({type:'jpeg',quality:80,animations:'disabled',path:'mobile-snapshots/studio-rituals-'+theme+'-'+width+'.jpg'});
             await dock.getByRole('button',{name:'Balance',exact:true}).tap();
             await studio.getByRole('button',{name:'History',exact:true}).tap();
             await studio.getByRole('heading',{name:'Activity history'}).waitFor();

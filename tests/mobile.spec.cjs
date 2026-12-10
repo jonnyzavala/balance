@@ -735,3 +735,52 @@ test('opt-in shell reloads and saves offline on the original origin',async({brow
     expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.name==='Fictional offline Studio save'))).toBe(true);
   } finally {await context.setOffline(false);await context.close();}
 });
+
+test('new Balance restores real sleep charts, weekly segments and ritual progress',async({page})=>{
+  await page.clock.setFixedTime(new Date(2026,11,10,12));
+  await page.setViewportSize({width:320,height:568});
+  await boot(page,'light',false,true,'/?design=new');
+  await page.evaluate(()=>commit(()=>{
+    state.log.unshift(
+      {id:'activity-example-a',name:'Reading',cat:'Restoration',day:'2026-12-08',intention:2},
+      {id:'activity-example-b',name:'Reading',cat:'Restoration',day:'2026-12-08',intention:8},
+      {id:'ritual-example',name:'Fictional ritual',cat:'Other',source:'ritual:r',day:'2026-12-07',intention:5}
+    );
+    state.sleep=[
+      {day:'2026-12-08',partnerBed:'22:00',join:'22:30',onset:'23:30',wake:'07:00'},
+      {day:'2026-12-09',join:'00:15'}
+    ];
+    state.workDays=['2026-12-08','2026-12-10'];
+    state.workShifts={'2026-12-10':{start:'09:00',end:'21:00'}};
+    state.exceptionDays=['2026-12-07'];
+  }));
+  const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
+  await expect(studio.getByRole('img',{name:'Shift progress'})).toBeVisible();
+  await expect(studio.getByRole('img',{name:'Daylight progress'})).toBeVisible();
+  await nav.getByRole('button',{name:'Actions',exact:true}).click();
+  await studio.getByRole('button',{name:'Little Rituals',exact:true}).click();
+  const ritual=studio.getByRole('progressbar',{name:/Fictional ritual/});
+  await expect(ritual).toHaveAttribute('aria-valuenow','3');
+  await studio.getByRole('button',{name:'Did this: Fictional ritual',exact:true}).click();
+  await expect(studio.getByRole('button',{name:'Logged Fictional ritual',exact:true})).toBeDisabled();
+  await expect(ritual).toHaveAttribute('aria-valuenow','0');
+  expect(await page.evaluate(()=>state.log.filter(x=>x.source==='ritual:r'&&x.day===date()).length)).toBe(1);
+
+  await nav.getByRole('button',{name:'Balance',exact:true}).click();
+  await expect(studio.locator('.share-meter i')).toHaveCount(3);
+  await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+  const reading=studio.locator('.pattern-row').filter({hasText:'Reading'});
+  await expect(reading).toContainText('1 / 7 days');
+  await expect(reading.locator('[data-logged=true]')).toHaveCount(1);
+  await expect(reading.locator('[data-logged=true]')).toHaveAttribute('data-context','work');
+  await expect(reading.locator('[data-context=exception]')).toHaveCount(1);
+
+  await studio.getByRole('button',{name:'Sleep',exact:true}).click();
+  await expect(studio.getByRole('img',{name:/Sleep schedule/})).toBeVisible();
+  await expect(studio.getByText('7h 30m average')).toBeVisible();
+  await expect(studio.locator('[data-night] .sleep-band')).toHaveCount(1);
+  await expect(studio.locator('[data-night="2026-12-09"] .sleep-joined')).toHaveCount(1);
+  await expect(studio.locator('[data-night="2026-12-09"] .sleep-band')).toHaveCount(0);
+  await expect(studio.locator('[data-night="2026-12-07"] .sleep-joined')).toHaveCount(0);
+  expect(await studio.evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(322);
+});
