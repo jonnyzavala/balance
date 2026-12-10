@@ -48,7 +48,8 @@ const BalanceSampleReport = (() => {
       return {start:s.start,end:s.end};
     }
     if(s.period==='since'){
-      const previous=visits[s.clinician];
+      const previous=enabled()&&typeof BalanceDemoAppointments!=='undefined'?BalanceDemoAppointments.lastVisit(s.clinician):visits[s.clinician];
+      if(previous&&previous>=END)return {error:'There are no sample days after the last visit. Choose a different date range.'};
       return previous?{start:shiftDay(previous,1),end:END,note:'The day after the sample appointment through the latest sample date.'}
         :{start:shiftDay(END,-13),end:END,note:'No sample appointment is recorded. Showing the last 14 days instead.'};
     }
@@ -58,8 +59,16 @@ const BalanceSampleReport = (() => {
   function collect(s){
     const r=range(s);
     if(r.error)return {r,available:[],included:[]};
-    const available=items.filter(x=>s.chosen.has(x.section)&&x.day>=r.start&&x.day<=r.end&&(!x.audiences||x.audiences.includes(s.clinician)));
+    const current=enabled()?demoItems():items;
+    const available=current.filter(x=>s.chosen.has(x.section)&&x.day>=r.start&&x.day<=r.end&&(!x.audiences||x.audiences.includes(s.clinician)));
     return {r,available,included:available.filter(x=>!s.omitted.has(x.id))};
+  }
+  // Read only the isolated in-memory sample modules, never the real app state.
+  function demoItems(){
+    const source=typeof BalanceDemoAppointments==='undefined'?items:items.filter(x=>x.section!=='topics').concat(BalanceDemoAppointments.reportItems());
+    const byId=new Map(source.map(x=>[x.id,x]));
+    if(typeof BalanceDemoWellbeing!=='undefined')for(const row of BalanceDemoWellbeing.reportItems())byId.set(row.id,row);
+    return [...byId.values()].sort((a,b)=>a.day.localeCompare(b.day));
   }
   function daily(trends,key){
     const groups=new Map();
@@ -129,10 +138,33 @@ const BalanceSampleReport = (() => {
     const d=document.createElement('dialog');
     d.id='sampleReportDialog';
     d.setAttribute('aria-labelledby','sampleReportTitle');
-    d.innerHTML='<header class="rp-header"><div><small>FICTIONAL SAMPLE</small><h2 id="sampleReportTitle" tabindex="-1">Prepare report</h2></div><button type="button" class="rp-close" aria-label="Close report">×</button></header><div class="rp-body"><p class="rp-note">Try the workflow with sample entries. It never reads or sends your records.</p><fieldset class="rp-setup"><legend>Clinician</legend><div class="rp-options">'+Object.entries(clinicians).map(([k,t])=>'<label><input type="radio" name="rp-clinician" value="'+k+'" '+(k===model.clinician?'checked':'')+'> <span>'+t+'</span></label>').join('')+'</div><label class="rp-date-select">Date range <select id="rpPeriod">'+presets.map(([k,t])=>'<option value="'+k+'" '+(k===model.period?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div class="rp-date-fields" hidden><label>From <input type="date" id="rpStart" min="'+MIN+'" max="'+END+'" value="'+model.start+'"></label><label>Through <input type="date" id="rpEnd" min="'+MIN+'" max="'+END+'" value="'+model.end+'"></label></div><p id="rpRangeStatus" aria-live="polite"></p></fieldset><fieldset class="rp-setup"><legend>Include in the report</legend><div class="rp-choices">'+sections.map(([k,title])=>'<label><input type="checkbox" data-rp-section="'+k+'" '+(model.chosen.has(k)?'checked':'')+'> <span>'+title+'</span></label>').join('')+'</div></fieldset><details class="rp-entries"><summary>Review individual entries <span id="rpEntryCount"></span></summary><div id="rpRecords"></div></details><div id="rpPreview"></div></div><footer class="rp-footer"><button type="button" class="rp-cancel">Close</button><button type="button" class="rp-export">Print / Save PDF</button></footer>';
+    d.innerHTML='<header class="rp-header"><div><small>FICTIONAL SAMPLE</small><h2 id="sampleReportTitle" tabindex="-1">Prepare report</h2></div><button type="button" class="rp-close" aria-label="Close report">×</button></header>'+
+      '<div class="rp-progress" aria-label="Report steps"><span data-rp-step-label="setup"><b>1</b> Set up</span><span data-rp-step-label="review"><b>2</b> Review</span></div>'+
+      '<div class="rp-body"><section id="rpSetup"><div class="rp-pane-heading"><h3 tabindex="-1">Build your report</h3><p>Choose who it’s for and what you want to include. This demo uses sample entries only.</p></div>'+
+      '<fieldset class="rp-setup"><legend>Clinician</legend><div class="rp-options">'+Object.entries(clinicians).map(([k,t])=>'<label><input type="radio" name="rp-clinician" value="'+k+'" '+(k===model.clinician?'checked':'')+'> <span>'+t+'</span></label>').join('')+'</div><label class="rp-date-select">Date range <select id="rpPeriod">'+presets.map(([k,t])=>'<option value="'+k+'" '+(k===model.period?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div class="rp-date-fields" hidden><label>From <input type="date" id="rpStart" min="'+MIN+'" max="'+END+'" value="'+model.start+'"></label><label>Through <input type="date" id="rpEnd" min="'+MIN+'" max="'+END+'" value="'+model.end+'"></label></div><p id="rpRangeStatus" aria-live="polite"></p></fieldset>'+
+      '<fieldset class="rp-setup"><legend>Include in the report</legend><div class="rp-choices">'+sections.map(([k,title])=>'<label><input type="checkbox" data-rp-section="'+k+'" '+(model.chosen.has(k)?'checked':'')+'> <span>'+title+'</span></label>').join('')+'</div></fieldset></section>'+
+      '<section id="rpReview" hidden><div class="rp-pane-heading"><h3 tabindex="-1">Review before sharing</h3><p>Only included entries go into the PDF. Nothing sends automatically.</p></div>'+
+      '<div class="rp-review-switch" role="group" aria-label="Review view"><button type="button" data-rp-view="preview" aria-pressed="true">Report preview</button><button type="button" data-rp-view="entries" aria-pressed="false">Included entries</button></div>'+
+      '<p id="rpEntryCount" aria-live="polite"></p><div id="rpRecords" hidden></div><div id="rpPreview"></div></section></div>'+
+      '<footer class="rp-footer"><button type="button" class="rp-cancel">Close</button><button type="button" class="rp-back" hidden>Back</button><button type="button" class="rp-next">Review report</button><button type="button" class="rp-export" hidden>Print / Save PDF</button></footer>';
     document.body.append(d);
     const q=sel=>d.querySelector(sel);
-    let lastPrint=null,lastEntries='';
+    let lastPrint=null,lastEntries='',step='setup',reviewView='preview';
+    function setReviewView(next){
+      reviewView=next;
+      q('#rpRecords').hidden=next!=='entries';
+      q('#rpPreview').hidden=next!=='preview';
+      for(const btn of d.querySelectorAll('[data-rp-view]'))btn.setAttribute('aria-pressed',String(btn.dataset.rpView===next));
+      q('.rp-body').scrollTop=0;
+    }
+    function setStep(next,focus=true){
+      step=next;
+      for(const [sel,on] of [['#rpSetup',next==='setup'],['#rpReview',next==='review'],['.rp-cancel',next==='setup'],['.rp-next',next==='setup'],['.rp-back',next==='review'],['.rp-export',next==='review']])q(sel).hidden=!on;
+      for(const label of d.querySelectorAll('[data-rp-step-label]'))label.setAttribute('aria-current',label.dataset.rpStepLabel===step?'step':'false');
+      if(next==='review')setReviewView('preview');
+      q('.rp-body').scrollTop=0;
+      if(focus)q((next==='setup'?'#rpSetup':'#rpReview')+' h3').focus({preventScroll:true});
+    }
     function refresh(){
       const {r,available,included}=collect(model);
       q('.rp-date-fields').hidden=model.period!=='custom';
@@ -145,7 +177,10 @@ const BalanceSampleReport = (() => {
       }
       lastPrint=reportMarkup(model);
       q('#rpPreview').innerHTML=lastPrint||'<p class="rp-empty">'+(r.error?'Choose valid dates to preview the report.':'Select at least one section to preview.')+'</p>';
+      q('.rp-next').disabled=!lastPrint;
       q('.rp-export').disabled=!lastPrint||!included.length;
+      if(!included.length&&step==='review')q('#rpEntryCount').textContent='0 of '+available.length+' included. Include at least one entry to print.';
+      if(reviewView==='entries')q('#rpPreview').hidden=true;
     }
     d.addEventListener('change',({target:t})=>{
       if(t.name==='rp-clinician')model.clinician=t.value;
@@ -158,9 +193,12 @@ const BalanceSampleReport = (() => {
       refresh();
     });
     for(const sel of ['.rp-close','.rp-cancel'])q(sel).addEventListener('click',()=>d.close());
+    q('.rp-next').addEventListener('click',()=>{if(!q('.rp-next').disabled)setStep('review')});
+    q('.rp-back').addEventListener('click',()=>setStep('setup'));
+    for(const btn of d.querySelectorAll('[data-rp-view]'))btn.addEventListener('click',()=>setReviewView(btn.dataset.rpView));
     q('.rp-export').addEventListener('click',()=>{if(lastPrint&&!q('.rp-export').disabled)printOnly(lastPrint)});
     d.addEventListener('close',()=>{d.remove();if(opener?.isConnected)opener.focus()},{once:true});
-    refresh();d.showModal();q('#sampleReportTitle').focus({preventScroll:true});
+    refresh();setStep('setup',false);d.showModal();q('#sampleReportTitle').focus({preventScroll:true});
   }
   function entry(){
     return enabled()?'<section class="panel rp-entry-card"><div><h3>Appointment report</h3><small>Try it with fictional records</small></div><button type="button" class="primary" data-sample-report>Prepare report</button></section>':'';
