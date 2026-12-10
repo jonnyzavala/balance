@@ -2,6 +2,7 @@
 
 The v0.13.9 candidate starts from installed-app source on main v0.13.8, not draft #35. New clinical workflows are integrated only in explicit loopback sample mode. See [the verified feature and design audit](REDESIGN_AUDIT.md) for shipped, implemented, and still-gated work.
 
+- Journal layout rebuild from the approved concept, not another paint pass. Today opens with a dated greeting, full-width live landscape and a separate three-way week summary. The mobile tab bar and Today’s right-thumb moment action sit at the bottom. Actions group by audience, Plans uses a calendar-led page, and Balance brings the sample report entry forward. This changes presentation only, with no release or private-record changes.
 - Balance 2 visual pass: the actual app now loads a shared neutral design system with a lighter tab rail, open page headings, an illustrated timer as Today’s focal point, tinted outlines for meaningful groups, and consistent right-side primary actions. This is presentation-only; existing data and sync paths are unchanged. The independent owner-only demo continues to use fictional, temporary records.
 - Verified 30 Node checks, and inspected Today plus navigation and the report workflow in the test browser. Full PR browser checks and physical iPhone design review remain release gates.
 - Browser regression follow-up: keep the live atmosphere wash on otherwise neutral surfaces and stack tab icons above their labels at narrow widths. This addresses the atmosphere and 320px navigation failures in both engines without changing app behavior.
