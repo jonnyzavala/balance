@@ -1,5 +1,7 @@
 # Balance — living product specification
 
+The active header is compact and sticky, with emblem gallery, version/history, accurate sync status and Settings. Settings offers direct sections rather than an additional main tab.
+
 Lifestyle comparisons in appointment reports require explicit opt-in per recipient, use only the included rating entries and selected factors, and do not export raw context.
 
 Lifestyle/wellbeing comparisons use a deliberate local transfer of explicitly selected daily aggregates into the private vault; no raw journal content, credentials, direct database integration or clinical data flowing back to the ordinary app. Report inclusion of lifestyle context requires a separate explicit choice.

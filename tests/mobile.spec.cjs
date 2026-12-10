@@ -932,3 +932,27 @@ test('selected lifestyle summaries export minimally and compare inside encrypted
   await expect(page.locator('#contextCoverage')).toContainText('No lifestyle summaries');
   await expect(page.locator('#history tbody tr')).toHaveCount(1);
 });
+
+test('compact masthead exposes version, emblem, sync and settings section entry points',async({page})=>{
+  await page.setViewportSize({width:320,height:700});await boot(page,'light',false,true);
+  const studio=page.locator('#balance-studio');
+  const version=studio.getByRole('button',{name:'Version history and updates'});
+  await expect(version).toContainText('v'+release);
+  await version.click();await expect(page.locator('#changes')).toBeVisible();
+  await expect(page.locator('#changes')).toContainText('Compact persistent header');
+  await page.locator('#changes').getByRole('button',{name:'Close',exact:true}).click();
+  await studio.getByRole('button',{name:'View the Balance emblem'}).click();await expect(page.locator('#brandDialog')).toBeVisible();
+  await page.locator('#brandDialog').getByRole('button',{name:'Close',exact:true}).click();
+  await studio.getByRole('button',{name:'Settings',exact:true}).click();
+  await expect(studio.getByRole('link',{name:/Daylight & weather/})).toBeVisible();
+  await expect(studio.getByRole('link',{name:/Sound & touch/})).toBeVisible();
+  await expect(studio.getByRole('link',{name:/Data & privacy/})).toBeVisible();
+  await studio.getByRole('link',{name:/Sound & touch/})).click();
+  const settings=page.locator('.native-preferences');await expect(settings).toBeVisible();
+  await expect(settings.locator('#sound-settings')).toBeVisible();
+  await settings.getByRole('button',{name:'Close settings'}).click();
+  await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Today',exact:true}).click();
+  await expect(studio.getByRole('link',{name:'Check in',exact:true})).toBeVisible();
+  const header=await studio.locator('.masthead').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,position:getComputedStyle(el).position}));
+  expect(header.scroll).toBeLessThanOrEqual(header.client+1);expect(header.position).toBe('sticky');
+});

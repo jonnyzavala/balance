@@ -1,5 +1,8 @@
 # Balance development backlog
 
+## v0.13.25 candidate · Compact header and report context
+- Restore sticky compact header, emblem gallery, version history, status indicator and direct Settings section links. Reuse existing settings/dialogs for now; navigation and slider sounds call established device cue handlers. Optional report comparisons committed in same release. Remaining: native Settings migration, deeper haptic/visual review, obsolete active shell cleanup, actual daylight-duration tracking, private hosting and iPhone acceptance. Required CI pending.
+
 ## Candidate · Report context
 - Optional lifestyle report comparisons use explicitly selected metric and factors and included rating entries, group counts and missingness. Context off by default, selection clears on clinician change/lock. No raw context exported. Shared PDF/PNG layout. CI and private deployment pending.
 - Remaining: compact header, Settings migration, interaction feedback, active legacy cleanup, actual daylight exposure duration, physical-device acceptance.
