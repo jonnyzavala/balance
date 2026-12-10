@@ -1,5 +1,7 @@
 # Balance — living product specification
 
+The active release must not load, cache or link the fictional wellbeing workbook or retired navigation/dialogs. Historical release files remain immutable; setup and unreadable-data recovery are protected fallbacks, not an alternate app. Cold launch of an existing installation must not display the obsolete bootstrap header.
+
 Settings sections use the same compact, scoped editors as the active app, preserving city forecasts, manual daylight, device audio/touch controls, opening preferences, identity, backup and recovery guards. Changes requiring data replacement must retain explicit confirmation. No old full Settings page reachable from the active interface.
 
 The active header is compact and sticky, with emblem gallery, version/history, accurate sync status and Settings. Settings offers direct sections rather than an additional main tab.

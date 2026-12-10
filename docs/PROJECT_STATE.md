@@ -1,5 +1,8 @@
 # Active handoff — cohesive redesign of the existing app
 
+## v0.13.27 candidate · Retire active legacy shell dependencies
+Based on merged v0.13.26 (#59, both browser engines and snapshots passed). Active shell no longer loads fictional workbook scripts/styles, exposes their link, precaches their files, or instantiates retired navigation/flex/day-detail markup. Removed corresponding dead rendering paths and handlers. Historical immutable releases retain sample assets for archive tests. A hidden bootstrap renders only setup/recovery; returning installations show a neutral opening status until the new view mounts, then optional intro targets the active header. Tests added for active asset isolation, startup and validated recovery. Keep ordinary data, sync, version, onboarding and shared dialog contracts intact. Further dormant legacy functions/styles and shared setup/recovery styling remain; do not claim full deletion. Browser/visual checks, live/private host and physical iPhone acceptance pending.
+
 ## v0.13.26 candidate · Native Settings editors
 Based on the corrected v0.13.25 candidate. Everyday Settings sections now use the same shadow-root editor sheet design as the four-tab interface rather than mounting the old full settings page. Daylight and names reuse validated commit paths; device audio preferences reuse an extracted save helper. City forecasts, intro preview, local backup import/export and confirmed reset retain existing behavior and guards. No ordinary or private schema changes. Old setup/recovery and shared dialogs remain; full active legacy removal is still pending. New regression covers save, cancel, backup export and persistence; browser/visual checks and iPhone acceptance pending. No private-site or other-repository changes.
 

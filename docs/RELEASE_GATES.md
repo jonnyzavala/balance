@@ -7,16 +7,17 @@
 - Test saved records and in-memory drafts separately. Drafts survive rerenders but not a killed browser process. Never silently replace unreadable storage or automatically resolve a conflict. Validate backups before replacement; make destructive actions explicit.
 - Never report successful sync unless the server has confirmed the revision. Offline and revoked devices must not be described as synchronized.
 
-## Opt-in interface acceptance
-- On an existing installation (not a new origin or a newly installed copy), switch from Appearance; verify existing records and pairing still appear. Close and reopen, change appearance inside the new layout, then use Current app and verify the same records. Do not reset the app to solve a display issue.
-- Check that an open Studio editor prevents cloud replacement and automatic updates, that synced changes are visible after the editor closes, and that the Sync and devices link reaches the existing conflict controls. Confirm the shell loads offline with matching versioned Studio assets and supports a saved local entry and a return to Classic.
+## Single active interface acceptance
+- On an existing installation, cold launch and update directly into Today, Actions, Plans and Balance. Verify saved records and pairing without clearing data. No Classic switch, fictional workbook link, retired primary pages or legacy navigation flash. First-run setup and unreadable-data recovery are distinct protected fallback states.
+- Check that an open editor prevents cloud replacement and automatic updates, that synced changes are visible after the editor closes, and that the Sync and devices link reaches existing conflict controls. Confirm matching versioned active assets load offline and local entries persist. Archive-only samples remain isolated historical fixtures, not active release dependencies.
+- Verify setup and validated recovery still work in separate synthetic test contexts; never reset a real installation to repair a display issue.
 
 ## Native iPhone manual acceptance (not covered by desktop WebKit)
 1. Open installed app from Home Screen, cold launch and foreground resume. Verify the top status strip, notch/Dynamic Island and home-indicator area in light/dark/automatic themes; rotate with a menu open. Native chrome is controlled partly by iOS.
 2. With a long form open, show/hide keyboard, use date/time and numeric pickers, switch tabs and themes, then return. Confirm fields do not zoom unexpectedly or extend outside cards and unsaved text remains.
 3. Save a fictional activity offline, fully close/reopen while offline, then reconnect. Verify cached shell, retained local event, pending state and confirmed sync. Verify a clean update after a new release; never delete the installation or clear site data to force it.
 4. With two test devices, confirm pair/recover, distinct device list, offline conflict, explicit keep/load, revoke, and failed access after revocation. Verify the saved key privately in a password manager, never paste it into logs.
-5. Export a fictional backup and island image using iOS share/save sheets; restore the backup only into a separate disconnected test context. Check reduced motion, large text, narrow screen and VoiceOver navigation.
+5. Export a fictional backup and a selected appointment report using iOS share/save sheets; restore the backup only into a separate disconnected test context. Check reduced motion, large text, narrow screen and VoiceOver navigation.
 
 ## Privacy-sensitive feature gate
 Current devices are owner-equivalent and local browser storage is not encrypted by Balance. A public source repository and separate Supabase project do not establish confidential clinical storage. Keep Sanctuary, sensitive journal entries, health integrations and partner-sharing UI disabled until boundaries are verified.

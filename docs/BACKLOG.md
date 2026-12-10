@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## v0.13.27 candidate · Retire active legacy shell dependencies
+- Remove fictional wellbeing links, scripts/styles and offline cache entries from the current app; archive releases remain immutable and direct synthetic archive tests are retained. Remove obsolete navigation, flex/day-detail dialogs and their retired routes. Returning installations keep bootstrap hidden while the active module loads; first-run and protected recovery remain explicit. Startup animation targets the active emblem. New browser regressions cover absence of retired assets, cold start, setup and recovery. v0.13.26 (#59) merged; Chromium, WebKit and snapshots passed.
+- Pending: deeper dead-code/style audit of shared runtime, native device launch/feedback acceptance, self-reported daylight duration, private deployment and final visual acceptance. No state/sync schema changes.
+
 ## v0.13.26 candidate · Native Settings editors
 - Replace the active legacy Settings dialog with cohesive, individually scoped daylight/weather, sound, identity/opening and data/privacy sheets. Preserve city APIs, local device preferences, existing commit validation, backup import and reset confirmation. Navigation, sync, version and emblem remain in the compact header. No storage format change.
 - Pending: release gates, native-device audio/haptics and weather/restore acceptance, remove unused legacy markup and styles incrementally without deleting recovery/onboarding/shared domain code, actual daylight-duration logging, separate private host deployment.

@@ -12,7 +12,7 @@ test('Prepare Report isolates fictional preview, exclusions and print document',
   await page.setViewportSize({width:320,height:568});
   await boot(page,'light');
   await expect(page.getByRole('button',{name:'Prepare report'})).toHaveCount(0);
-  await page.goto('/assets/v'+release+'/wellbeing.html');
+  await page.goto('/assets/v0.13.26/wellbeing.html');
   const initial=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
   const opener=page.getByRole('button',{name:'Prepare report',exact:true});
   await opener.click();
@@ -81,7 +81,7 @@ test('fictional check-ins and clinician agendas drive report without reading or 
   await page.setViewportSize({width:320,height:568});
   await boot(page,'dark',false,true);
   await expect(page.getByRole('button',{name:'Check in',exact:true})).toHaveCount(0);
-  await page.goto('/assets/v'+release+'/wellbeing.html');
+  await page.goto('/assets/v0.13.26/wellbeing.html');
   const appBefore=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
   await page.getByRole('button',{name:'Check in',exact:true}).click();
   const wb=page.locator('#wellbeingDemoDialog');
@@ -541,22 +541,19 @@ for(const [width,theme] of [[320,'light'],[390,'light'],[430,'dark'],[1024,'dark
   });
 }
 
-test('Balance opens the wellbeing workbook and prepares a report from the same sample session',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('active Balance excludes fictional workbook assets and only links private check-ins',async({page})=>{
+  const requests=[];page.on('request',r=>requests.push(r.url()));
   await boot(page,'light',false,true,'/?design=new');
   const studio=page.locator('#balance-studio');
-  await studio.getByRole('navigation').getByRole('button',{name:'Balance',exact:true}).click();
-  await studio.getByRole('link',{name:/Wellbeing.*reports/}).click();
-  await expect(page.getByRole('heading',{name:'Mood and activation'})).toBeVisible();
-  await page.getByRole('button',{name:'Check in',exact:true}).click();
-  await page.getByRole('checkbox',{name:'Rate anxiety'}).check();
-  await page.getByRole('slider',{name:'Anxiety rating'}).fill('2');
-  await page.getByRole('button',{name:'Save check-in'}).click();
-  await expect(page.getByRole('heading',{name:'Wellbeing trends'})).toBeVisible();
-  await page.locator('[data-wb-close]').click();
-  await page.getByRole('button',{name:'Prepare report'}).click();
-  await page.getByRole('button',{name:'Review report'}).click();
-  await expect(page.getByRole('button',{name:'Print / Save PDF'})).toBeEnabled();
+  await expect(studio).toBeVisible();
+  await expect(page.locator('#balance-bootstrap')).toBeHidden();
+  await expect(page.locator('#bootStatus')).toBeHidden();
+  await expect(page.locator('#stickyBalance,#nav,#flexDialog,#balanceDayDialog')).toHaveCount(0);
+  await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+  await expect(studio.getByRole('link',{name:/Wellbeing.*reports/})).toHaveCount(0);
+  await studio.getByRole('button',{name:'Mood',exact:true}).click();
+  await expect(studio.getByRole('link',{name:/Open my check-ins/})).toHaveAttribute('href','https://balance-personal-checkins.wintry-orbit-6576.chatgpt.site/');
+  expect(requests.some(url=>/\/(?:wellbeing(?:-demo)?\.(?:html|js|css)|appointments-demo\.(?:js|css)|report\.(?:js|css))$/.test(url))).toBe(false);
 });
 
 test('old World bookmarks open New Balance and adventures turn into plans',async({page})=>{
@@ -992,4 +989,39 @@ test('native settings editors save through existing storage and preserve cancel 
   await page.reload();
   await studio.getByRole('button',{name:'Settings',exact:true}).click();await studio.getByRole('link',{name:/Daylight & weather/}).click();
   await expect(day.getByLabel('Manual sunrise')).toHaveValue('06:30');
+});
+
+test('returning installation never exposes the bootstrap while the active module loads',async({page})=>{
+  const data=fixture();await page.addInitScript(data=>{localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-launch-intro-v1','off');},data);
+  await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));
+  let unblock;const held=new Promise(resolve=>unblock=resolve);
+  await page.route('**/assets/v'+release+'/view.mjs',async route=>{await held;await route.continue();});
+  try{
+    await page.goto('/',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('#bootStatus')).toBeVisible();
+    await expect(page.locator('#balance-bootstrap')).toBeHidden();
+  }finally{unblock();}
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  await expect(page.locator('#bootStatus')).toBeHidden();
+  await expect(page.locator('#balance-bootstrap')).toBeHidden();
+});
+
+test('fresh setup and unreadable records retain explicit protected recovery paths',async({page})=>{
+  await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));
+  await page.addInitScript(()=>localStorage.setItem('balance-launch-intro-v1','off'));
+  await page.goto('/');
+  await expect(page.locator('#setup')).toBeVisible();
+  await page.locator('#onboard input[name=name]').fill('Fictional setup name');
+  await page.getByRole('button',{name:'Get started'}).click();
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).profile.name)).toBe('Fictional setup name');
+  await page.evaluate(()=>localStorage.setItem('balance-local-v01','{invalid fictional json'));
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Local recovery needed'})).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).toBe('{invalid fictional json');
+  await expect(page.locator('#balance-studio')).toHaveCount(0);
+  const backup=fixture();page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#backupFile').setInputFiles({name:'fictional-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).profile.name)).toBe('Demo');
 });
