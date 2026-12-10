@@ -4,7 +4,7 @@ const widths=[{width:320,height:568},{width:360,height:780},{width:375,height:81
 const views=['Today','Care','Adventures','Insights','Me','Our home','Little rituals','Our world','History'];
 async function go(page,view){if(await page.locator('#focusEditor').isVisible())await page.locator('[data-editor-close]').click();const sub={Me:['Actions','Foundation'],'Our home':['Actions','Our home'],'Little rituals':['Actions','Little rituals'],'Our world':['Balance','Our world'],History:['Balance','History']}[view],label=({Care:'Actions',Adventures:'Plans',Insights:'Balance'})[view]||view;await page.locator('#nav').getByRole('button',{name:sub?sub[0]:label,exact:true}).click();if(sub){if(sub[1]==='Little rituals'){await page.locator('.journal-ritual-shortcut [data-tab="Little rituals"]').click()}else if(sub[0]==='Actions'){const d=page.locator('.care-tools');await d.evaluate(el=>el.open=true);await d.locator('[data-tab="'+sub[1]+'"]').click()}else await page.locator('#view [data-tab="'+sub[1]+'"]').click()}}
 function fixture(){const day=new Date().toISOString().slice(0,10);return {profile:{brand:'Balance',name:'Demo',partner:'Demo partner'},log:Array.from({length:27},(_,i)=>({id:'log'+i,name:i===0?'LongActivityName'.repeat(7):'Fictional moment '+i,cat:i%2?'Connection':'Foundation',day})),rituals:[{id:'r',name:'Fictional ritual',linked:'',interval:14}],plans:[{id:'p',name:'Fictional plan',day,time:'12:00'}],ideas:[{id:'i',link:'https://example.org/'+('long-link-'.repeat(30)),note:'Demo idea'}],sleep:[{day,join:'22:00',onset:'23:00',wake:'07:00',rise:'07:20'}],routines:[{id:'routine',name:'Morning routine',level:'recovery'}],responsibilities:[{id:'home',name:'Fictional responsibility',stage:2,repeat:7}],awards:[],reflections:[],mode:'auto',sunrise:'06:35',sunset:'16:45',buffer:30,foundationMode:'full',filter:{budget:'any',duration:'any',energy:'any',setting:'any'},sound:false}}
-async function boot(page,theme,paired=false,preserveOnReload=false){const data=fixture();await page.route(/https?:\/\/[^/]+\.supabase\.co\//,async r=>{if(!paired)return r.abort();let body;try{body=r.request().postDataJSON()}catch{return r.abort()}if(body.action==='devices')return r.fulfill({json:{devices:[{id:'current',name:'Fictional phone',current:true},{id:'other',name:'Fictional laptop',current:false},{id:'third',name:'Fictional tablet',current:false}],recovery_enabled:true}});if(body.action==='pull')return r.fulfill({json:{workspace:'fictional-workspace',device:'current',revision:1,snapshot:data}});if(body.action==='push')return r.fulfill({json:{conflict:false,revision:2}});return r.abort()});await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));await page.route(/https:\/\/.*open-meteo\.com\//,r=>r.abort());await page.addInitScript(({data,theme,paired,preserveOnReload})=>{if(preserveOnReload&&localStorage.getItem('balance-local-v01'))return;localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-appearance-v1',theme);localStorage.setItem('balance-launch-intro-v1','off');if(paired){localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fake',refresh_token:'fake',expires_at:9999999999}));localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace:'fictional-workspace',device:'current',revision:1,baseline:''}))}},{data,theme,paired,preserveOnReload});await page.goto('/');await expect(page.locator('#view')).toBeVisible();}
+async function boot(page,theme,paired=false,preserveOnReload=false,path='/'){const data=fixture();await page.route(/https?:\/\/[^/]+\.supabase\.co\//,async r=>{if(!paired)return r.abort();let body;try{body=r.request().postDataJSON()}catch{return r.abort()}if(body.action==='devices')return r.fulfill({json:{devices:[{id:'current',name:'Fictional phone',current:true},{id:'other',name:'Fictional laptop',current:false},{id:'third',name:'Fictional tablet',current:false}],recovery_enabled:true}});if(body.action==='pull')return r.fulfill({json:{workspace:'fictional-workspace',device:'current',revision:1,snapshot:data}});if(body.action==='push')return r.fulfill({json:{conflict:false,revision:2}});return r.abort()});await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));await page.route(/https:\/\/.*open-meteo\.com\//,r=>r.abort());await page.addInitScript(({data,theme,paired,preserveOnReload})=>{if(preserveOnReload&&localStorage.getItem('balance-local-v01'))return;localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-appearance-v1',theme);localStorage.setItem('balance-launch-intro-v1','off');if(paired){localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fake',refresh_token:'fake',expires_at:9999999999}));localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace:'fictional-workspace',device:'current',revision:1,baseline:''}))}},{data,theme,paired,preserveOnReload});await page.goto(path);if(path==='/')await expect(page.locator('#view')).toBeVisible();}
 async function assertLayout(page,label){const issues=await page.evaluate(()=>{let problems=[];const w=document.documentElement.clientWidth;if(document.documentElement.scrollWidth>w+2)problems.push('document horizontally overflows '+document.documentElement.scrollWidth+' / '+w);for(const field of document.querySelectorAll('#view input:not([type=checkbox]),#view select,#view textarea')){if(!field.getClientRects().length)continue;const card=field.closest('.panel');if(!card)continue;const a=field.getBoundingClientRect(),b=card.getBoundingClientRect();if(a.right>b.right+2||a.left<b.left-2)problems.push('field exceeds card: '+field.name)}return problems});expect(issues,label).toEqual([])}
 for(const viewport of widths)for(const theme of ['light','dark'])test('layout '+viewport.width+'x'+viewport.height+' '+theme,async({page})=>{await page.setViewportSize(viewport);const errors=[];page.on('pageerror',e=>errors.push(String(e)));await boot(page,theme);for(const view of views){await go(page,view);await assertLayout(page,view)}await page.locator('#settingsButton').click();await assertLayout(page,'Settings');for(const [button,dialog] of [['#appearanceButton','#appearanceDialog'],['#version','#changes'],['#brandEmblem','#brandDialog'],['#syncStatus','#cloudDialog']]){await page.locator(button).click();const d=page.locator(dialog);await expect(d).toBeVisible();const close=d.locator('.menu-close'),heading=d.locator('.menu-heading');await expect(close).toBeVisible();const [a,b,c]=await Promise.all([close.boundingBox(),heading.boundingBox(),d.boundingBox()]);expect(a.y+a.height).toBeLessThanOrEqual(b.y+b.height+2);expect(a.x+a.width).toBeLessThanOrEqual(c.x+c.width+2);await close.click();await expect(d).not.toBeVisible()}expect(errors).toEqual([])});
 test('mobile drafts, date fields and planning',async({page})=>{await page.setViewportSize({width:390,height:844});await boot(page,'light');await page.locator('[data-editor=moment]').click();await page.locator('#customLog input[name=name]').fill('Unsubmitted fictional text');await go(page,'Me');await page.locator('#sleepForm input[name=onset]').fill('23:30');await page.locator('#sleepForm input[name=wake]').fill('07:00');await page.locator('#sleepForm button[type=submit],#sleepForm button.primary').click();await expect(page.locator('#sleepForm input[name=onset]')).toHaveValue('23:30');await page.locator('#nav').getByRole('button',{name:'Today',exact:true}).click();await page.locator('[data-editor=moment]').click();await expect(page.locator('#customLog input[name=name]')).toHaveValue('Unsubmitted fictional text');await page.locator('[data-editor-close]').click();await expect(page.locator('#draftNotice')).toBeVisible();await page.locator('#nav').getByRole('button',{name:'Plans',exact:true}).click();await page.locator('[data-editor=plan]').click();await page.locator('#planForm input[name=name]').fill('Fictional new plan');await page.locator('#planForm button.primary').click();await expect(page.locator('#view')).toContainText('Fictional new plan')});
@@ -444,4 +444,60 @@ test('flat calendar keeps date selection and markers without heavy button chrome
   await expect(next.locator('.exception-dot')).toHaveCount(1);
   await expect(next).toHaveAccessibleName(/exception day/);
   await assertLayout(page,'Quiet calendar');
+});
+
+for (const theme of ['light','dark']) test('clean studio works without legacy styles in '+theme,async({page})=>{
+  await page.setViewportSize({width:theme==='light'?320:390,height:theme==='light'?568:844});
+  await page.clock.setFixedTime(new Date(2026,11,10,theme==='light'?10:21,0));
+  await boot(page,theme,false,true,'/?design=studio');
+  const studio=page.locator('#balance-studio');
+  const nav=studio.getByRole('navigation',{name:'Balance screens'});
+  await expect(nav).toBeVisible();
+  await expect(studio.getByRole('heading',{name:theme==='light'?'Good morning, Demo.':'Good evening, Demo.'})).toBeVisible();
+  const detail=await studio.evaluate(h=>{
+    // Remove both old CSS layers: the clean surface must remain styled.
+    document.querySelectorAll('head link[rel=stylesheet]').forEach(el=>el.remove());
+    const styles=getComputedStyle(h);
+    return {position:styles.position,frame:h.getBoundingClientRect().width,scroll:h.scrollWidth,theme:h.dataset.theme};
+  });
+  expect(detail).toEqual({position:'fixed',frame:theme==='light'?320:390,scroll:theme==='light'?320:390,theme});
+  await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+  const moment=studio.getByRole('dialog');
+  await moment.getByLabel('Name',{exact:true}).fill('Fictional studio moment');
+  await moment.getByRole('checkbox',{name:'Include a rating'}).check();
+  await moment.getByRole('slider').fill('7');
+  await moment.getByRole('button',{name:'Save moment'}).click();
+  await expect(moment).toBeHidden();
+  await expect(studio.getByRole('button',{name:'Log moment',exact:true})).toBeFocused();
+  await expect(studio.getByText('Fictional studio moment',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.find(x=>x.name==='Fictional studio moment')?.intention)).toBe(7);
+  await nav.getByRole('button',{name:'Actions',exact:true}).click();
+  const care=studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true});
+  await expect(care).toBeVisible();await care.click();await expect(care).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.source==='home:home'))).toBe(true);
+  await nav.getByRole('button',{name:'Plans',exact:true}).click();
+  await expect(studio.getByRole('heading',{name:'December 2026'})).toBeVisible();
+  await studio.getByRole('button',{name:'Next month'}).click();
+  await expect(studio.getByRole('heading',{name:'January 2027'})).toBeVisible();
+  await studio.getByRole('button',{name:'Add plan'}).click();
+  const plan=studio.getByRole('dialog');
+  await expect(plan.getByLabel('Date',{exact:true})).toHaveValue('2027-01-01');
+  await plan.getByLabel('Name',{exact:true}).fill('Fictional studio plan');
+  await plan.getByRole('button',{name:'Save plan'}).click();
+  await expect(plan).toBeHidden();
+  await expect(studio.getByText('Fictional studio plan',{exact:true})).toBeVisible();
+  await nav.getByRole('button',{name:'Balance',exact:true}).click();
+  await studio.getByRole('button',{name:'30 days'}).click();
+  await expect(studio.getByRole('button',{name:'30 days'})).toHaveAttribute('aria-pressed','true');
+  await expect(studio.getByText('1 rated ·', {exact:false}).first()).toBeVisible();
+  await page.reload();await expect(studio.getByText('Fictional studio moment',{exact:true})).toBeVisible();
+  await studio.getByRole('link',{name:'Current app'}).click();
+  await expect(page.locator('#balance-studio')).toHaveCount(0);
+  await expect(page.locator('#nav')).toBeVisible();
+});
+
+test('clean studio refuses a paired browser and never replaces the default app',async({page})=>{
+  await boot(page,'light',true,true,'/?design=studio');
+  await expect(page.locator('#nav')).toBeVisible();
+  await expect(page.locator('#balance-studio')).toHaveCount(0);
 });

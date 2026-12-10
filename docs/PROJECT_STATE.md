@@ -2,6 +2,12 @@
 
 **Start here:** [active backlog](BACKLOG.md) · [approved design](BALANCE_2_SPEC.md) · [private storage plan](PRIVATE_STORAGE_PLAN.md) · [release gates](RELEASE_GATES.md).
 
+## Clean presentation cutover · Dec 10, 2026
+- Start from production v0.13.12, not [the styling draft](https://github.com/jonnyzavala/balance/pull/40). [Issue #41](https://github.com/jonnyzavala/balance/issues/41) replaces the override-by-override approach. Historical guidance below remains as release evidence, not a second active brief.
+- `studio/` is the branch-only first implementation: explicit loopback `?design=studio`, no paired browsers or recovery sessions, no production routing change. A shadow-root UI owns its structure and stylesheet; it reads a typed-by-convention view model and delegates writes to the existing moment, action and plan commands. The production version, schema, worker, sync code and clinical permissions are unchanged.
+- Implemented: daylight and shift visualization; Today recent logs and grouped actions; new moment sheet; completion of ready actions; flat calendar with navigation and a new plan sheet; intention distribution and daily direction. Regression tests prove both themes retain their layout after removal of the legacy styles and check saved moment/plan and action completion through the existing persistence path. Visual workflow captures all four tabs and the moment sheet at phone widths.
+- Not equivalent yet: complete scheduling controls, action/plan edit and repeat options, sleep, History, Settings, other secondary screens, native-device testing, and offline support for the development-only surface. The original app stays available. Preserve the privacy gates and use fictional fixtures only.
+
 ## Handoff reconciliation · Dec 10, 2026
 - The consolidated handoff in [draft #35](https://github.com/jonnyzavala/balance/pull/35), on `balance-2-design-and-wellbeing` at `2755c9e`, describes the old isolated design reference, not the release branch. Preserve it as history; do not merge the prototype over the app.
 - The true handoff baseline is `main` at `5f3b1f0` (v0.13.10), including the actual redesign in [#36](https://github.com/jonnyzavala/balance/pull/36) and the newer journal editors in [#37](https://github.com/jonnyzavala/balance/pull/37). The older handoff's P0 checklist is reconciled in the active backlog. Existing arcs, flex, gauges, scheduling, drafts, and sync are baseline behavior to preserve, not tasks to rebuild.
@@ -9,12 +15,12 @@
 
 ## v0.13.12 · Lighter journal controls (BAL-10)
 - Applied feedback on dark colors, thick slider rails, and noisy calendar buttons before History. Light-theme daylight and shift panels use paper-like scenes, preserving live readings and glow. Rails are thinner with full touch targets. Calendar uses plain dates, a compact selected date circle, and distinct markers including exceptions. No changes to scheduling, stored data, sync, or the clinical demo gate.
-- History and past-moment editing remain the next redesign batch (BAL-04).
+- History and past-moment editing remain open under clean-view parity (BAL-04).
 
 ## v0.13.11 · Settings and canonical backlog
 - Settings now has a four-section index. Daylight shows city forecasts, atmosphere, manual times, and the home-before-dark buffer together. Names save separately from daylight; unsaved edits survive section jumps.
 - Sound keeps its existing interaction toggle, device preferences, theme and cue handlers. Individual cue previews are tucked into a disclosure. Appearance, sync and backup operations use the existing dialogs and handlers. Reset is still confirmed and isolated under Reset options.
-- Historical release notes below are retained as dated evidence, not active instructions. The next redesign batch is History and record editors (BAL-04). Native-device verification and the private data gates remain open.
+- Historical release notes below are retained as dated evidence, not active instructions. History and record editors (BAL-04) are now tracked under clean-view parity. Native-device verification and the private data gates remain open.
 
 ## v0.13.10 · Journal editors
 - Rebuilt the moment, action, and plan screens as phone sheets. Name, intention, timing, and optional details now have separate visual groups. Cancel and Save stay anchored below the independently scrolling fields. Plans keep date and time side by side and put duration presets beside their input. Existing save, cancel, draft, and data logic are unchanged.

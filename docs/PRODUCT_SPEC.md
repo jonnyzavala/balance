@@ -1,14 +1,6 @@
-Size short fields to their values and align them with their labels. Use a focused history editor, independent day switches, and one full-width intention spectrum. Preserve optional togetherness and the distinction between saved defaults and logged records.
-
-## Slider-first interactions (v0.13.5)
-Use a native stepped slider for ordered or short mutually exclusive choices instead of rows of oversized buttons. Togetherness is a separate optional three-position slider, independent of intention. Quick moments do not require legacy activity categories; keep historic data and compatibility logic intact. Calendar is the default Plans surface. Actions show a live intention slider that applies to the next completion, not retroactively or to the saved default. The title opens default settings; actual historical ratings are editable from Balance day details. Keep discrete actions (save, add, complete, close) compact and clearly differentiated. Preserve existing daylight and work-shift arcs and balance gauge.
-
-## Tactile control refinement (v0.13.4)
-Use the Factorio Command Center as a reference for interaction hierarchy, not colors or shared code. Group direct choices in inset trays with compact raised keys, clear contextual active lighting and equal touch-height targets. Choice groups fit their labels and wrap rather than stretching to fill every row; adjacent filters may share a line. Keep four contextual navigation tiles, centered intention spectrum, arc timers and gauge. Primary actions must be visibly distinct from destructive or secondary actions. Maintain both themes, responsive layouts and existing functionality.
-
 # Balance — living product specification
 
-For active redesign work, use the consolidated [Balance 2.0 direction](BALANCE_2_SPEC.md), which supersedes conflicting older visual briefs. [Backlog](BACKLOG.md) tracks implementation status.
+For active redesign work, use the consolidated [Balance 2.0 direction](BALANCE_2_SPEC.md), which supersedes conflicting older visual briefs. [Backlog](BACKLOG.md) tracks implementation status. The [clean-interface cutover](https://github.com/jonnyzavala/balance/issues/41) is active. Older interaction and styling sections in this document are historical release notes where they differ from the approved direction.
 ## Purpose
 Private personal companion for intentional living, wellbeing, relationship initiative, shared responsibilities and individual interests. Support recovery and sustained balance, not perfection, guilt, or relationship scoring. Real-world actions matter more than app engagement. No negative streaks or decay. Never quantify another person's happiness, affection, forgiveness or trauma.
 
@@ -114,3 +106,14 @@ Center the middle intention anchor geometrically regardless of partner-name leng
 - Use lightly tinted two-column preference tiles and color-linked progress. Today surfaces a pending action first in each visible group, with the elapsed solar arc and remaining daylight legible together.
 - Use neutral page surfaces, ink-colored text, fine borders and localized accent colors. Give the solar illustration its own atmospheric palette.
 - Slider thumbs are neutral white, including during a drag. Checklist group borders, icons, headings and counts share an accent, while row text and check circles are neutral.
+
+
+## Archive: compact controls (v0.13.4–v0.13.6)
+
+Size short fields to their values and align them with their labels. Use a focused history editor, independent day switches, and one full-width intention spectrum. Preserve optional togetherness and the distinction between saved defaults and logged records.
+
+## Slider-first interactions (v0.13.5)
+Use a native stepped slider for ordered or short mutually exclusive choices instead of rows of oversized buttons. Togetherness is a separate optional three-position slider, independent of intention. Quick moments do not require legacy activity categories; keep historic data and compatibility logic intact. Calendar is the default Plans surface. Actions show a live intention slider that applies to the next completion, not retroactively or to the saved default. The title opens default settings; actual historical ratings are editable from Balance day details. Keep discrete actions (save, add, complete, close) compact and clearly differentiated. Preserve existing daylight and work-shift arcs and balance gauge.
+
+## Tactile control refinement (v0.13.4)
+Use the Factorio Command Center as a reference for interaction hierarchy, not colors or shared code. Group direct choices in inset trays with compact raised keys, clear contextual active lighting and equal touch-height targets. Choice groups fit their labels and wrap rather than stretching to fill every row; adjacent filters may share a line. Keep four contextual navigation tiles, centered intention spectrum, arc timers and gauge. Primary actions must be visibly distinct from destructive or secondary actions. Maintain both themes, responsive layouts and existing functionality.

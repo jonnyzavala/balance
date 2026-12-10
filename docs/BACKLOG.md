@@ -9,7 +9,11 @@ This is the active queue. Start from `main`, not the older preview branch. Use [
 
 - **BAL-10 · Visual feedback** (v0.13.12): Light theme uses softer daylight and shift cards, slimmer slider tracks with full touch targets, and a flat date grid with small selection, today and event marks. Prioritized ahead of History.
 
-## Next · cohesive redesign
+## Active · clean interface cutover
+- **BAL-11 · New presentation layer** ([#41](https://github.com/jonnyzavala/balance/issues/41)): the development-only Studio has all four main screens, its own component markup and its own stylesheet. Today logs moments; Actions completes existing actions; Plans selects days and saves plans; Balance reads the saved intention statistics. It uses the existing commands and snapshot, not a parallel database. This is not shipped or at parity. Carry in sleep, action/plan editing, schedule controls, historical editing, settings, and other secondary surfaces before production cutover.
+- **Historical checkpoint:** [Draft #40](https://github.com/jonnyzavala/balance/pull/40) retains the styling experiment. Do not merge it.
+
+## Next · parity within the clean redesign
 - **BAL-04 · History and record edits.** Put the day and real entries first; audit filter density, intention affordances, and empty states. Carry the phone-sheet design into editing a historical moment. Verify backdated edits and unchanged history, totals, and focus restoration.
 - **BAL-05 · Day, shift, exception, and sleep editors.** Bring the secondary editors into the same layout, with explicit field groups and safe-area submit controls. Keep flex math, overnight sleep, calendar selection, and independent work/exception behavior. Preserve all weather fallback and animations.
 - **BAL-06 · Remaining secondary surfaces.** Audit household/routine controls, saved ideas, world and achievements, and appearance/sync dialogs in light and dark. Remove obsolete presentation overrides only after parity checks. Preserve the existing routes, support utilities, and recovery safeguards.
