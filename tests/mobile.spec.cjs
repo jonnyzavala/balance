@@ -558,3 +558,25 @@ test('Balance opens the wellbeing workbook and prepares a report from the same s
   await page.getByRole('button',{name:'Review report'}).click();
   await expect(page.getByRole('button',{name:'Print / Save PDF'})).toBeEnabled();
 });
+
+test('old World bookmarks open New Balance and adventures turn into plans',async({page})=>{
+  await boot(page,'light',false,true,'/?design=tools&panel=world');
+  const studio=page.locator('#balance-studio');
+  await expect(page.locator('[data-world-shortcut]')).toHaveCount(0);
+  await expect(studio.getByRole('heading',{name:'Upcoming opportunities'})).toBeVisible();
+  await studio.getByRole('navigation').getByRole('button',{name:'Actions',exact:true}).click();
+  await studio.getByRole('button',{name:'Adventures',exact:true}).click();
+  await studio.getByText('Adventure preferences',{exact:true}).click();
+  await studio.getByRole('button',{name:'Free',exact:true}).click();
+  await expect(studio.locator('.outing-metrics')).toContainText('Free');
+  const first=await studio.locator('.outing-idea h3').textContent();
+  await studio.getByRole('button',{name:'Another idea'}).click();
+  await expect(studio.locator('.outing-idea h3')).not.toHaveText(first);
+  const title=await studio.locator('.outing-idea h3').textContent();
+  await studio.getByRole('button',{name:'Plan this'}).click();
+  const editor=studio.getByRole('dialog');
+  await expect(editor.getByRole('textbox').first()).toHaveValue(title);
+  await editor.getByRole('button',{name:'Save plan'}).click();
+  await expect(editor).toBeHidden();
+  expect(await page.evaluate(name=>state.plans.some(p=>p.name===name),title)).toBe(true);
+});

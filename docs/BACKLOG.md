@@ -1,5 +1,7 @@
 # Balance development backlog
 
+Adventures use the same budget, time, energy and setting preferences in Actions and Today. The generator can turn its current idea into a dated plan.
+
 Shipped scope for 0.13.18 includes the Today adventure, openings, recurring gesture cards, two-time sleep entry and a shared-bedtime flag. Personal longitudinal wellbeing and personal report generation remain pending.
 
 

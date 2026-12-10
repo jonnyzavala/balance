@@ -1,5 +1,7 @@
 # Balance — living product specification
 
+Adventures use the same budget, time, energy and setting preferences in Actions and Today. The generator can turn its current idea into a dated plan.
+
 The current four-tab interface is the only app experience. A ritual is a repeating gesture with its own cadence. Tasks are checklist items. Sleep records track bedtime, wake time and optional shared bedtime. Older nights without that answer remain unspecified.
 
 
