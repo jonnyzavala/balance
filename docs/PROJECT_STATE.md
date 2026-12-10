@@ -1,3 +1,12 @@
+# Active handoff — cohesive redesign of the existing app
+
+The v0.13.9 candidate starts from installed-app source on main v0.13.8, not the fictional preview in draft #35. See [the verified feature and design audit](REDESIGN_AUDIT.md) for shipped, implemented, and still-gated work.
+
+- Actual app changes: `assets/v0.13.9/app.js` and `styles.css`; Today keeps its live timer and exposes Log sleep using the existing editor; the four primary views and focused editors now share more consistent controls; Balance adds bars for rated direction counts or minutes. Prior versioned assets are left intact.
+- Regression coverage: Today sleep saves and reloads through existing storage, and non-rated records are excluded from the direction bars. Existing suites cover shift/flex, calendar, paired sync and offline behavior.
+- No release, private records, state schema, sync logic, backend or other project changes. Wellbeing input, clinician history and live reporting remain blocked from real data use by the existing privacy gate.
+- Next: verify both browser engines and snapshots, review on a physical iPhone, then finish remaining secondary-screen refinements. Keep the privacy-gated work separate from the redesign candidate.
+
 v0.13.7 compact controls candidate. Based on merged 5a7a620. Shared value rows, date-aware day switches, focused record editor, compact calendar and tappable selector captions. Physical-device keyboard and large-text review pending.
 
 ## v0.13.6 candidate — daily friction audit
