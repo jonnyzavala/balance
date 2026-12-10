@@ -450,7 +450,7 @@ function balanceView(){
     :insightView==='sleep'?'<div class="journal-sleep-stack">'+sleepReport()+wellbeingChart+'</div><details class="quiet-report sleep-routine-settings"><summary>Sleep &amp; routine settings</summary>'+originalFoundation()+'</details>'
     :weeklyBalance()+'<details class="quiet-report"><summary>Workdays &amp; other days</summary>'+periodSelector()+contextSummary(insightPeriod)+'</details>';
   const report=typeof BalanceSampleReport!=='undefined'?BalanceSampleReport.entry():'';
-  return '<section class="panel balance-toolbar"><div class="dashboard-heading"><div><p class="journal-eyebrow">Make sense of your patterns</p><h2>Balance</h2></div></div>'+nav+'</section><p><a class="chip" href="./assets/v0.13.18/wellbeing.html">Wellbeing &amp; reports · Sample</a></p>'+(insightView==='activity'?report:'')+view
+  return '<section class="panel balance-toolbar"><div class="dashboard-heading"><div><p class="journal-eyebrow">Make sense of your patterns</p><h2>Balance</h2></div></div>'+nav+'</section><p><a class="chip" href="./assets/v0.13.19/wellbeing.html">Wellbeing &amp; reports · Sample</a></p>'+(insightView==='activity'?report:'')+view
     +'<div class="journal-review-tools">'+(insightView==='activity'?'':report)+(!wellbeingChart?wellbeing?.balanceEntry()||'':'')+(typeof BalanceDemoAppointments!=='undefined'?BalanceDemoAppointments.entry():'')+'</div>'
     +'<div class="care-tool-grid"><button data-tab="History">Activity history</button></div>';
 }

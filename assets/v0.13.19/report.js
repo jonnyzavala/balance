@@ -38,8 +38,8 @@ const BalanceSampleReport = (() => {
   const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+dayDate(d))&&shiftDay(d,0)===d;
   const dayLabel=d=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).format(dayDate(d));
   function enabled(loc=globalThis.location){
-    if(loc && loc.pathname==='/balance/assets/v0.13.18/wellbeing.html' && loc.origin==='https://jonnyzavala.github.io')return true;
-    if(loc && loc.pathname==='/assets/v0.13.18/wellbeing.html' && ['localhost','127.0.0.1','[::1]'].includes(loc.hostname))return true;
+    if(loc && loc.pathname==='/balance/assets/v0.13.19/wellbeing.html' && loc.origin==='https://jonnyzavala.github.io')return true;
+    if(loc && loc.pathname==='/assets/v0.13.19/wellbeing.html' && ['localhost','127.0.0.1','[::1]'].includes(loc.hostname))return true;
     return !!loc&&['localhost','127.0.0.1','[::1]'].includes(loc.hostname)&&new URLSearchParams(loc.search).get('report')==='demo';
   }
   function defaults(){return {clinician:'therapist',period:'14',start:shiftDay(END,-13),end:END,chosen:new Set(['trends','topics']),omitted:new Set()}}

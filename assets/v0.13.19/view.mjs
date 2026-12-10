@@ -197,7 +197,7 @@ function sleepChart(nights) {
   }).join('')+'</svg><div class="sleep-key"><span><i class="sleep-band"></i>Unspecified bedtime</span><span><i class="sleep-partner"></i>Shared bedtime</span><span><i class="sleep-separate"></i>Separate bedtime</span></div>';
 }
 function balance(d,period,topic,filters,history,undo,toolsLinks) {
-  const chooser='<div class="filters balance-views" role="group" aria-label="Balance views">'+['Intention','Sleep','Mood','Patterns','History'].map(x=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(topic===x)+'">'+x+'</button>').join('')+'</div><p class="agenda-links"><a class="bare" href="./assets/v0.13.18/wellbeing.html">Wellbeing &amp; reports · Sample '+svg('next')+'</a></p>';
+  const chooser='<div class="filters balance-views" role="group" aria-label="Balance views">'+['Intention','Sleep','Mood','Patterns','History'].map(x=>'<button type="button" data-topic="'+x+'" aria-pressed="'+(topic===x)+'">'+x+'</button>').join('')+'</div><p class="agenda-links"><a class="bare" href="./assets/v0.13.19/wellbeing.html">Wellbeing &amp; reports · Sample '+svg('next')+'</a></p>';
   if(topic==='Mood')return chapter('Balance','Wellbeing','Mood and activation','Fictional sample · daily ratings out of 10.')+chooser+'<section class="folio mood-chart">'+d.moodChart+'</section>';
   if(topic==='History')return chapter('Balance','Look back','Activity history','Find a moment by date or name.','<button type="button" class="primary" data-open="past">'+svg('plus')+' Log past</button>')+chooser+historyView(d.day,filters,history,undo);
   if(topic==='Patterns')return chapter('Balance','Step back and reflect','Your balance','A week of recorded activities, day by day.')+chooser+patternsView(d.patterns);
