@@ -309,3 +309,64 @@ body #view .balance-toolbar.panel + .rp-entry-card.panel {margin:0 0 12px}
   .journal-week {padding-top:12px}
   body .stage-notice {column-gap:5px;font-size:.7rem}
 }
+
+/* Reference details: white-space rather than dividers inside checklists, distinct
+   ritual and chart accents, and a glow that stays inside the live landscape. */
+body #view .journal-today .calm-suggestion.intention-group {
+  --checklist-color:color-mix(in srgb,var(--feature) 78%,var(--text));
+  margin:0 0 10px;padding:9px 11px;border-color:color-mix(in srgb,var(--feature) 37%,var(--line));box-shadow:none;
+}
+body #view .journal-today .calm-suggestion.intention-group h3 {color:var(--checklist-color);font-size:1rem}
+body #view .journal-today .calm-suggestion .intention-line+.intention-line {border:0}
+.journal-opportunity-tally {display:grid;gap:5px;margin:0 0 11px}
+.journal-opportunity-tally strong {color:var(--action-ink);font-size:1.48rem;letter-spacing:-.05em}
+.journal-opportunity-tally .feature-progress {height:5px}
+.journal-opportunity-tally .feature-progress i {background:#4e9b92}
+body #view .journal-sky .solar:not(.shift-hero):not([data-mode=rain])::before {
+  content:"";position:absolute;inset:26% 4% 3%;
+  background:radial-gradient(ellipse at 52% 68%,#ffc97759,transparent 62%);
+  mix-blend-mode:screen;opacity:.55;pointer-events:none;z-index:-1;
+  animation:journal-sky-breathe 5s ease-in-out infinite alternate;
+}
+body #view .journal-sky .solar[data-mode=night]:not(.shift-hero)::before {background:radial-gradient(ellipse at 52% 66%,#8daef957,transparent 62%)}
+@keyframes journal-sky-breathe {from{opacity:.27}to{opacity:.76}}
+@media (prefers-reduced-motion:reduce) {
+  body #view .journal-sky .solar:not(.shift-hero)::before {animation:none}
+}
+body #view .ritual-card {
+  --ritual-ink:color-mix(in srgb,var(--feature) 57%,var(--text));
+  border:1px solid var(--line);border-radius:15px;background:var(--panel);box-shadow:none;padding:11px 12px;
+}
+body #view .ritual-card .ritual-heading .feature-icon {
+  color:var(--ritual-ink);background:color-mix(in srgb,var(--feature) 16%,var(--panel));width:40px;height:40px;border-radius:12px
+}
+body #view .ritual-card .ritual-heading strong {font-size:1.02rem}
+body #view .ritual-card .feature-progress {height:6px;background:color-mix(in srgb,var(--feature) 15%,var(--panel))}
+body #view .ritual-card .ritual-sub {align-items:center;justify-content:space-between;gap:7px;margin:3px 0;padding:0}
+body #view .ritual-card .ritual-sub small {flex:1;margin:0;text-align:left}
+body #view .ritual-card .ritual-log {
+  min-height:44px;border:1px solid var(--line)!important;border-radius:999px;
+  color:var(--text);background:transparent!important;box-shadow:none!important;padding:4px 11px;white-space:nowrap;width:auto
+}
+body #view .ritual-card .ritual-log span {font-size:1.2rem;vertical-align:middle;margin-right:3px}
+body #view .ritual-card .ritual-options summary {color:var(--muted);font-size:.83rem}
+body #view :is(.weekly-balance,.timeline-panel).panel:not(.solar):not(.world) {border:1px solid var(--line);background:var(--panel);padding:13px}
+body #view .weekly-row {border:0;padding:5px 0 8px}
+body #view .weekly-row .feature-row {gap:7px}
+body #view .weekly-row .feature-icon {
+  background:transparent;color:color-mix(in srgb,var(--feature) 86%,var(--text));
+  width:24px;height:24px;box-shadow:none
+}
+body #view .weekly-row .feature-row > strong {font-size:.79rem;color:var(--muted);font-weight:550;font-variant-numeric:tabular-nums}
+body #view .week-segments {gap:4px;margin-top:3px}
+body #view .week-segments span {height:9px;border-radius:999px}
+body #view .sleep-timeline {display:block;width:100%;margin:8px 0}
+body #wellbeingDemoDialog .wb-visual {
+  border:1px solid var(--line);border-radius:15px;padding:12px;margin-block:10px;
+  background:var(--panel)
+}
+body #wellbeingDemoDialog .wb-visual h3 {margin:0;font-size:1.15rem;letter-spacing:-.025em}
+.wb-score-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 5px}
+.wb-score-row > div {display:grid;align-content:start;border-inline-start:3px solid var(--metric-ink);padding-inline-start:7px;min-width:0}
+.wb-score-row span {font-size:.79rem;color:var(--muted);overflow-wrap:anywhere}
+.wb-score-row strong {font-size:1.22rem;line-height:1.08;font-variant-numeric:tabular-nums}

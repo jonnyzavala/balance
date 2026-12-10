@@ -2,7 +2,7 @@
 'use strict';
 const BalanceDemoWellbeing=(()=>{
   const END='2026-12-09';
-  const metrics=[['mood','Mood','#218065'],['anxiety','Anxiety','#b45128'],['energy','Energy','#8c640b']];
+  const metrics=[['mood','Mood','#439f59'],['anxiety','Anxiety','#cf602b'],['energy','Energy','#a77a12']];
   const fixtureRows=[
     ['x1','2026-12-02','10:10',5,7,3],['x2','2026-12-04','09:35',4,6,2],
     ['x3','2026-12-04','17:15',6,4,4],['x4','2026-12-05','11:40',7,null,6],
@@ -94,15 +94,15 @@ const BalanceDemoWellbeing=(()=>{
   const todayEntry=()=>entry('checkin','Wellbeing','Fictional sample','Check in');
   const balanceEntry=()=>entry('trends','Wellbeing','Sample ratings and history','See trends');
   function trendSVG(series,n){
-    const first=lastN(n), x=d=>23+elapsed(first,d)/Math.max(1,n-1)*273, y=v=>94-v*7.3;
-    const guides=[0,5,10].map(v=>'<path d="M23 '+y(v)+'H296" stroke="currentColor" opacity=".2"/><text x="1" y="'+(y(v)+4)+'">'+v+'</text>').join('');
+    const first=lastN(n), x=d=>23+elapsed(first,d)/Math.max(1,n-1)*273, y=v=>144-v*12;
+    const guides=[0,2.5,5,7.5,10].map(v=>'<path d="M23 '+y(v)+'H296" stroke="currentColor" opacity=".16" stroke-dasharray="2 4"/><text x="1" y="'+(y(v)+4)+'">'+v+'</text>').join('');
     const traces=series.map(row=>row.values.map((p,i)=>{
       const prev=row.values[i-1];
       const mid=prev?(x(prev.day)+x(p.day))/2:0;
       const line=prev&&elapsed(prev.day,p.day)===1?'<path d="M'+x(prev.day)+' '+y(prev.mean)+'C'+mid+' '+y(prev.mean)+' '+mid+' '+y(p.mean)+' '+x(p.day)+' '+y(p.mean)+'" stroke="'+row.color+'" fill="none" stroke-width="2"/>':'';
       return line+'<circle cx="'+x(p.day)+'" cy="'+y(p.mean)+'" r="2.8" fill="'+row.color+'"/>';
     }).join('')).join('');
-    return '<svg class="wb-chart" viewBox="0 0 302 105" aria-hidden="true">'+guides+traces+'</svg><div class="wb-axis"><span>'+label(first)+'</span><span>'+label(END)+'</span></div>';
+    return '<svg class="wb-chart" viewBox="0 0 302 158" aria-hidden="true">'+guides+traces+'</svg><div class="wb-axis"><span>'+label(first)+'</span><span>'+label(END)+'</span></div>';
   }
   function open(opener,mode){
     if(!enabled()||document.getElementById('wellbeingDemoDialog'))return;
@@ -123,10 +123,10 @@ const BalanceDemoWellbeing=(()=>{
           return '<fieldset style="--wb-tone:'+color+'"><label class="wb-toggle"><input type="checkbox" data-wb-metric="'+key+'" '+(active?'checked':'')+'> Rate '+name.toLowerCase()+'</label><div class="wb-slider"><input id="wb-'+key+'" name="'+key+'" type="range" min="0" max="10" step="1" value="'+value+'" aria-label="'+name+' rating" aria-describedby="wb-'+key+'-value" '+(active?'':'disabled')+'><output id="wb-'+key+'-value" for="wb-'+key+'">'+(active?value+'/10':'Skipped')+'</output></div></fieldset>';
         }).join('')+'<label class="wb-note" for="wb-note">Sample note <small>Optional · stays out of reports</small></label><textarea id="wb-note" name="note" maxlength="400" rows="2" placeholder="Fictional notes only">'+safe(r?.note||'')+'</textarea><p class="wb-status" role="status"></p><div class="wb-actions"><button type="button" data-wb-view="trends">History</button><button class="wb-primary" type="submit">Save check-in</button></div></form>';
       }else{
-        const rows=rangeRows(period), selectedMetrics=metrics.filter(([k])=>visible.has(k)), series=selectedMetrics.map(([key,name,color])=>({key,name,color,values:aggregate(rows,key)})), days=[...new Set(rows.map(r=>r.day))].reverse();
+        const rows=rangeRows(period), lastDay=rows[0]?.day, selectedMetrics=metrics.filter(([k])=>visible.has(k)), series=selectedMetrics.map(([key,name,color])=>({key,name,color,values:aggregate(rows,key)})), days=[...new Set(rows.map(r=>r.day))].reverse();
         title.textContent='Wellbeing trends';
         body.innerHTML='<div class="wb-trend-heading"><span><strong>'+rows.length+'</strong> sample check-ins</span><label>Date range <select data-wb-period>'+[7,14,30,90].map(n=>'<option '+(n===period?'selected ':'')+'value="'+n+'">'+n+' days</option>').join('')+'</select></label></div><fieldset class="wb-legend"><legend>Show metrics</legend>'+metrics.map(([key,name,color])=>'<label style="--wb-tone:'+color+'"><input type="checkbox" data-wb-visible="'+key+'" '+(visible.has(key)?'checked':'')+'> '+name+'</label>').join('')+'</fieldset>'+
-          (series.some(s=>s.values.length)?trendSVG(series,period):'<p class="wb-muted">No ratings to chart for the selected metrics.</p>')+
+          (series.some(s=>s.values.length)?'<section class="wb-visual" aria-label="Fictional wellbeing chart"><h3>Mood and activation</h3><small>Daily averages · 0 to 10'+(lastDay?' · '+label(lastDay):'')+'</small><div class="wb-score-row">'+[...series].sort((a,b)=>['mood','energy','anxiety'].indexOf(a.key)-['mood','energy','anxiety'].indexOf(b.key)).map(s=>{const last=s.values.find(x=>x.day===lastDay);return '<div style="--metric-ink:'+s.color+'"><span>'+s.name+'</span><strong>'+(last?Number(last.mean.toFixed(1)):'—')+'</strong></div>'}).join('')+'</div>'+trendSVG(series,period)+'</section>':'<p class="wb-muted">No ratings to chart for the selected metrics.</p>')+
           (series.length&&days.length?'<table class="wb-values"><caption>Daily averages · — means no rating</caption><thead><tr><th>Date</th>'+series.map(s=>'<th>'+s.name+'</th>').join('')+'</tr></thead><tbody>'+days.map(day=>'<tr><th scope="row">'+label(day)+'</th>'+series.map(s=>{const a=s.values.find(x=>x.day===day);return '<td>'+ (a?Number(a.mean.toFixed(1)):'—') +'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'')+
           patternsMarkup(rows,patternMetric)+'<section class="wb-history"><div class="wb-actions"><h3>Check-in history</h3><button type="button" class="wb-primary" data-wb-view="form">Check in</button></div>'+(rows.length?rows.map(r=>'<article class="wb-history-row"><div><strong>'+label(r.day)+' · '+safe(r.time)+' UTC</strong><small>'+safe(described(r))+'</small>'+(r.note?'<p>'+safe(r.note)+'</p>':'')+'</div><button type="button" data-wb-edit="'+r.id+'" aria-label="Edit check-in, '+label(r.day)+' at '+safe(r.time)+' UTC">Edit</button></article>').join(''):'<p class="wb-muted">No check-ins in this range.</p>')+'</section>';
       }
