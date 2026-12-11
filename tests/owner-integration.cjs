@@ -159,9 +159,16 @@ async function setRange(control,value) {
   for (let step=0;step<value;step++) await control.press('ArrowRight');
 }
 async function checkLayout(frame,expect,primary='#saveRating') {
-  const size=await frame.locator('html').evaluate(element=>({width:element.scrollWidth,body:document.body.scrollWidth,viewport:element.clientWidth}));
-  expect(size.width).toBeLessThanOrEqual(size.viewport+1);
-  expect(size.body).toBeLessThanOrEqual(size.viewport+1);
+  const size=await frame.locator('html').evaluate(element=>{
+    const viewport=element.clientWidth;
+    const overflowing=[...document.body.querySelectorAll('*')].filter(node=>!node.closest('svg,select option')&&node.getClientRects().length).map(node=>{
+      const r=node.getBoundingClientRect(),style=getComputedStyle(node);
+      return {element:node.id||node.tagName,left:Math.round(r.left),right:Math.round(r.right),scroll:node.scrollWidth,client:node.clientWidth,display:style.display};
+    }).filter(n=>n.right>viewport+1||n.left<-1||n.scroll>n.client+3).slice(0,30);
+    return {width:element.scrollWidth,body:document.body.scrollWidth,viewport,overflowing};
+  });
+  expect(size.width,JSON.stringify(size)).toBeLessThanOrEqual(size.viewport+1);
+  expect(size.body,JSON.stringify(size)).toBeLessThanOrEqual(size.viewport+1);
   const control=await frame.locator(primary).boundingBox();
   expect(control.height).toBeGreaterThanOrEqual(44);
   expect(control.width).toBeGreaterThanOrEqual(44);
@@ -248,6 +255,21 @@ module.exports=(test,expect)=>{
     await frame.locator('#compareMetric').selectOption('energy');
     await frame.locator('#compareFactor').selectOption('outdoorMinutes');
     await expect(frame.locator('#contextComparison')).toContainText('Import summaries');
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      const comparison=await frame.locator('#lifestyle .comparison-controls').evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        return {left:bounds.left,right:bounds.right,controls:[...el.querySelectorAll('select')].map(node=>{
+          const r=node.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height};
+        })};
+      });
+      for(const control of comparison.controls){
+        expect(control.left).toBeGreaterThanOrEqual(comparison.left-1);
+        expect(control.right).toBeLessThanOrEqual(comparison.right+1);
+        expect(control.height).toBeGreaterThanOrEqual(44);
+      }
+      await checkLayout(frame,expect);
+    }
   });
 
   test('integrated Balance routes wellbeing shortcuts inside the same app without external navigation',async({page})=>{

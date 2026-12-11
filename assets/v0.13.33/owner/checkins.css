@@ -151,7 +151,17 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 #ratings #history .record-edit,#ratings #history .record-remove{max-width:100%;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
 
 /* Comparison controls and coverage share the compact private-trends hierarchy. */
-#lifestyle .comparison-controls{margin:.7rem 0}
+#lifestyle .comparison-controls{margin:.7rem 0;display:block;min-width:0;max-width:100%}
+#lifestyle .comparison-controls label{display:block;min-width:0;max-width:100%;margin:.4rem 0}
+#lifestyle .comparison-controls select{display:block;width:100%;min-width:0;max-width:100%}
+@media(min-width:480px){#lifestyle .comparison-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}#lifestyle .comparison-controls label{margin:0}}
+/* Prevent native select intrinsic sizing from extending beyond the grid in WebKit. */
+.trend-controls label{position:relative}
+.trend-controls select{appearance:none;-webkit-appearance:none;display:block;box-sizing:border-box;padding:0 1.5rem 0 .4rem;white-space:nowrap;text-overflow:ellipsis;background-color:transparent;color:inherit}
+.trend-controls label::after{content:'';position:absolute;right:.65rem;bottom:19px;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);pointer-events:none}
+.trend-controls select:focus-visible{outline:2px solid #386c68;outline-offset:-2px}
+@media(max-width:340px){.trend-controls select{padding-right:1.5rem}}
+#lifestyle .comparison-controls select{min-height:44px}
 #contextCoverage{margin:.4rem 0;color:inherit}
 #contextComparison{margin-top:.65rem}
 .comparison-coverage{padding:.5rem .6rem;border:1px solid #a5aaa966;border-radius:10px}
