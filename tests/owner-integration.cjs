@@ -192,6 +192,49 @@ async function unlock(frame,master,expect) {
 }
 
 module.exports=(test,expect)=>{
+  test('report review counts and bulk selection respect dates and keep records private',async({page},testInfo)=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    const master=crypto.generateMasterKey();
+    const records=[
+      {id:'report-one',when:'2026-12-05T10:00',mood:8,energy:4,anxiety:0,note:'SYNTHETIC NOTE NOT FOR EXPORT'},
+      {id:'report-two',when:'2026-12-07T10:00',mood:2,energy:null,anxiety:5},
+      {id:'report-older',when:'2026-11-30T10:00',mood:6,energy:null,anxiety:null}
+    ];
+    const backend=await installBackend(page,{master,records});
+    await boot(page,{paired:true,width:320});
+    const frame=await openPrivate(page,expect);
+    await unlock(frame,master,expect);
+    await frame.getByRole('link',{name:'Report',exact:true}).click();
+    const summary=frame.locator('#reportSelectionSummary');
+    await expect(summary).toHaveText('2 check-ins selected · 0 topics · 0 lifestyle factors');
+    await frame.locator('#reportEntries summary').click();
+    await frame.locator('#reportSelectNone').click();
+    await expect(summary).toContainText('0 check-ins selected');
+    await expect(frame.locator('#reportEntryList input:checked')).toHaveCount(0);
+    await frame.locator('#period').selectOption('30');
+    await expect(summary).toContainText('1 check-ins selected');
+    await frame.locator('#period').selectOption('7');
+    await expect(summary).toContainText('0 check-ins selected');
+    await frame.locator('#reportSelectAll').click();
+    await expect(summary).toContainText('2 check-ins selected');
+    await frame.locator('#reportEntryList label').filter({hasText:'Mood 2'}).locator('input').uncheck();
+    await expect(summary).toContainText('1 check-ins selected');
+    await frame.locator('#reportClinician').selectOption('therapist');
+    await expect(frame.locator('#includeTopics')).not.toBeChecked();
+    await expect(summary).toHaveText('1 check-ins selected · 0 topics · 0 lifestyle factors');
+    await checkLayout(frame,expect,'#preview');
+    await frame.locator('#reportSetup').evaluate(el=>el.scrollIntoView({block:'start'}));
+    await page.screenshot({path:testInfo.outputPath('owner-report-selection-320-light.png')});
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#sheet')).toBeVisible();
+    await expect(frame.locator('#report')).toContainText('Mood: 8.0 / 10 (1 rated)');
+    await expect(frame.locator('#report')).not.toContainText('SYNTHETIC NOTE NOT FOR EXPORT');
+    await expect(frame.locator('#report')).not.toContainText('2026-12-07');
+    await frame.locator('#close').click();
+    await expect(summary).toContainText('1 check-ins selected');
+    expect(backend.vault.revision).toBe(1);
+  });
+
   test('private trends preserve the selected date scale, true zero and missing values',async({page},testInfo)=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     const master=crypto.generateMasterKey();

@@ -2,7 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.33 candidate: private trends compact controls, metric-specific averages/counts, selected date scale and dark-mode colors. Both attempts passed Chromium and snapshots; WebKit still reports a 2px difference with direct children inside the card. Candidate now checks full descendant and document bounds separately from border-box width; also compacts lifestyle controls and shows paired-day coverage. Third run verified the trend card fits but exposed full-page overflow after the comparison-grid change. The candidate now stacks longer comparison controls on phones, constrains native selects and keeps strict viewport verification. Rerun and dedicated-origin publication pending. Native packaging/haptics remain separate, not part of PWA release.
+- v0.13.34 candidate: report selection review, range-scoped bulk check-in inclusion/exclusion, and explicit topic opt-in preservation. CI and dedicated-origin publication pending.
+
+- v0.13.33 merged in #70 (1ba0b03); Chromium, WebKit and snapshot gates passed after phone-width select sizing fixes. Dedicated-origin publication unverified. Native packaging/haptics remain separate.
 
 - v0.13.32 merged in #69 (d13c434); both browser and snapshot gates passed. Owner reported seeing v0.13.32; exact live origin not independently verified.
 

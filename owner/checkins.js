@@ -521,7 +521,7 @@
     q('includeTopics').checked=false;q('includeTopics').disabled=true;resetContextReport();q('includeContext').disabled=true;
     q('reportEntries').open=q('reportTopics').open=false;q('reportTopics').hidden=q('reportSince').hidden=q('reportSinceHint').hidden=true;
     q('reportFrom').value=q('reportThrough').value='';q('reportRangeError').hidden=true;q('reportRangeError').textContent='';
-    for(const id of ['reportEntryList','reportTopicList','reportEntryCount','reportTopicCount','reportRange','reportSinceHint'])q(id).replaceChildren();
+    for(const id of ['reportEntryList','reportTopicList','reportEntryCount','reportTopicCount','reportRange','reportSinceHint','reportSelectionSummary'])q(id).replaceChildren();
   }
   function reportTopicCandidates(){
     const c=q('reportClinician').value;
@@ -530,6 +530,20 @@
   function selectedReportTopics(){
     const c=q('reportClinician').value;
     return q('includeTopics').checked?reportTopicCandidates().filter(t=>includedTopics.has(t.id)).map(t=>({text:t.text,discussed:t.discussed[c]})):[];
+  }
+  function updateReportSelection(){
+    if(!secret)return;
+    const valid=!!bounds(),rows=valid?selected():[];
+    const included=rows.filter(r=>!excludedRatings.has(r.id)).length;
+    const useRatings=['includeSummary','includeChart','includeTable','includeContext'].some(id=>q(id).checked);
+    const topicCount=selectedReportTopics().length;
+    const factorCount=q('includeContext').checked?q('reportFactors').querySelectorAll('input:checked').length:0;
+    const ratingCount=useRatings?included:0;
+    q('reportEntryCount').textContent=included+' / '+rows.length;
+    q('reportTopicCount').textContent=topicCount+' / '+reportTopicCandidates().length;
+    q('reportSelectAll').disabled=!valid||!rows.length;
+    q('reportSelectNone').disabled=!valid||!rows.length;
+    q('reportSelectionSummary').textContent=valid?ratingCount+' check-ins selected · '+topicCount+' topics · '+factorCount+' lifestyle factors':'Choose valid report dates to review the selection.';
   }
   function renderReportSetup(){
     if(!secret)return;
@@ -553,6 +567,7 @@
     q('reportTopics').hidden=!validClinician||!q('includeTopics').checked;
     q('reportTopicCount').textContent=candidates.filter(t=>includedTopics.has(t.id)).length+' / '+candidates.length;
     q('reportTopicList').innerHTML=candidates.length?candidates.map((t,i)=>'<label class="report-pick"><input type="checkbox" data-report-topic="'+i+'" '+(includedTopics.has(t.id)?'checked':'')+' aria-label="'+esc('Include topic: '+t.text)+'"><span>'+esc(t.text)+'<small>'+(t.discussed[c]?'Discussed':'Open')+' · '+esc(t.created)+'</small></span></label>').join(''):'<p class="quiet">No topics for this clinician.</p>';
+    updateReportSelection();
   }
   q('reportClinician').onchange=()=>{
     includedTopics.clear();q('includeTopics').checked=false;q('reportTopics').open=false;resetContextReport();q('reportSinceHint').hidden=true;renderReportSetup();
@@ -570,13 +585,25 @@
     const f=event.target;if(!f.matches('[data-report-row]'))return;
     const r=selected()[Number(f.dataset.reportRow)];if(!r)return;
     if(f.checked)excludedRatings.delete(r.id);else excludedRatings.add(r.id);
-    q('reportEntryCount').textContent=selected().filter(r=>!excludedRatings.has(r.id)).length+' / '+selected().length;
+    updateReportSelection();
   };
+  function selectReportEntries(include){
+    if(!secret||busy||!bounds())return;
+    for(const row of selected()){
+      if(include)excludedRatings.delete(row.id);else excludedRatings.add(row.id);
+    }
+    // Only current date-range choices change. Keep all other selections.
+    q('reportEntryList').querySelectorAll('[data-report-row]').forEach(input=>{input.checked=include;});
+    updateReportSelection();
+  }
+  q('reportSelectAll').onclick=()=>selectReportEntries(true);
+  q('reportSelectNone').onclick=()=>selectReportEntries(false);
+  q('reportFactors').onchange=updateReportSelection;
   q('reportTopicList').onchange=event=>{
     const f=event.target;if(!f.matches('[data-report-topic]'))return;
     const t=reportTopicCandidates()[Number(f.dataset.reportTopic)];if(!t)return;
     if(f.checked)includedTopics.add(t.id);else includedTopics.delete(t.id);
-    q('reportTopicCount').textContent=includedTopics.size+' / '+reportTopicCandidates().length;
+    updateReportSelection();
   };
   q('reportSince').onclick=()=>{
     if(!secret||busy)return;
@@ -585,7 +612,7 @@
     q('period').value='custom';q('period').onchange();
     q('reportSinceHint').hidden=false;
     if(last){q('from').value=last;q('through').value=today();render();q('reportSinceHint').textContent='Report starts on '+last+' (appointment day included).';}
-    else q('reportSinceHint').textContent='No previous appointment. Choose explicit dates in Your ratings.';
+    else q('reportSinceHint').textContent='No previous appointment. Choose explicit dates above.';
   };
   q('preview').onclick=()=>{
     if(!secret||busy||!bounds())return;
