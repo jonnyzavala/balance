@@ -145,8 +145,7 @@ for (const theme of ['light','dark']) test('clean studio works without legacy st
   await studio.getByRole('button',{name:'Log moment',exact:true}).click();
   const moment=studio.getByRole('dialog');
   await moment.getByLabel('Name',{exact:true}).fill('Fictional studio moment');
-  await moment.getByRole('checkbox',{name:'Include a rating'}).check();
-  await moment.getByRole('slider').fill('7');
+  await moment.locator('#rating').fill('7');
   await moment.getByRole('button',{name:'Save moment'}).click();
   await expect(moment).toBeHidden();
   await expect(studio.getByRole('button',{name:'Log moment',exact:true})).toBeFocused();
@@ -154,7 +153,9 @@ for (const theme of ['light','dark']) test('clean studio works without legacy st
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.find(x=>x.name==='Fictional studio moment')?.intention)).toBe(7);
   await nav.getByRole('button',{name:'Actions',exact:true}).click();
   const care=studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true});
-  await expect(care).toBeVisible();await care.click();await expect(care).toHaveCount(0);
+  await expect(care).toBeVisible();await care.click();
+  await studio.getByRole('button',{name:'Set next intention for Fictional responsibility to Us'}).click();
+  await care.click();await expect(care).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.source==='home:home'))).toBe(true);
   await nav.getByRole('button',{name:'Plans',exact:true}).click();
   await expect(studio.getByRole('heading',{name:'December 2026'})).toBeVisible();
@@ -168,9 +169,9 @@ for (const theme of ['light','dark']) test('clean studio works without legacy st
   await expect(plan).toBeHidden();
   await expect(studio.getByText('Fictional studio plan',{exact:true})).toBeVisible();
   await nav.getByRole('button',{name:'Balance',exact:true}).click();
-  await studio.getByRole('button',{name:'30 days'}).click();
-  await expect(studio.getByRole('button',{name:'30 days'})).toHaveAttribute('aria-pressed','true');
-  await expect(studio.getByText('1 rated ·', {exact:false}).first()).toBeVisible();
+  await studio.getByRole('slider',{name:'Date range',exact:true}).fill('1');
+  await expect(studio.getByRole('slider',{name:'Date range',exact:true})).toHaveAttribute('aria-valuetext','30 days');
+  await expect(studio.getByText('2 rated ·', {exact:false}).first()).toBeVisible();
   await page.reload();await expect(studio.getByText('Fictional studio moment',{exact:true})).toBeVisible();
   await expect(studio.getByRole('link',{name:'Current app'})).toHaveCount(0);
 });
@@ -187,7 +188,7 @@ for(const theme of ['light','dark'])test('studio editors preserve sleep, schedul
   await editor.getByLabel('Went to bed',{exact:true}).fill('23:30');
   await editor.getByLabel('Woke up').fill('07:00');
   await expect(editor.getByLabel('Got out of bed')).not.toBeVisible();
-  await editor.getByLabel('Went to bed together').check();
+  await editor.getByRole('slider',{name:'Bedtime together'}).fill('2');
   await editor.getByRole('button',{name:'Save sleep'}).click();
   await expect(editor).toBeHidden();
   expect((await stored()).sleep.find(x=>x.day==='2026-12-09')).toMatchObject({onset:'23:30',wake:'07:00',sharedBed:true});
@@ -221,6 +222,7 @@ for(const theme of ['light','dark'])test('studio editors preserve sleep, schedul
   await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional recurring task');
   await editor.getByRole('slider',{name:'Timing'}).fill(await editor.getByRole('slider',{name:'Timing'}).getAttribute('max'));
   await editor.getByLabel('Repeat every (days)').fill('4');
+  await editor.locator('[data-intention-pick="5"]').click();
   await editor.getByRole('button',{name:'Save action'}).click();
   await expect(editor).toBeHidden();
   await studio.getByRole('button',{name:'Edit Fictional recurring task'}).click();
@@ -260,7 +262,7 @@ for(const theme of ['light','dark'])test('studio history keeps backdated edits, 
   await opener.click();
   await expect(editor.getByLabel('Activity date')).toHaveValue('2026-12-09');
   await editor.getByLabel('Activity date').fill('2026-12-08');
-  await editor.getByRole('slider',{name:'Intention: Me to Partner'}).fill('5');
+  await editor.locator('#rating').fill('5');
   await editor.getByRole('button',{name:'Save changes',exact:true}).click();
   await expect(editor).toBeHidden();
   await expect(opener).toBeFocused();
@@ -269,9 +271,10 @@ for(const theme of ['light','dark'])test('studio history keeps backdated edits, 
   await studio.getByRole('button',{name:'Log past'}).click();
   await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional earlier walk');
   await editor.getByLabel('Activity date').fill('2026-12-06');
+  await editor.locator('[data-intention-pick="5"]').click();
   await editor.getByRole('button',{name:'Save moment'}).click();
   await expect(editor).toBeHidden();
-  expect((await snapshot()).log.find(x=>x.name==='Fictional earlier walk')).toMatchObject({day:'2026-12-06',intention:null});
+  expect((await snapshot()).log.find(x=>x.name==='Fictional earlier walk')).toMatchObject({day:'2026-12-06',intention:5});
   await studio.getByText('Filter by date',{exact:true}).click();
   await studio.getByLabel('Specific day').fill('2026-12-06');
   await studio.getByRole('button',{name:'Apply filters'}).click();
@@ -329,6 +332,7 @@ test('opt-in keeps paired sync and blocks conflicting writes without losing the 
   await expect(studio.getByRole('link',{name:'Sync and devices: Synced'})).toBeVisible();
   await studio.getByRole('button',{name:'Log moment',exact:true}).click();
   await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional paired save');
+  await editor.locator('[data-intention-pick="5"]').click();
   await editor.getByRole('button',{name:'Save moment',exact:true}).click();
   await expect(editor).toBeHidden();
   await expect.poll(()=>pushes).toBe(1);
@@ -346,6 +350,7 @@ test('opt-in keeps paired sync and blocks conflicting writes without losing the 
   });
   await page.evaluate(()=>syncCloud());
   await expect.poll(()=>page.evaluate(()=>cloudStatus)).toBe('conflict');
+  await editor.locator('[data-intention-pick="5"]').click();
   await editor.getByRole('button',{name:'Save moment',exact:true}).click();
   await expect(editor.getByRole('alert')).toBeVisible();
   await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Fictional unsaved entry');
@@ -372,7 +377,8 @@ test('opt-in shell reloads and saves offline on the original origin',async({brow
     await expect(studio.getByRole('link',{name:'Sync and devices: Offline · saved locally'})).toBeVisible();
     await studio.getByRole('button',{name:'Log moment',exact:true}).click();
     await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional offline Studio save');
-    await editor.getByRole('button',{name:'Save moment',exact:true}).click();
+    await editor.locator('[data-intention-pick="5"]').click();
+  await editor.getByRole('button',{name:'Save moment',exact:true}).click();
     await expect(editor).toBeHidden();
     await page.reload();
     await expect(studio.getByText('Fictional offline Studio save',{exact:true})).toBeVisible();
@@ -409,6 +415,8 @@ test('new Balance restores real sleep charts, weekly segments and ritual progres
   const ritual=studio.getByRole('progressbar',{name:/Fictional ritual/});
   await expect(ritual).toHaveAttribute('aria-valuenow','3');
   await studio.getByRole('button',{name:'Did this: Fictional ritual',exact:true}).click();
+  await studio.getByRole('dialog').locator('[data-intention-pick="5"]').click();
+  await studio.getByRole('dialog').getByRole('button',{name:'Log action',exact:true}).click();
   await expect(studio.getByRole('button',{name:'Logged Fictional ritual',exact:true})).toBeDisabled();
   await expect(ritual).toHaveAttribute('aria-valuenow','0');
   expect(await page.evaluate(()=>state.log.filter(x=>x.source==='ritual:r'&&x.day===date()).length)).toBe(1);
@@ -441,7 +449,7 @@ test('new Balance manages rituals without rewriting their past activity',async({
   await studio.getByRole('button',{name:'Little Rituals',exact:true}).click();
   await studio.getByRole('button',{name:'Add ritual'}).click();
   await editor.getByLabel('Ritual name').fill('Fictional tea ritual');
-  await editor.getByRole('slider',{name:'Who is this for?'}).fill('2');
+  await editor.locator('[data-intention-pick="5"]').click();
   await editor.getByRole('slider',{name:'Timing'}).fill(await editor.getByRole('slider',{name:'Timing'}).getAttribute('max'));
   await editor.getByRole('button',{name:'Every 2 weeks'}).click();
   await editor.getByRole('button',{name:'Save ritual'}).click();
@@ -478,6 +486,7 @@ test('new Balance can undo a removed moment without rolling back later saves',as
   await nav.getByRole('button',{name:'Today',exact:true}).click();
   await studio.getByRole('button',{name:'Log moment',exact:true}).click();
   await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional later change');
+  await editor.locator('[data-intention-pick="5"]').click();
   await editor.getByRole('button',{name:'Save moment'}).click();
   await nav.getByRole('button',{name:'Balance',exact:true}).click();
   await studio.getByRole('button',{name:'Undo removal'}).click();
@@ -533,6 +542,8 @@ for(const [width,theme] of [[320,'light'],[390,'light'],[430,'dark'],[1024,'dark
     await expect(group.locator('.count')).toHaveText('0/1');
     const button=group.getByRole('button',{name:'Complete Morning routine',exact:true});
     await button.click();
+    await studio.getByRole('dialog').locator('[data-intention-pick="0"]').click();
+    await studio.getByRole('dialog').getByRole('button',{name:'Log action',exact:true}).click();
     await expect(group.locator('.count')).toHaveText('1/1');
     await expect(group.getByRole('button',{name:'Completed Morning routine',exact:true})).toBeDisabled();
     await page.reload();
@@ -671,6 +682,7 @@ test('restored next-completion intention, weighted intention track, day drilldow
     state.plans=[{id:'complete-plan',name:'Fictional completed plan',day:date(),time:'12:00'},{id:'cancel-plan',name:'Fictional canceled plan',day:date(),time:'15:00'}];
   }));
   await nav.getByRole('button',{name:'Actions',exact:true}).click();
+  await studio.getByRole('button',{name:'Adjust next intention for Fictional responsibility'}).click();
   await studio.getByRole('slider',{name:'Next log intention for Fictional responsibility'}).fill('8');
   await studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true}).click();
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
@@ -692,6 +704,7 @@ test('restored next-completion intention, weighted intention track, day drilldow
   await studio.getByRole('button',{name:'Edit Fictional completed plan'}).click();
   await studio.getByRole('button',{name:'Complete and log activity'}).click();
   await expect(studio.getByRole('heading',{name:'Complete plan'})).toBeVisible();
+  await studio.getByRole('dialog').locator('[data-intention-pick="5"]').click();
   await studio.getByRole('button',{name:'Log completed plan'}).click();
   expect((await snapshot()).log.some(x=>x.name==='Fictional completed plan')).toBe(true);
   expect((await snapshot()).plans.some(x=>x.id==='complete-plan')).toBe(false);
@@ -880,7 +893,7 @@ test('selected lifestyle summaries export minimally and compare inside encrypted
   const downloaded=page.waitForEvent('download');
   await studio.getByRole('button',{name:'Download file',exact:true}).click();
   const path=await (await downloaded).path(),fs=require('node:fs'),raw=fs.readFileSync(path,'utf8'),payload=JSON.parse(raw);
-  expect(payload.format).toBe('balance-lifestyle-summary-v1');
+  expect(payload.format).toBe('balance-lifestyle-summary-v2');
   expect(raw).not.toContain('Fictional private activity title');expect(raw).not.toContain('context-secret-id');
   expect(payload.rows.at(-1)).toMatchObject({sleepMinutes:450,bedtime:1380,workMarked:true,outdoor:true,loggedMoments:2});
   expect(payload.rows.at(-1)).not.toHaveProperty('intention');
@@ -1055,4 +1068,10 @@ test('daylight is luminous without an outlined sun, and weekly moments share one
   await page.reload();await expect(bar).toHaveAttribute('data-empty','true');await expect(bar.locator('span')).toHaveCount(0);
 });
 
-test('outdoor time shortcut records optional duration without inventing exposure',async({page})=>{await boot(page,'light',false,true);const studio=page.locator('#balance-studio');await studio.getByRole('button',{name:'Log outdoor time'}).click();const editor=studio.getByRole('dialog');await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Outdoor time');await editor.locator('#duration').fill('15');await editor.getByRole('button',{name:'Save moment'}).click();await expect(studio.locator('.outdoor-quick')).toContainText('15 min logged');expect(await page.evaluate(()=>state.log.find(r=>r.name==='Outdoor time'))).toMatchObject({duration:15});});
+test('outdoor time shortcut records optional duration without inventing exposure',async({page})=>{await boot(page,'light',false,true);const studio=page.locator('#balance-studio');await studio.getByRole('button',{name:'Log outdoor time'}).click();const editor=studio.getByRole('dialog');await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Outdoor time');await editor.locator('#duration').fill('15');await editor.locator('[data-intention-pick="0"]').click();await editor.getByRole('button',{name:'Save moment'}).click();await expect(studio.locator('.outdoor-quick')).toContainText('15 min logged');expect(await page.evaluate(()=>state.log.find(r=>r.name==='Outdoor time'))).toMatchObject({duration:15});});
+
+require('./private-report-navigation.cjs');
+require('./outdoor-context.cjs')(test,expect,boot);
+require('./organization.cjs')(test,expect,boot);
+require('./editor-refinement.cjs')(test,expect,boot);
+require('./ritual-intention.cjs')(test,expect,boot);

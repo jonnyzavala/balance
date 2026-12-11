@@ -81,7 +81,8 @@ const BalanceReportLayout=(()=>{
       let p=head('Lifestyle comparisons'),y=136;
       const caveats=['One mean rating per local day, based on included check-ins.','Missing context is excluded. Descriptive averages only, not evidence of causation.','Unmarked workdays are not confirmed days off. No matching entry does not establish absence.','Sleep duration is a bedtime-to-wake estimate.'];
       for(const s of cfg.comparisons){
-        const block=54+42*s.groups.length+(s.pairedDays<5?15:0);
+        const notes=s.note?wrap(s.note,96):[];
+        const block=54+42*s.groups.length+(s.pairedDays<5?15:0)+13*notes.length;
         if(y+block>696){p=head('Lifestyle comparisons (continued)');y=136;}
         const color=colors[keys.indexOf(s.metric)]||ink;
         text(p,42,y,13,s.factor+' | '+title(s.metric),ink,true);y+=18;
@@ -91,6 +92,7 @@ const BalanceReportLayout=(()=>{
           text(p,42,y+14,9,g.count+' paired '+(g.count===1?'day':'days'),muted);
           rect(p,42,y+22,528,5,rule);if(g.mean!==null)rect(p,42,y+22,528*g.mean/10,5,color);y+=42;
         }
+        for(const note of notes){text(p,42,y,9,note,muted);y+=13;}
         if(s.pairedDays<5){text(p,42,y,9,'Very few paired days; differences may be unreliable.',muted);y+=15;}
         line(p,42,y,570,y);y+=16;
       }

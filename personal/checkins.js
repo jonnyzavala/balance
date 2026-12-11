@@ -18,6 +18,22 @@
   let contexts=[],pendingContext=null,contextFileToken=0;
   let topics=[],appointments=[],vaultVersion=1,clinician='therapist',topicEditing=null,visibleTopics=[],visibleVisits=[];
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const sectionTargets={'check-in':'editor',trends:'ratings',report:'reportSetup'};
+  function openRequestedSection(){
+    const section=location.hash.slice(1);
+    q('reportGateHint').hidden=section!=='report';
+    if(!secret||!Object.hasOwn(sectionTargets,section))return false;
+    if(!q('sheet').hidden)closeReport(false);
+    q('content').hidden=false;
+    const target=q(sectionTargets[section]);
+    target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+    return true;
+  }
+  window.addEventListener('hashchange',openRequestedSection);
+  document.querySelectorAll('[data-section]').forEach(link=>link.addEventListener('click',event=>{
+    if(!secret)return;
+    event.preventDefault();history.replaceState(null,'','#'+link.dataset.section);openRequestedSection();
+  }));
   function openDatabase(){
     return new Promise((resolve,reject)=>{
       const req=indexedDB.open('balance-personal-ratings',1);
@@ -54,42 +70,54 @@
   const validVisit=v=>v&&stringLimit(v.id,100)&&clinicians.includes(v.clinician)&&dayValid(v.day)&&
     stringLimit(v.takeaways,2000)&&stringLimit(v.recommendations,2000);
   const contextGroups={sleep:['sleepMinutes','bedtime'],schedule:['workMarked','exception'],activity:['outdoor','morning','reading','art','gaming','connection','loggedMoments'],intention:['intention','ratedMoments']};
-  const contextKeys=Object.values(contextGroups).flat();
+  const outdoorTimingKeys=['outdoorMinutes','outdoorTimedEntries','outdoorUntimedEntries'];
+  const contextKeys=[...Object.values(contextGroups).flat(),...outdoorTimingKeys];
   function validContextValue(key,v){
     if(v===null)return true;
     if(['workMarked','exception','outdoor','morning','reading','art','gaming','connection'].includes(key))return typeof v==='boolean';
     if(key==='intention')return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=10;
     if(key==='sleepMinutes')return Number.isInteger(v)&&v>0&&v<1440;
     if(key==='bedtime')return Number.isInteger(v)&&v>=0&&v<1440;
+    if(key==='outdoorMinutes')return Number.isInteger(v)&&v>0&&v<=1440000000;
+    if(key==='outdoorTimedEntries'||key==='outdoorUntimedEntries')return Number.isInteger(v)&&v>=0&&v<=1000000;
     return Number.isInteger(v)&&v>0&&v<=1000000;
   }
-  function validContext(row){
+  function validOutdoorTiming(row){
+    if(!outdoorTimingKeys.some(key=>Object.hasOwn(row,key)))return true;
+    if(!outdoorTimingKeys.every(key=>Object.hasOwn(row,key)))return false;
+    const minutes=row.outdoorMinutes,timed=row.outdoorTimedEntries,untimed=row.outdoorUntimedEntries;
+    if(row.outdoor===null)return minutes===null&&timed===null&&untimed===null&&row.loggedMoments===null;
+    if(!Number.isInteger(timed)||!Number.isInteger(untimed)||!Number.isInteger(row.loggedMoments)||timed+untimed>row.loggedMoments)return false;
+    if(row.outdoor===false)return minutes===null&&timed===0&&untimed===0;
+    return row.outdoor===true&&timed+untimed>0&&(timed>0?Number.isInteger(minutes)&&minutes>=timed&&minutes<=timed*1440:minutes===null);
+  }
+  function validContext(row,allowOutdoorTiming=true){
     if(!row||typeof row!=='object'||Array.isArray(row)||!dayValid(row.day)||row.day>today())return false;
     const fields=Object.keys(row).filter(k=>k!=='day');
-    return fields.length>0&&fields.every(k=>contextKeys.includes(k)&&validContextValue(k,row[k]));
+    return fields.length>0&&fields.every(k=>contextKeys.includes(k)&&(allowOutdoorTiming||!outdoorTimingKeys.includes(k))&&validContextValue(k,row[k]))&&validOutdoorTiming(row);
   }
-  function validContexts(rows,max=3660){
-    return Array.isArray(rows)&&rows.length<=max&&rows.every(validContext)&&new Set(rows.map(r=>r.day)).size===rows.length;
+  function validContexts(rows,max=3660,allowOutdoorTiming=true){
+    return Array.isArray(rows)&&rows.length<=max&&rows.every(row=>validContext(row,allowOutdoorTiming))&&new Set(rows.map(r=>r.day)).size===rows.length;
   }
   function parseTransfer(text){
-    const x=JSON.parse(text);
-    if(!x||x.format!=='balance-lifestyle-summary-v1'||Object.keys(x).some(k=>!['format','groups','rows'].includes(k))||
+    const x=JSON.parse(text),version=x?.format==='balance-lifestyle-summary-v1'?1:x?.format==='balance-lifestyle-summary-v2'?2:0;
+    if(!x||!version||Object.keys(x).some(k=>!['format','groups','rows'].includes(k))||
       !Array.isArray(x.groups)||!x.groups.length||new Set(x.groups).size!==x.groups.length||!x.groups.every(g=>Object.hasOwn(contextGroups,g))||
-      !validContexts(x.rows,90)||!x.rows.length)throw Error('Invalid lifestyle summary');
-    const expected=x.groups.flatMap(g=>contextGroups[g]);
+      !validContexts(x.rows,90,version===2)||!x.rows.length)throw Error('Invalid lifestyle summary');
+    const expected=x.groups.flatMap(g=>g==='activity'&&version===2?[...contextGroups[g],...outdoorTimingKeys]:contextGroups[g]);
     if(!x.rows.every(r=>Object.keys(r).length===expected.length+1&&expected.every(k=>Object.hasOwn(r,k))))throw Error('Invalid fields');
     return x;
   }
   function decode(text){
     const data=JSON.parse(text);
-    if(!data||![1,2,3].includes(data.version)||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
+    if(!data||![1,2,3,4].includes(data.version)||!Array.isArray(data.records)||!data.records.every(r=>r&&stampValid(r.when)&&
         typeof r.id==='string'&&(r.note===undefined||typeof r.note==='string'&&r.note.length<=1000)&&metrics.every(k=>r[k]===null||(Number.isInteger(r[k])&&r[k]>=0&&r[k]<=10))&&
         metrics.some(k=>r[k]!==null))||!unique(data.records))throw Error('Invalid records');
     if(data.version===1)return {version:1,records:data.records,topics:[],appointments:[],contexts:[]};
     if(!Array.isArray(data.topics)||!data.topics.every(validTopic)||!unique(data.topics)||
       !Array.isArray(data.appointments)||!data.appointments.every(validVisit)||!unique(data.appointments))throw Error('Invalid clinician records');
-    if(data.version===3&&!validContexts(data.contexts))throw Error('Invalid lifestyle records');
-    return {...data,contexts:data.version===3?data.contexts:[]};
+    if(data.version>=3&&!validContexts(data.contexts,3660,data.version>=4))throw Error('Invalid lifestyle records');
+    return {...data,contexts:data.version>=3?data.contexts:[]};
   }
   async function gate(){
     const item=await read();
@@ -100,6 +128,7 @@
     q('pass').autocomplete=creating?'new-password':'current-password';
     q('enter').textContent=item?'Unlock':restoreEnvelope?'Restore backup':'Create vault';
     q('enter').disabled=false;
+    q('reportGateHint').hidden=location.hash!=='#report';
   }
   function lock(){
     generation++;clearTimeout(idle);secret='';records=[];topics=[];appointments=[];contexts=[];pendingContext=null;contextFileToken++;vaultVersion=1;clinician='therapist';topicEditing=null;visibleTopics=[];visibleVisits=[];restoreEnvelope=null;q('restore').value='';q('unlock').reset();
@@ -189,12 +218,18 @@
     render();
   };
   for(const id of ['from','through','series','chartMode'])q(id).onchange=render;
+  for(const id of ['reportFrom','reportThrough'])q(id).onchange=()=>{
+    if(!secret)return;
+    q('period').value='custom';q('customDates').hidden=false;
+    q('from').value=q('reportFrom').value;q('through').value=q('reportThrough').value;
+    render();
+  };
   q('cancelEdit').onclick=()=>setupScales();
   q('history').onclick=async event=>{
     const button=event.target.closest('button');if(!button||!secret||busy)return;
     const row=historyRows[Number(button.dataset.edit??button.dataset.remove)];if(!row)return;
     if(button.hasAttribute('data-edit')){
-      setupScales(row);q('editor').scrollIntoView({block:'start'});q('when').focus({preventScroll:true});return;
+      setupScales(row);q('editor').scrollIntoView({block:'start'});q('editor').focus({preventScroll:true});return;
     }
     if(button.hasAttribute('data-remove')&&window.confirm('Remove this check-in? This cannot be undone.')){
       const saved=await saveRecords(records.filter(r=>r.id!==row.id),'Check-in removed.');
@@ -204,9 +239,10 @@
   async function saveRecords(next,message){return saveVault(next,topics,appointments,message,vaultVersion);}
   async function saveVault(next,nextTopics,nextAppointments,message,version=Math.max(2,vaultVersion),nextContexts=contexts){
     if(!secret||busy)return false;
+    version=Math.max(version,vaultVersion);
     busy=true;const epoch=generation;q('preview').disabled=true;q('saveRating').disabled=true;
     try{
-      const payload=version===1?{version:1,records:next}:{version,records:next,topics:nextTopics,appointments:nextAppointments,...(version===3?{contexts:nextContexts}:{})};
+      const payload=version===1?{version:1,records:next}:{version,records:next,topics:nextTopics,appointments:nextAppointments,...(version>=3?{contexts:nextContexts}:{})};
       decode(JSON.stringify(payload));
       const envelope=await API.seal(JSON.stringify(payload),secret,scope);
       if(epoch!==generation)return false;
@@ -232,17 +268,23 @@
       if(!secret||epoch!==generation||token!==contextFileToken)return;
       pendingContext=candidate;
       const dates=candidate.rows.map(r=>r.day).sort();
-      q('contextReview').textContent=candidate.rows.length+' dated summaries ('+dates[0]+' through '+dates.at(-1)+'). '+candidate.groups.map(g=>contextLabels[g]).join(', ')+'. Matching dates update only the selected categories.';
+      q('contextReview').textContent=candidate.rows.length+' dated summaries ('+dates[0]+' through '+dates.at(-1)+'). '+candidate.groups.map(g=>contextLabels[g]+(g==='activity'&&candidate.format==='balance-lifestyle-summary-v2'?' and recorded outdoor time':'')).join(', ')+'. Matching dates update only the selected categories.';
       q('contextImport').hidden=false;
     }catch{if(epoch===generation&&token===contextFileToken)q('contextReview').textContent='Invalid or unsupported summary. Existing records were not changed.';}
   };
   q('contextImport').onclick=async()=>{
     if(!secret||busy||!pendingContext)return;
     const candidate=pendingContext,merged=new Map(contexts.map(r=>[r.day,r]));
-    for(const r of candidate.rows)merged.set(r.day,{...merged.get(r.day),...r});
+    for(const r of candidate.rows){
+      const row={...merged.get(r.day),...r};
+      // A legacy activity replacement has no duration information. Do not retain an old total for its new activity flags.
+      if(candidate.format==='balance-lifestyle-summary-v1'&&candidate.groups.includes('activity'))outdoorTimingKeys.forEach(key=>delete row[key]);
+      merged.set(r.day,row);
+    }
     const next=[...merged.values()].sort((a,b)=>a.day.localeCompare(b.day));
     if(!validContexts(next)){q('contextReview').textContent='Too many or invalid summaries. Existing records were not changed.';return;}
-    if(await saveVault(records,topics,appointments,'Lifestyle summaries imported.',3,next)){
+    const version=candidate.format==='balance-lifestyle-summary-v2'&&candidate.groups.includes('activity')?4:3;
+    if(await saveVault(records,topics,appointments,'Lifestyle summaries imported.',version,next)){
       pendingContext=null;q('contextFile').value='';q('contextReview').textContent='Imported into the encrypted vault. Remove the unencrypted transfer file.';q('contextImport').hidden=true;
     }
   };
@@ -252,8 +294,15 @@
   };
   q('compareMetric').onchange=q('compareFactor').onchange=()=>renderContext();
   const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  const factorLabels={sleep:'Prior-night duration',bedtime:'Prior-night bedtime',workMarked:'Workday flag',exception:'Exception flag',outdoor:'Outdoor time',morning:'Morning routine',reading:'Reading',art:'Art',gaming:'Intentional gaming',connection:'Connection activity',loggedMoments:'Recorded activity count',intention:'Daily intention'};
+  const factorLabels={sleep:'Prior-night duration',bedtime:'Prior-night bedtime',workMarked:'Workday flag',exception:'Exception flag',outdoor:'Outdoor activity logged',outdoorMinutes:'Recorded outdoor time',morning:'Morning routine',reading:'Reading',art:'Art',gaming:'Intentional gaming',connection:'Connection activity',loggedMoments:'Recorded activity count',intention:'Daily intention'};
   const factorKey=factor=>factor==='sleep'?'sleepMinutes':factor;
+  function outdoorTimingStatus(row){
+    if(!row||row.outdoor==null)return 'missing';
+    if(row.outdoor===false)return 'notLogged';
+    if(!outdoorTimingKeys.every(key=>Object.hasOwn(row,key)))return 'missing';
+    if(row.outdoorTimedEntries===0)return 'untimed';
+    return row.outdoorUntimedEntries>0?'partial':'complete';
+  }
   function compareRows(rows,metric,factor){
     const key=factorKey(factor),daily=new Map(),byDay=new Map(contexts.map(r=>[r.day,r]));
     if(!metrics.includes(metric)||!Object.hasOwn(factorLabels,factor))return null;
@@ -261,13 +310,22 @@
       if(r[metric]===null)continue;const day=r.when.slice(0,10);
       if(!daily.has(day))daily.set(day,[]);daily.get(day).push(r[metric]);
     }
-    const pairs=[...daily].map(([day,values])=>({day,rating:mean(values),context:byDay.get(day)})).filter(p=>p.context&&p.context[key]!=null);
+    const matched=[...daily].map(([day,values])=>({day,rating:mean(values),context:byDay.get(day)}));
+    const pairs=matched.filter(p=>p.context&&p.context[key]!=null&&(factor!=='outdoorMinutes'||outdoorTimingStatus(p.context)==='complete'));
     const groups=comparisonGroups(pairs,factor).map(g=>({name:g.name,count:g.values.length,mean:mean(g.values)}));
-    return {factor:factorLabels[factor],metric,ratedDays:daily.size,pairedDays:groups.reduce((n,g)=>n+g.count,0),groups,pairs};
+    let note='';
+    if(factor==='outdoorMinutes'){
+      const excluded=[['partial','partially timed'],['untimed','untimed'],['notLogged','without an outdoor entry'],['missing','without outdoor timing data']].map(([key,name])=>{
+        const count=matched.filter(p=>outdoorTimingStatus(p.context)===key).length;return count?count+' '+(count===1?'day':'days')+' '+name:'';
+      }).filter(Boolean);
+      note='Includes only days with a duration for every recorded outdoor entry.'+(excluded.length?' Excluded: '+excluded.join('; ')+'.':'')+' Recorded minutes are self-reported outdoor activity, not measured daylight exposure.';
+    }
+    return {factor:factorLabels[factor],metric,ratedDays:daily.size,pairedDays:groups.reduce((n,g)=>n+g.count,0),groups,pairs,note};
   }
   function comparisonGroups(pairs,factor){
     const definitions={
       sleep:[['Under 7 hours',r=>r.sleepMinutes<420],['7 hours or more',r=>r.sleepMinutes>=420]],
+      outdoorMinutes:[['1-29 min recorded',r=>r.outdoorMinutes<30],['30+ min recorded',r=>r.outdoorMinutes>=30]],
       bedtime:[['6 PM–midnight',r=>r.bedtime>=1080],['Midnight–noon',r=>r.bedtime<720]],
       loggedMoments:[['1–2 recorded moments',r=>r.loggedMoments<=2],['3+ recorded moments',r=>r.loggedMoments>=3]],
       intention:[['Toward me',r=>r.intention<5],['Shared (5)',r=>r.intention===5],['Toward partner',r=>r.intention>5]],
@@ -287,7 +345,7 @@
   function comparisonReportMarkup(summaries){
     if(!summaries.length)return '';
     return '<h2>Lifestyle comparisons</h2><p class="quiet">One mean rating per local day, based on the included check-ins. Missing context is excluded.</p>'+
-      summaries.map(s=>'<section class="report-comparison"><h3>'+esc(s.factor)+' · '+esc(label(s.metric))+'</h3><p>'+s.pairedDays+' of '+s.ratedDays+' rated days included · '+(s.ratedDays-s.pairedDays)+' without usable context.</p>'+comparisonCards(s)+(s.pairedDays<5?'<p class="quiet">Very few paired days; differences may be unreliable.</p>':'')+'</section>').join('')+
+      summaries.map(s=>'<section class="report-comparison"><h3>'+esc(s.factor)+' · '+esc(label(s.metric))+'</h3><p>'+s.pairedDays+' of '+s.ratedDays+' rated days included · '+(s.ratedDays-s.pairedDays)+' without usable context.</p>'+comparisonCards(s)+(s.note?'<p class="quiet">'+esc(s.note)+'</p>':'')+(s.pairedDays<5?'<p class="quiet">Very few paired days; differences may be unreliable.</p>':'')+'</section>').join('')+
       '<p class="quiet">Descriptive averages only, not evidence of causation. Unmarked workdays are not confirmed days off. No matching activity entry does not establish absence. Sleep duration is a bedtime-to-wake estimate.</p>';
   }
   function resetContextReport(){
@@ -306,6 +364,7 @@
     const cards=comparisonCards(result);
     const chart=factor==='sleep'&&pairs.length?'<svg viewBox="0 0 330 160" role="img" aria-label="Prior-night duration versus daily rating">'+[0,5,10].map(n=>'<path class="guide" d="M30 '+(130-n*11)+'H318"/><text x="5" y="'+(134-n*11)+'">'+n+'</text>').join('')+pairs.map(p=>'<circle class="'+metric+'" cx="'+(30+288*p.context.sleepMinutes/1440)+'" cy="'+(130-p.rating*11)+'" r="3.5"><title>'+p.day+' · '+(p.context.sleepMinutes/60).toFixed(1)+'h · '+p.rating.toFixed(1)+'</title></circle>').join('')+'<text x="30" y="151">0h</text><text x="174" y="151" text-anchor="middle">12h</text><text x="318" y="151" text-anchor="end">24h</text></svg>':'';
     q('contextComparison').innerHTML='<p class="quiet">'+compared+' of '+result.ratedDays+' rated days included. '+(result.ratedDays-compared)+' lack usable matching context for these groups.</p>'+cards+chart+
+      (result.note?'<p class="quiet">'+esc(result.note)+'</p>':'')+
       (compared<5?'<p class="quiet">Very few paired days; avoid interpreting differences as a reliable pattern.</p>':'')+
       '<p class="quiet">These are descriptive averages, not evidence of cause. A day with no matching activity entry may still have included that activity.</p>';
   }
@@ -351,7 +410,7 @@
     const row=visibleTopics[Number(b.dataset.topicEdit??b.dataset.topicRemove)];if(!row)return;
     if(b.hasAttribute('data-topic-edit')){
       topicEditing=row.id;q('topicText').value=row.text;q('topicTherapist').checked=row.recipients.includes('therapist');q('topicPsychiatrist').checked=row.recipients.includes('psychiatrist');
-      q('saveTopic').textContent='Save topic changes';q('cancelTopic').hidden=false;q('topicEditor').querySelector('summary').textContent='Edit topic';q('topicEditor').open=true;q('topicText').focus();return;
+      q('saveTopic').textContent='Save topic changes';q('cancelTopic').hidden=false;q('topicEditor').querySelector('summary').textContent='Edit topic';q('topicEditor').open=true;q('topicEditor').querySelector('summary').focus({preventScroll:true});q('topicEditor').scrollIntoView({block:'start'});return;
     }
     if(b.hasAttribute('data-topic-remove')&&window.confirm('Remove this topic from all assigned clinicians?')){
       if(await saveVault(records,topics.filter(t=>t.id!==row.id),appointments,'Topic removed.')&&topicEditing===row.id)resetTopic();
@@ -391,7 +450,7 @@
       const rev=item?.revision??await write(sealed,0);
       if(epoch!==generation)return;
       revision=rev;records=decoded.records;topics=decoded.topics;appointments=decoded.appointments;contexts=decoded.contexts;vaultVersion=decoded.version;secret=pass;restoreEnvelope=null;q('restore').value='';q('unlock').reset();
-      q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();render();renderClinical();activity();
+      q('gate').hidden=true;q('content').hidden=q('lock').hidden=false;status('');q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();render();renderClinical();activity();if(!openRequestedSection())q('editor').focus({preventScroll:true});
     }catch{status('Could not open the vault. Check your passphrase, backup and browser storage.');}finally{busy=false;q('preview').disabled=!secret||!bounds();}
   };
   q('rating').onsubmit=async event=>{
@@ -409,6 +468,7 @@
     q('reportClinician').value='';q('includeSummary').checked=q('includeChart').checked=q('includeTable').checked=true;
     q('includeTopics').checked=false;q('includeTopics').disabled=true;resetContextReport();q('includeContext').disabled=true;
     q('reportEntries').open=q('reportTopics').open=false;q('reportTopics').hidden=q('reportSince').hidden=q('reportSinceHint').hidden=true;
+    q('reportFrom').value=q('reportThrough').value='';q('reportRangeError').hidden=true;q('reportRangeError').textContent='';
     for(const id of ['reportEntryList','reportTopicList','reportEntryCount','reportTopicCount','reportRange','reportSinceHint'])q(id).replaceChildren();
   }
   function reportTopicCandidates(){
@@ -422,7 +482,11 @@
   function renderReportSetup(){
     if(!secret)return;
     const b=bounds(),rows=selected(),c=q('reportClinician').value,validClinician=clinicians.includes(c),candidates=reportTopicCandidates();
-    q('reportRange').textContent=b?(b.start||'All recorded dates')+' through '+b.end:'Choose valid dates in Your ratings.';
+    q('reportRange').textContent=b?(b.start||'All recorded dates')+' through '+b.end:'';
+    q('reportFrom').value=b?(b.start||records.map(r=>r.when.slice(0,10)).sort()[0]||today()):q('from').value;
+    q('reportThrough').value=b?b.end:q('through').value;
+    q('reportFrom').max=q('reportThrough').max=today();
+    q('reportRangeError').hidden=!!b;q('reportRangeError').textContent=b?'':'Choose a start and end date in order, through today.';
     q('reportSince').hidden=!validClinician;q('includeTopics').disabled=!validClinician;
     if(!validClinician)q('includeTopics').checked=false;
     q('includeContext').disabled=!contexts.length;

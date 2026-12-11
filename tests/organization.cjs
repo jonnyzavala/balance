@@ -1,0 +1,116 @@
+'use strict';
+module.exports=(test,expect,boot)=>{
+  test('Today greeting settles once without moving focus or resetting the editor',async({page})=>{
+    await page.clock.install({time:new Date(2026,11,10,13,0,0)});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),title=studio.locator('.today-title');
+    await expect(title).toHaveAccessibleName('Good afternoon, Demo.');
+    const before=await studio.locator('.today-chapter').boundingBox();
+    await page.clock.fastForward(9000);
+    await expect(title).toHaveAttribute('data-settled','false');
+    await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+    const editor=studio.getByRole('dialog');
+    await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional draft');
+    await page.clock.fastForward(1100);
+    await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Fictional draft');
+    await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toBeFocused();
+    await expect(title).toHaveAccessibleName('Today');
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    const after=await studio.locator('.today-chapter').boundingBox();
+    expect(Math.abs(before.height-after.height)).toBeLessThan(1);
+    const nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await expect(title).toHaveAccessibleName('Today');
+    await expect(studio.locator('.welcome-today')).toHaveCSS('opacity','1');
+  });
+
+  test('Today and Balance controls stay organized at narrow phone widths',async({page})=>{
+    await boot(page,'dark',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      await nav.getByRole('button',{name:'Today',exact:true}).click();
+      const dock=studio.getByRole('group',{name:'Quick logging'});
+      const boxes=await dock.locator('a,button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right};}));
+      expect(boxes).toHaveLength(4);
+      expect(Math.max(...boxes.map(r=>r.width))-Math.min(...boxes.map(r=>r.width))).toBeLessThan(1);
+      for(const box of boxes){expect(box.x).toBeGreaterThanOrEqual(0);expect(box.right).toBeLessThanOrEqual(width);expect(box.height).toBeGreaterThanOrEqual(44);}
+      const order=await studio.evaluate(el=>{const root=el.shadowRoot;return ['.scenes','.today-discover','.today-intentions','.moment-distribution'].map(s=>root.querySelector(s).getBoundingClientRect().top);});
+      expect(order.every((v,i)=>i===0||v>order[i-1])).toBe(true);
+      await expect(studio.locator('.day-context').getByRole('button',{name:'Day settings'})).toBeVisible();
+      await expect(studio.locator('.home-by')).toContainText('30 min before sunset');
+      await nav.getByRole('button',{name:'Balance',exact:true}).click();
+      const tabs=studio.getByRole('group',{name:'Balance views'});
+      const widths=await tabs.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().width));
+      expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(1);
+      await expect(studio.getByRole('link',{name:/Appointment report/})).toHaveAttribute('href','https://balance-personal-checkins.wintry-orbit-6576.chatgpt.site/#report');
+      await studio.getByRole('button',{name:'Intention',exact:true}).click();
+      await studio.getByRole('slider',{name:'Date range',exact:true}).fill('2');
+      await expect(studio.getByRole('slider',{name:'Date range',exact:true})).toHaveAttribute('aria-valuetext','90 days');
+      expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    }
+  });
+
+  test('Needs intention queue preserves historical details until an explicit attribution is saved',async({page})=>{
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{
+      state.log=[{id:'unfinished',name:'Fictional unfinished entry',cat:'Other',day:date(),duration:17,source:'legacy:example'},
+        {id:'coarse',name:'Fictional attributed legacy entry',cat:'Other',day:date(),audience:'us'}];
+    }));
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await expect(studio.locator('.pending-logs')).toContainText('1 moment needs an intention');
+    await studio.getByRole('button',{name:/Finish logging/}).click();
+    await expect(studio.getByRole('heading',{name:'Activity history'})).toBeFocused();
+    await expect(studio.getByText('Fictional attributed legacy entry',{exact:true})).toHaveCount(0);
+    await studio.getByRole('button',{name:'Edit Fictional unfinished entry'}).click();
+    const editor=studio.getByRole('dialog');
+    await editor.getByRole('button',{name:'Save changes',exact:true}).click();
+    await expect(editor).toBeVisible();
+    expect(await page.evaluate(()=>state.log.find(x=>x.id==='unfinished').intention)).toBeUndefined();
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Save changes',exact:true}).click();
+    await expect(editor).toHaveCount(0);
+    await expect(studio.locator('.history-day')).toHaveCount(0);
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log);
+    expect(saved.find(x=>x.id==='unfinished')).toMatchObject({name:'Fictional unfinished entry',duration:17,source:'legacy:example',cat:'Other',intention:5,audience:'us'});
+    expect(saved.find(x=>x.id==='unfinished')).not.toHaveProperty('together');
+    expect(saved.find(x=>x.id==='coarse')).not.toHaveProperty('intention');
+  });
+
+  test('Today asks for an intention before logging an unrated saved action',async({page})=>{
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio');
+    const before=await page.evaluate(()=>state.log.length);
+    await studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true}).click();
+    const editor=studio.getByRole('dialog',{name:'Log action'});
+    await expect(editor).toBeVisible();
+    expect(await page.evaluate(()=>state.log.length)).toBe(before);
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
+    await expect(editor).toHaveCount(0);
+    expect(await page.evaluate(()=>state.log.find(x=>x.source==='home:home').intention)).toBe(5);
+    expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBeUndefined();
+  });
+
+  test('sleep edits preserve unknown sharing and distinguish explicit separate and together',async({page})=>{
+    await boot(page,'light',false,true);
+    const night=await page.evaluate(()=>{const day=addDateDays(date(),-1);commit(()=>state.sleep=[{day,onset:'23:00',wake:'07:00',rise:'07:20'}]);return day;});
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('button',{name:'Log sleep',exact:true}).click();
+    let editor=studio.getByRole('dialog');
+    await expect(editor.getByRole('slider',{name:'Bedtime together'})).toHaveAttribute('aria-valuetext','Not set');
+    await editor.getByLabel('Went to bed',{exact:true}).fill('23:15');
+    await editor.getByRole('button',{name:'Save sleep'}).click();
+    let row=await page.evaluate(day=>state.sleep.find(x=>x.day===day),night);
+    expect(row).toMatchObject({onset:'23:15',wake:'07:00',rise:'07:20'});expect(row).not.toHaveProperty('sharedBed');
+    for(const [position,expected] of [['2',true],['0',false]]){
+      await studio.getByRole('button',{name:'Log sleep',exact:true}).click();
+      editor=studio.getByRole('dialog');
+      await editor.getByRole('slider',{name:'Bedtime together'}).fill(position);
+      await editor.getByRole('button',{name:'Save sleep'}).click();
+      expect(await page.evaluate(day=>state.sleep.find(x=>x.day===day).sharedBed,night)).toBe(expected);
+    }
+  });
+};

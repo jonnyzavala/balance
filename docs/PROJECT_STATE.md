@@ -1,4 +1,32 @@
-# Active handoff — cohesive redesign of the existing app
+# Balance — active handoff
+
+## v0.13.28 candidate · Compact daily use and report follow-through
+
+**Baseline:** v0.13.27, merged in PR #60 (`273ca64`). The work below is implemented in the candidate source; required GitHub CI, merging and Pages verification remain pending. The matching private site was independently published as version 5 from source `3e65af5`; the deployment returned terminal success on December 10, 2026. The current handoff and [active backlog](BACKLOG.md) supersede the archived checkpoints below.
+
+### Current behavior
+
+- **Today:** the personal greeting stays for ten seconds per mount, then crossfades to Today without restarting on tab changes or ordinary repaint. Reduced motion removes the transition. The header uses the same chapter hierarchy as other tabs. Date and day settings share a compact context row; daylight/shift scenes retain outdoor totals, clock-out adjustment and the home-before-dark target. Adventures and upcoming opportunities appear before the bounded intentions list, followed by weekly balance and recent logs. The fixed logging tray gives Check in, Sleep, Outside and Moment equal slots. Ordinary days show up to three pending suggestions; workdays show one, and completed rows remain visible.
+- **Actions and Balance:** Tasks / Little Rituals / Adventures share equal-width controls. Task rows are compact; “This time” expands only the selected next-completion slider, while Edit changes the saved default. Groups follow saved intention, independently of a temporary override. Later/completed tasks keep consistent status summaries. Your Balance has equal subview controls, a stepped 7/30/90-day range, Moments/Time weighting, a separate presence count and a prominent appointment-report entry.
+- **Logging:** new moments, saved actions and actual task/ritual/plan completions require a chosen intention. No arbitrary midpoint is written. Existing unrated records remain unchanged and appear in Finish logging → Needs intention, where the user can explicitly finish a record. Duration uses Not set / 15 / 30 / 60 / Custom notches plus numeric entry. Together/Solo is a separate presence switch; older unspecified presence stays unspecified unless changed. Editors focus headings rather than opening the keyboard. The sleep editor retains Separate / Not set / Together and preserves an older unknown answer.
+- **Private reports:** the trusted private origin accepts `/#report`, requires the normal unlock, and then focuses report setup without preparing or sharing anything. Report dates are editable there and stay synchronized with rating dates. Unlocked shortcuts, edit focus and touch targets are consistent. Existing rating edits, clinician agendas, selected report sections, preview, print and PDF/PNG export remain in the source.
+- **Outdoor comparisons:** the explicit lifestyle transfer now uses `balance-lifestyle-summary-v2`, carrying recorded outdoor minutes and timed/untimed entry counts. The private importer still accepts v1. New activity timing upgrades the encrypted payload to v4 without downgrade; v1–v3 remain readable. Duration comparisons include only days with every recorded outdoor entry timed, explain exclusions, and preserve those notes in optional report comparisons. These minutes are self-reported activity, not measured daylight exposure.
+
+### Data boundaries and source
+
+Public presentation/commands are in [`assets/v0.13.28/view.mjs`](../assets/v0.13.28/view.mjs), [`entry.js`](../assets/v0.13.28/entry.js) and [`design.css`](../assets/v0.13.28/design.css). Private behavior remains in [`personal/checkins.js`](../personal/checkins.js), [`index.html`](../personal/index.html), [`checkins.css`](../personal/checkins.css) and [`report-layout.js`](../personal/report-layout.js). Ordinary storage, owner pairing and sync contracts are unchanged; old versioned assets remain immutable.
+
+The audited hosted device-test source uses database `balance-review-ratings` and authenticated envelope scope `balance/device-review/v1`. Actual personal source uses `balance-personal-ratings` and `balance/personal-checkins/v1`. Preserve this separation: do not migrate, reinterpret or delete test records, and do not classify records from their numeric ratings. Test backups cannot authenticate as personal backups. The earlier test database remains intact when the personal source is deployed.
+
+### Verification and next action
+
+The final integrated Chromium run passed all 55 tests and the Node suite passed all 30 checks. The dedicated ritual editor now uses the same notched intention spectrum; changing its saved intention preserves prior logs, and forced refresh retains focus after logging. Actual screenshots were inspected at 320/390/430 px in both themes; identified label wrapping/overruns were corrected and rechecked. Required GitHub `browser` and `snapshots` checks and the deployed Pages marker remain pending. The matching private deployment succeeded. New coverage includes greeting timing, compact controls, required intention/pending history, editor focus, report routing and date synchronization, device-test isolation, and outdoor transfer/missingness/v4 persistence. Do not describe desktop WebKit as native iPhone acceptance.
+
+Next: complete required CI and merge, then verify the Pages release marker. Private publication is complete and owner-only access remains unchanged. Remaining product/acceptance work is listed in the active backlog; physical iPhone behavior, live providers, private multi-device sync and deeper dormant-code cleanup are not certified complete.
+
+## Historical checkpoints
+
+The entries below preserve the status recorded during earlier sessions. Their “candidate,” “pending,” sample-only and obsolete-interface statements are historical, not current release instructions. Read the current handoff above first.
 
 Today now offers a compact outdoor-time shortcut and displays logged minutes or explicitly untimed records. Uses existing moment editor/storage; no new schema or automatic exposure inference. Browser regression added.
 

@@ -74,3 +74,17 @@ input[type=date]{font:inherit;display:block;width:100%;min-width:0;border:1px so
 .report-comparison{margin:.6rem 0;padding:0;border:0;box-shadow:none}
 .report-comparison h3{font-size:1rem;margin:.6rem 0 .3rem}.report-comparison>p{font-size:.84rem;margin:.35rem 0}
 @media print{.report-comparison .compare-row{break-inside:avoid}}
+
+/* Consistent, compact entry points; reports remain behind the vault gate. */
+.chapter{padding:1rem 0;border-bottom:1px solid #a5aaa955;margin-bottom:1rem}
+.chapter .eyebrow{font-size:.82rem;text-transform:uppercase;letter-spacing:.12em;margin:0;color:#386c68}
+.chapter h1{margin:.35rem 0}.chapter>p:last-child{margin:0;opacity:.8;font-size:.92rem}
+.section-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #a5aaa966;border-radius:14px}
+.section-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:.35rem;text-decoration:none;border-radius:10px;font-size:.9rem;font-weight:600;background:#f4f3ef}
+.section-switch a[href="#report"]{background:#386c68;color:#fff}
+button{min-height:44px}
+section[tabindex]{scroll-margin-top:12px}
+section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #386c68;outline-offset:3px}
+#reportSetup{border-color:#66958d}#preview{background:#386c68;color:#fff;width:100%}
+.quiet{font-size:.875rem}
+@media(prefers-color-scheme:dark){.chapter .eyebrow{color:#9ed8ce}.section-switch a{background:#34383a}.section-switch a[href="#report"]{background:#386c68}}
