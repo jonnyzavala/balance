@@ -1,5 +1,9 @@
 # Balance — active handoff
 
+## Packaging cleanup candidate (after v0.13.29)
+
+The dedicated-site packager now follows the active offline shell manifest plus the release marker and worker, rather than copying entire branding and version directories. It rejects stale/nonempty destinations, unexpected historical paths, traversal and missing source files before copying. Regression tests cover exact file set and bytes, old-directory preservation, missing assets and rejection of unexpected paths. This is release tooling only: no version bump, live deployment, database mutation or real-record migration. Candidate verification requires both browser gates and snapshots. The existing emblem remains; island/world/achievement navigation and collectibles are explicitly retired, not parity targets. Native iPhone acceptance and independent live-origin recheck remain outstanding.
+
 ## v0.13.29 released · One Balance key and encrypted private sync
 
 **Published on December 10, 2026:** [PR #63](https://github.com/jonnyzavala/balance/pull/63) merged as `9883c5fc41403666d05c517f37ecef21c7a7b4c6`. The complete integrated app is live at `https://balance-one-key.wintry-orbit-6576.chatgpt.site` and opens without ChatGPT login. The user explicitly authorized public access to this app shell; private records retain application-level device authorization and encryption. Check-ins and reports open inside Balance. This dedicated origin separates browser storage from the shared GitHub Pages origin.

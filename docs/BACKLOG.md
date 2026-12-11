@@ -1,5 +1,12 @@
 # Balance development backlog
 
+## Active queue (supersedes historical checkpoints)
+
+- Packaging cleanup candidate: enforce active-manifest-only dedicated-site packages, refuse stale output and verify exact bytes in regression. Required CI and independent future deployment verification remain separate.
+- First-device setup and optional reviewed encrypted backup import are user-controlled; native iPhone acceptance remains open.
+- Continue live provider/daylight verification, visual fidelity in both themes and incremental dormant-code cleanup. Preserve current four tabs, horizontal intention indicator, emblem, and useful everyday workflows. Do not restore Our World/island, achievements/collectibles, Classic or obsolete category navigation.
+- Historical entries below preserve evidence only; statements such as sample-only clinical features, opt-in preview, and retired world tools do not describe the current release.
+
 ## Current release · One-key integration (v0.13.29)
 
 [PR #63](https://github.com/jonnyzavala/balance/pull/63) merged as `9883c5f`. v0.13.29 is live on GitHub Pages, and the dedicated Site is published as version 1 with explicitly approved public access to the app shell. Direct page entry without ChatGPT login is verified; private records retain device/key authorization and encryption.
