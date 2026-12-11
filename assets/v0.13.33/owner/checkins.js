@@ -422,7 +422,7 @@
     const result=compareRows(selected(),metric,factor),pairs=result.pairs,compared=result.pairedDays;
     const cards=comparisonCards(result);
     const chart=factor==='sleep'&&pairs.length?'<svg viewBox="0 0 330 160" role="img" aria-label="Prior-night duration versus daily rating">'+[0,5,10].map(n=>'<path class="guide" d="M30 '+(130-n*11)+'H318"/><text x="5" y="'+(134-n*11)+'">'+n+'</text>').join('')+pairs.map(p=>'<circle class="'+metric+'" cx="'+(30+288*p.context.sleepMinutes/1440)+'" cy="'+(130-p.rating*11)+'" r="3.5"><title>'+p.day+' · '+(p.context.sleepMinutes/60).toFixed(1)+'h · '+p.rating.toFixed(1)+'</title></circle>').join('')+'<text x="30" y="151">0h</text><text x="174" y="151" text-anchor="middle">12h</text><text x="318" y="151" text-anchor="end">24h</text></svg>':'';
-    q('contextComparison').innerHTML='<p class="quiet">'+compared+' of '+result.ratedDays+' rated days included. '+(result.ratedDays-compared)+' lack usable matching context for these groups.</p>'+cards+chart+
+    q('contextComparison').innerHTML='<div class="comparison-coverage"><p class="quiet"><strong>'+compared+' of '+result.ratedDays+' rated days included.</strong> '+(result.ratedDays-compared)+' lack usable matching context for these groups.</p>'+(result.ratedDays?'<progress max="'+result.ratedDays+'" value="'+compared+'" aria-label="Rated days with usable matching context"></progress>':'')+'</div>'+cards+chart+
       (result.note?'<p class="quiet">'+esc(result.note)+'</p>':'')+
       (compared<5?'<p class="quiet">Very few paired days; avoid interpreting differences as a reliable pattern.</p>':'')+
       '<p class="quiet">These are descriptive averages, not evidence of cause. A day with no matching activity entry may still have included that activity.</p>';

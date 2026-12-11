@@ -149,3 +149,15 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 #ratings #history th:last-child{width:23%}
 #ratings #history .record-note{max-width:100%;overflow-wrap:anywhere}
 #ratings #history .record-edit,#ratings #history .record-remove{max-width:100%;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Comparison controls and coverage share the compact private-trends hierarchy. */
+#lifestyle .comparison-controls{margin:.7rem 0}
+#contextCoverage{margin:.4rem 0;color:inherit}
+#contextComparison{margin-top:.65rem}
+.comparison-coverage{padding:.5rem .6rem;border:1px solid #a5aaa966;border-radius:10px}
+.comparison-coverage p{margin:0 0 .25rem}
+.comparison-coverage progress{display:block;width:100%;height:6px;accent-color:#386c68}
+#lifestyle .compare-row{margin:.45rem 0;padding:.5rem .6rem}
+:root[data-theme=dark] #lifestyle .mood{--tone:#83c59a}
+:root[data-theme=dark] #lifestyle .energy{--tone:#e1c175}
+:root[data-theme=dark] #lifestyle .anxiety{--tone:#e6a58b}

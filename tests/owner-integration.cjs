@@ -224,16 +224,30 @@ module.exports=(test,expect)=>{
       await page.setViewportSize({width,height:844});
       const geometry=await frame.locator('#ratings').evaluate(el=>{
         const container=el.getBoundingClientRect();
-        const padding=parseFloat(getComputedStyle(el).paddingRight);
-        return {width:el.clientWidth,scroll:el.scrollWidth,children:[...el.querySelectorAll('.trend-controls,#series,#chart,#history,table')].map(node=>{
-          const rect=node.getBoundingClientRect();return {element:node.id||node.tagName,left:rect.left,right:rect.right,available:container.right-padding};
-        })};
+        const style=getComputedStyle(el);
+        const left=container.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft);
+        const right=container.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight);
+        const children=[...el.querySelectorAll('*')].filter(node=>!node.closest('svg,select option')&&node.getClientRects().length).map(node=>{
+          const rect=node.getBoundingClientRect();
+          return {element:node.id||node.tagName,left:rect.left,right:rect.right};
+        });
+        return {width:el.clientWidth,borderBox:el.offsetWidth,scroll:el.scrollWidth,
+          documentWidth:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,
+          left,right,overflow:children.filter(child=>child.left<left-1||child.right>right+1)};
       });
       await page.screenshot({path:testInfo.outputPath('owner-trends-'+width+'-dark.png')});
-      expect(geometry.scroll,JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.width+1);
-      for(const child of geometry.children)expect(child.right,child.element).toBeLessThanOrEqual(child.available+1);
+      // WebKit can report the border-box width as scrollWidth even when the
+      // content fits. Check the actual rendered descendants AND viewport.
+      expect(geometry.scroll,JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.borderBox+1);
+      expect(geometry.overflow,JSON.stringify(geometry)).toEqual([]);
+      expect(geometry.documentScroll,JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.documentWidth+1);
     }
     await expect(frame.locator('#history .record-note')).toContainText('FICTIONAL-LONG-NOTE-');
+    await expect(frame.locator('#contextCoverage')).toBeVisible();
+    await expect(frame.locator('#contextCoverage')).toHaveText('No lifestyle summaries imported yet.');
+    await frame.locator('#compareMetric').selectOption('energy');
+    await frame.locator('#compareFactor').selectOption('outdoorMinutes');
+    await expect(frame.locator('#contextComparison')).toContainText('Import summaries');
   });
 
   test('integrated Balance routes wellbeing shortcuts inside the same app without external navigation',async({page})=>{
