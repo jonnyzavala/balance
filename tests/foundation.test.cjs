@@ -53,3 +53,31 @@ test('sample report ranges handle no prior visit and enforce valid custom bounds
   data.end='2026-12-07';
   assert.ok(sampleReport.collect(data).r.error);
 });
+
+test('touch feedback is optional, independent of audio, capability checked and rate limited',()=>{
+  const calls=[],storage=new Map(),sandbox={
+    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+    navigator:{vibrate:pattern=>{calls.push(JSON.stringify(pattern));return true;}},
+    document:{hidden:false},state:{sound:false}
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(read(dir+'/audio.js'),sandbox);
+  vm.runInContext("chime('nav');chime('slider')",sandbox);
+  assert.deepEqual(calls,[]);
+  vm.runInContext("saveAudioValues({volume:'0',haptic:'on'});chime('nav');chime('toggle');chime('save');chime('complete')",sandbox);
+  assert.deepEqual(calls,['8','8','12','[12,35,10]']);
+  vm.runInContext("const f={type:'range',name:'rating',value:'2'};interactionRangeSound(f);interactionRangeSound(f);f.value='3';interactionRangeSound(f)",sandbox);
+  assert.deepEqual(calls,['8','8','12','[12,35,10]','5']);
+  vm.runInContext("lastSliderSound=-Infinity;interactionRangeSound(f);f.value='4';interactionRangeSound(f)",sandbox);
+  assert.equal(calls.length,6);
+  vm.runInContext("document.hidden=true;chime('complete')",sandbox);
+  assert.equal(vm.runInContext("previewTouch()",sandbox),false);
+  assert.equal(calls.length,6);
+  vm.runInContext("document.hidden=false;audioPrefs.haptic=false",sandbox);
+  assert.equal(vm.runInContext("previewTouch()",sandbox),true);
+  assert.equal(calls.at(-1),'[10,35,15]');
+  vm.runInContext("navigator.vibrate=()=>false",sandbox);
+  assert.equal(vm.runInContext("previewTouch()",sandbox),false);
+  vm.runInContext("delete navigator.vibrate",sandbox);
+  assert.equal(vm.runInContext("previewTouch()",sandbox),false);
+});

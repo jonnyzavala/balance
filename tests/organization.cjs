@@ -1,5 +1,26 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  test('touch feedback preview is honest about browser capability',async({page})=>{
+    await page.setViewportSize({width:320,height:700});
+    await page.addInitScript(()=>{
+      window.__vibrationRequests=[];
+      Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{window.__vibrationRequests.push(pattern);return true;}});
+    });
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('button',{name:'Settings',exact:true}).click();
+    await studio.getByRole('link',{name:/Sound & touch/}).click();
+    const dialog=studio.getByRole('dialog',{name:'Sound & touch'});
+    await dialog.getByRole('button',{name:'Test vibration'}).click();
+    await expect(dialog.getByRole('status')).toContainText('Vibration request accepted by the browser');
+    expect(await page.evaluate(()=>window.__vibrationRequests)).toContainEqual([10,35,15]);
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.evaluate(()=>Object.defineProperty(navigator,'vibrate',{configurable:true,value:undefined}));
+    await studio.getByRole('link',{name:/Sound & touch/}).click();
+    await expect(dialog.getByRole('button',{name:'Test vibration'})).toHaveCount(0);
+    await expect(dialog.getByText('This browser does not expose vibration feedback. Genuine iPhone haptics need native app support.')).toBeVisible();
+  });
+
   test('daily navigation restores scroll and preserves the open intention slider',async({page})=>{
     await page.setViewportSize({width:390,height:700});
     await boot(page,'light',false,true);
