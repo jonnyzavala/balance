@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Active scope clarification
+
+The four-tab interface is the sole product. The island/Our World, achievement navigation, collectible mechanics and alternate Classic interface are retired, not missing parity features. Preserve the existing emblem and cozy daylight/rain atmosphere; no new gamification or retired screens. Historical branding and feature descriptions below are archival where inconsistent with current direction. Package only the active offline-shell assets, release marker and worker into a fresh output directory; keep historical source and releases in Git, not the dedicated live package.
+
 ## Owner-key integration · current direction
 
 Use one saved, newly generated Balance master key for private records and new owner devices. Keep it on the device in memory and derive separate enrollment and encryption material. Preserve the ordinary snapshot and older pairing compatibility. Ordinary owner membership alone does not authorize private ciphertext; private enrollment is explicit and server enforced.
