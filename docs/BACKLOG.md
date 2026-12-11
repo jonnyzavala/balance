@@ -1,5 +1,34 @@
 # Balance development backlog
 
+## Current queue · v0.13.28 candidate
+
+The current source is based on merged v0.13.27 (#60). Use this section for active work; the dated checkpoints below are historical evidence, including requirements that have since been superseded.
+
+### Implemented; release verification pending
+
+- Compact Actions rows, stable grouping by saved intention, a one-at-a-time “This time” completion slider, and equal-width Tasks / Little Rituals / Adventures controls.
+- Standard Today chapter with a ten-second greeting and gradual change to Today, grouped date/day settings, restored home-before-dark target, adventures and opportunities higher in the page, bounded pending intentions, and four consistent fixed logging controls.
+- Equal Balance subviews, stepped 7/30/90-day range, moment/time weighting and prominent report link. New logging requires explicit intention; historical unrated entries remain intact in a finish-logging queue. Togetherness remains separate; unknown older sleep/presence values are preserved. Duration presets use a notched slider. Opening or editing forms does not automatically focus a text/date field.
+- Private `/#report` navigation through unlock, direct report dates, consistent shortcuts, and no text-field autofocus. Existing actual-rating edits, clinician agendas, selected report content, PDF/PNG and print are in the private source; publication is separate from GitHub Pages.
+- Outdoor minutes and missingness in the v2 lifestyle transfer; backward-compatible import, encrypted payload v4, complete-day-only comparisons and exclusion notes in optional reports. No automatic cross-origin transfer or inferred daylight exposure.
+
+### Finish this release
+
+1. Complete full Chromium/WebKit regressions and inspect phone snapshots in both themes. Keep required `browser` and `snapshots` gates; fix failures without weakening them. Local Chromium (55/55) and Node (30/30) pass; required remote WebKit and snapshots remain release gates.
+2. Merge the verified candidate and verify the Pages release marker and complete offline asset set. The matching owner-only private source is published as version 5 (`3e65af5`, terminal deployment success); no audience change was made.
+3. Preserve the old device-test vault separately from actual personal check-ins. Their database names and authenticated scopes differ; do not migrate test rows or identify them by a rating-value heuristic. Retain the regression proving old ciphertext remains unchanged and test backups cannot enter the personal vault.
+
+### Genuine remaining work
+
+- **Installed iPhone acceptance:** safe areas, large text, VoiceOver, keyboard/date pickers, reduced motion, foreground/background behavior, native audio/haptics, offline update and confirmed two-device sync. Verify PDF/PNG share/save and encrypted backup/restore with synthetic data in a separate test context. Desktop browser tests do not close this item.
+- **Live provider and atmosphere review:** verify city forecast availability, timezone/daylight edge cases, home-before-dark timing, and rain/cozy/audio behavior against the active interface. Existing logic and controls do not prove a live provider works.
+- **Dormant runtime/style cleanup:** remove unused legacy rendering code and CSS incrementally after confirming ownership. Preserve setup, protected recovery, shared commands, sync/conflict handling and immutable release archives. No old navigation or alternate primary interface should return.
+- **Private multi-device storage:** not implemented. Any future cloud/private sharing work requires explicit identity and recovery design, server authorization and negative access tests; ordinary owner pairing is not a partner credential. The current encrypted browser-local workflow and deliberate lifestyle-file transfer remain the supported behavior.
+
+## Historical checkpoints
+
+Statuses and “next” items below describe earlier sessions. They do not re-open completed source work, reinstate the semicircular gauge, or turn the separate actual personal workflow back into a sample-only implementation.
+
 - Added Today outdoor-time shortcut and recorded-minute total using existing moment duration. This is self-reported outdoor activity, not measured daylight exposure; private comparison of duration remains pending.
 
 ## v0.13.27 candidate · Requested visual polish
