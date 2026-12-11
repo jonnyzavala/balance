@@ -93,7 +93,7 @@ function today(d,ideaIndex) {
     actionCards(next,d.partner,d.dayType==='Exception day'?'Normal reminders are paused.':'Nothing pressing right now.')+'</section>';
   const greeting=d.hour<12?'Good morning':d.hour<18?'Good afternoon':'Good evening';
   return '<div class="welcome"><div><p class="eyebrow">'+html(d.dateLabel)+'</p><h1>'+greeting+(d.name?', '+html(d.name):'')+'.</h1></div><button type="button" class="day-type" data-work="'+(d.dayType==='Workday')+'" data-open="day" data-id="'+d.day+'" aria-label="Day settings">'+svg('plans')+html(d.dayType)+svg('next')+'</button></div><div class="scenes">'+sky(d.scene)+(d.scene.mode==='shift'?sky(d.daylight,true):'')+'</div>'+(d.canFlex?'<div class="under-scene"><button type="button" class="bare" data-open="flex" data-id="'+d.day+'">'+svg('shift')+' Adjust clock-out</button></div>':'')+
-    weekly(d.week,d.partner)+checklist+adventureCard(d,ideaIndex,true)+opportunities(d)+'<div class="grid-today">'+'<section class="recent"><div class="section-heading"><h2>Logged today</h2><button type="button" class="bare" data-history-day="'+d.day+'">History '+svg('next')+'</button></div>'+
+    '<div class="outdoor-quick"><span>'+svg('sun')+'<span><strong>Outdoor time</strong><small>'+(d.outdoorToday.timed?d.outdoorToday.minutes+' min logged':d.outdoorToday.count?'Logged · duration not recorded':'Not logged today')+(d.outdoorToday.timed<d.outdoorToday.count&&d.outdoorToday.timed?' · some untimed':'')+'</small></span></span><button type="button" class="bare" data-outdoor-log>Log outdoor time '+svg('plus')+'</button></div>'+weekly(d.week,d.partner)+checklist+adventureCard(d,ideaIndex,true)+opportunities(d)+'<div class="grid-today">'+'<section class="recent"><div class="section-heading"><h2>Logged today</h2><button type="button" class="bare" data-history-day="'+d.day+'">History '+svg('next')+'</button></div>'+
       (d.last.length?'<ul>'+d.last.map(x=>'<li><strong>'+html(x.name)+'</strong><small>'+(x.duration?x.duration+' min':'')+'</small></li>').join('')+'</ul>':'<p class="empty">No moments logged yet.</p>')+'</section></div>';
 }
 function chapter(tab,kicker,title,body,action='') {
@@ -639,6 +639,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,sync
     }
     if(data.nextUnrate){if(actions.setNextIntention(data.nextUnrate,null))paint();return;}
     if(data.weight){weight=data.weight==='minutes'?'minutes':'moments';paint();shell.querySelector('[data-weight="'+weight+'"]')?.focus({preventScroll:true});return;}
+    if(b.hasAttribute('data-outdoor-log')){open('moment',null,{name:'Outdoor time'});return;}
     if(data.open){open(data.open,data.id);return;}
     if('historyDay' in data){
       Object.assign(filters,{text:'',day:data.historyDay,period:'all',page:1});

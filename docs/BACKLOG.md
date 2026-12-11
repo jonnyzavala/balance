@@ -1,5 +1,7 @@
 # Balance development backlog
 
+- Added Today outdoor-time shortcut and recorded-minute total using existing moment duration. This is self-reported outdoor activity, not measured daylight exposure; private comparison of duration remains pending.
+
 ## v0.13.27 candidate · Requested visual polish
 - Luminous pale-gold daylight countdown, borderless orb and radial gradient glow; one proportional weekly Me/Us/Partner ribbon with colored percentages above and names below. Unrated counts remain visible and excluded from shares. CI pending, including corrected legacy cleanup preflight.
 - Next: self-reported daylight duration, continued legacy code/style audit, native feedback and private-host verification.

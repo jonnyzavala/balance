@@ -540,3 +540,5 @@ dialog[data-editor=preferences] .preference-toggle[aria-pressed=true]{border-col
 @keyframes sunlit-countdown{0%,100%{text-shadow:0 1px 2px #50361e,0 0 5px #ffdc83}50%{text-shadow:0 1px 2px #50361e,0 0 16px #ffdb82}}
 @media(prefers-reduced-motion:reduce){.landscape[data-daylight=true] .sky-reading h2{animation:none}}
 @media(forced-colors:active){.moment-stacked-bar span{forced-color-adjust:none}.landscape[data-daylight=true] .sky-reading h2{color:CanvasText;text-shadow:none}}
+
+.outdoor-quick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:4px 2px;color:var(--quiet)}.outdoor-quick>span{display:flex;align-items:center;gap:7px;min-width:0}.outdoor-quick strong,.outdoor-quick small{display:block}.outdoor-quick strong{font-size:.83rem;color:var(--ink)}.outdoor-quick small{font-size:.73rem}.outdoor-quick .symbol{color:var(--gold);flex:none}.outdoor-quick button{font-size:.78rem;min-height:44px;flex:none;padding-inline:4px}

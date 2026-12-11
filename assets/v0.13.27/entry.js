@@ -64,6 +64,7 @@
           }),
         nights:weekDays.map(day=>addDateDays(day,-1)).reverse().map(day=>({day,...showSleep(day)})),
         dayType:exempt() ? 'Exception day' : shift ? 'Workday' : 'Regular day',
+        outdoorToday:state.log.filter(x=>x.day===currentDay&&norm(x.name)==='outdoor time').reduce((a,x)=>({count:a.count+1,minutes:a.minutes+(Number.isInteger(x.duration)&&x.duration>0?x.duration:0),timed:a.timed+(Number.isInteger(x.duration)&&x.duration>0?1:0)}),{count:0,minutes:0,timed:0}),
         week:intentionStats(state.log.filter(x => weekDays.includes(x.day))),
         intention:intentionStats(records,weight), last:state.log.filter(x => x.day === currentDay).slice(0,3).map(pick),
         actions:careRecords().map(row => {const {id,type,key,name,group,done,ready,canDo,status}=row;return {id,type,key,name,group,done,ready,canDo,status,nextIntention:nextActionValue(row)};}),

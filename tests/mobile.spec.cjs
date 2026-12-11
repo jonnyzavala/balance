@@ -1054,3 +1054,5 @@ test('daylight is luminous without an outlined sun, and weekly moments share one
   await page.evaluate(()=>commit(()=>state.log=[]));
   await page.reload();await expect(bar).toHaveAttribute('data-empty','true');await expect(bar.locator('span')).toHaveCount(0);
 });
+
+test('outdoor time shortcut records optional duration without inventing exposure',async({page})=>{await boot(page,'light',false,true);const studio=page.locator('#balance-studio');await studio.getByRole('button',{name:'Log outdoor time'}).click();const editor=studio.getByRole('dialog');await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Outdoor time');await editor.locator('#duration').fill('15');await editor.getByRole('button',{name:'Save moment'}).click();await expect(studio.locator('.outdoor-quick')).toContainText('15 min logged');expect(await page.evaluate(()=>state.log.find(r=>r.name==='Outdoor time'))).toMatchObject({duration:15});});

@@ -1,5 +1,7 @@
 # Active handoff — cohesive redesign of the existing app
 
+Today now offers a compact outdoor-time shortcut and displays logged minutes or explicitly untimed records. Uses existing moment editor/storage; no new schema or automatic exposure inference. Browser regression added.
+
 ## v0.13.27 candidate · Requested visual polish
 Warm white/gold daytime countdown with a contrasting atmospheric background, a genuinely feathered radial gradient around the unoutlined sun, and one continuous proportional moment ribbon with percentages above and labels below. Display shares use the existing rounded rated-moment statistics; actual segment widths use exact proportions. Unrated moments remain explicitly excluded, and tiny/zero categories retain readable labels. Initial cleanup CI passed visual snapshots but failed a stale release-scope test that no longer mutated the changed main tag; corrected the negative test. Updated browser regressions cover color, gradient, exact segment proportions and empty state. Visual snapshots and the new ribbon/glow regression passed. Both engines failed two older tests: a stale changelog phrase and an undo fixture whose real UTC date crossed the fixed test date. Corrected both fixtures without changing undo behavior. Rerun and physical iPhone review pending.
 
