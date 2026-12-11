@@ -1,14 +1,14 @@
 # Balance — active handoff
 
-## v0.13.29 candidate · One Balance key and encrypted private sync
+## v0.13.29 released · One Balance key and encrypted private sync
 
-[PR #63](https://github.com/jonnyzavala/balance/pull/63) prepares the complete app for `https://balance-one-key.wintry-orbit-6576.chatgpt.site`, with private check-ins and appointment reports inside Balance. This dedicated origin separates its browser storage from the shared GitHub Pages origin. Final browser rerun, the focus/gesture correction, merge and publication evidence remain pending; v0.13.28 below is the last verified public release.
+**Published on December 10, 2026:** [PR #63](https://github.com/jonnyzavala/balance/pull/63) merged as `9883c5fc41403666d05c517f37ecef21c7a7b4c6`. The complete integrated app is live at `https://balance-one-key.wintry-orbit-6576.chatgpt.site` with its initial owner-only hosting audience. Its private check-ins and reports open inside Balance. This dedicated origin separates browser storage from the shared GitHub Pages origin. Removing the remaining ChatGPT hosting gate is the single audience-approval step below; do not claim it is already removed.
 
-### Implemented in the candidate
+### Implemented and released
 
 - **One saved key:** a fresh `balance1-` master derives separate enrollment and encryption credentials. Workspace/epoch-bound AES-GCM envelopes, explicit private-device enrollment, encrypted pending writes, revision conflicts and durable recovery copies support private multi-device use. Verified key replacement revokes the other private-device enrollments. The master stays in memory; no persisted raw key or biometric unlock is claimed.
 - **Integrated private workflow:** in-app check-ins, trends, clinician agendas and selected appointment reports retain PDF/PNG/print and existing note/narrative exclusions. New owner keys also connect ordinary owner devices. Legacy encrypted backups require explicit review and a verified empty destination; old copies remain intact. Lifestyle summaries transfer only after category selection, review and import.
-- **Private phone controls:** native inclusion checkboxes are restored in compact 44px rows. Wellbeing sliders have eleven notches and 0/5/10 labels while unanswered ratings remain distinct. Section navigation marks the last requested location, and the private view inherits Balance's selected theme. The unpaired gate is compact; advanced recovery is collapsed, and form entry uses heading focus.
+- **Private phone controls:** native inclusion checkboxes are restored in compact 44px rows. Wellbeing sliders have eleven notches and 0/5/10 labels while unanswered ratings remain distinct. Section navigation marks the last requested location, and the private view inherits Balance's selected theme. The unpaired gate is compact; advanced recovery is collapsed, and form entry uses heading focus. Background refresh preserves a pressed control until its click completes. Closing the private screen restores focus and refreshes everyday changes received while it was open.
 
 ### Data and hosting boundaries
 
@@ -16,11 +16,19 @@ The master-key encryption covers private records. Ordinary synchronized snapshot
 
 **Database deployed and verified:** `database/balance_encrypted_owner_vault.sql` was applied additively. All 57 synthetic authorization, concurrency, key-change and ordinary-data-preservation checks passed on the live PostgreSQL 17 server in a transaction that rolled back every fixture. Existing ordinary dispatcher/wrapper definition hashes are unchanged. Isolated PostgreSQL 17 and 19 runs also passed. Advisor warnings were inspected: restrictive `using(false)/with check(false)` policies are flagged for targeting authenticated anonymous device identities, while direct grants remain revoked and negative checks pass. The existing password-protection warning does not describe the generated-key/device-token protocol.
 
-**Hosting:** new Site `appgprj_6b1b79ad93f48191be4e53ddafb1bbc5` retains its initial owner-only audience. Its package contains application code/assets only. Removing the ChatGPT hosting gate requires explicit authorization to change this new shell's audience, followed by verification. Preserve the legacy private Site's audience; do not describe the detour as removed while the new shell remains owner-private.
+**Hosting:** new Site `appgprj_6b1b79ad93f48191be4e53ddafb1bbc5` is published as version 1 from source `e251b8efa453fa05c38a81d5c99a54b8b9ec729b`. Deployment `appgdep_6b1b84e711bc8191967fe65e4e80f107` returned terminal `succeeded`; the saved version independently confirms that source. Its 36 application files matched the repository before packaging. Its audience remains owner-only, and the package contains no records or credentials. Removing the ChatGPT hosting gate requires explicit authorization to change this new shell's audience, followed by verification. Preserve the legacy private Site's audience.
 
-Source: `owner/`, `privacy/owner-vault-{crypto,client}.js`, `assets/v0.13.29/owner-host.js`, additive SQL and the `scripts/` build/package helpers. Private application assets are copied into immutable release paths for offline loading. Before calling the candidate released, record the final tested head, browser/snapshot results, merge SHA and independent Pages/Site version/deployment evidence. Installed-iPhone acceptance, live-provider review and dormant-code cleanup remain separate continuing work.
+### Release verification and next action
 
-## v0.13.28 released · Compact daily use and report follow-through
+Required `browser` and `snapshots` checks passed on exact PR head `7d50a4b34a27c4675a91e55e3c01f7ad0cb95b72`: regression run `48717654905` and snapshot run `48717655191`. Chromium passed 59 tests; WebKit passed 58 with the existing offline-service-worker emulation case skipped. All 58 Node checks and 57 database checks passed in CI. New integration scenarios verify encrypted setup/save/reopen, wrong-key rejection, offline pending writes, one-key device pairing, report note exclusion, draft preservation during ordinary sync, first-tap focus handling, and manual dark appearance independent of the operating-system theme. Actual Chromium and WebKit screenshots were reviewed at 390px light and 320px dark, including report preview; desktop WebKit does not replace native iPhone acceptance.
+
+Pages deployment `48718198150` succeeded. The live marker is `0.13.29`; the shell, worker, marker and all 21 versioned assets (24 files total) match merged source by SHA-256. The GitHub origin deliberately retains legacy report routing; integrated private use is on the new dedicated origin.
+
+Next: obtain explicit authorization for the new app shell's public audience, change only that Site's audience, and verify that the hosting sign-in gate is removed. Existing devices and old private records are not migrated automatically. A first owner device connects its existing everyday workspace, creates/saves a new Balance key, then may review and import an earlier encrypted personal backup. Further devices can join with the new key. Never ask for the key in chat. Installed-iPhone acceptance, live-provider review and dormant-code cleanup remain separate continuing work.
+
+Source: `owner/`, `privacy/owner-vault-{crypto,client}.js`, `assets/v0.13.29/owner-host.js`, additive SQL and the build/package helpers in `scripts/`. Immutable release copies are included in offline loading.
+
+## Previous release · v0.13.28 compact daily use and report follow-through
 
 **Published:** v0.13.28 merged in [PR #61](https://github.com/jonnyzavala/balance/pull/61) as `b03efd7` on December 10, 2026. Pages deployment `48688498849` succeeded; the live release marker is `0.13.28`, and the shell, service worker and all 11 versioned assets match the merged source by SHA-256. The matching private site was independently published as version 5 from source `3e65af5`; its deployment returned terminal success with owner-only access unchanged. The current handoff and [active backlog](BACKLOG.md) supersede the archived checkpoints below.
 
