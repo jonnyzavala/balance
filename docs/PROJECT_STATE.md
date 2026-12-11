@@ -1,5 +1,25 @@
 # Balance — active handoff
 
+## v0.13.29 candidate · One Balance key and encrypted private sync
+
+[PR #63](https://github.com/jonnyzavala/balance/pull/63) prepares the complete app for `https://balance-one-key.wintry-orbit-6576.chatgpt.site`, with private check-ins and appointment reports inside Balance. This dedicated origin separates its browser storage from the shared GitHub Pages origin. Final browser rerun, the focus/gesture correction, merge and publication evidence remain pending; v0.13.28 below is the last verified public release.
+
+### Implemented in the candidate
+
+- **One saved key:** a fresh `balance1-` master derives separate enrollment and encryption credentials. Workspace/epoch-bound AES-GCM envelopes, explicit private-device enrollment, encrypted pending writes, revision conflicts and durable recovery copies support private multi-device use. Verified key replacement revokes the other private-device enrollments. The master stays in memory; no persisted raw key or biometric unlock is claimed.
+- **Integrated private workflow:** in-app check-ins, trends, clinician agendas and selected appointment reports retain PDF/PNG/print and existing note/narrative exclusions. New owner keys also connect ordinary owner devices. Legacy encrypted backups require explicit review and a verified empty destination; old copies remain intact. Lifestyle summaries transfer only after category selection, review and import.
+- **Private phone controls:** native inclusion checkboxes are restored in compact 44px rows. Wellbeing sliders have eleven notches and 0/5/10 labels while unanswered ratings remain distinct. Section navigation marks the last requested location, and the private view inherits Balance's selected theme. The unpaired gate is compact; advanced recovery is collapsed, and form entry uses heading focus.
+
+### Data and hosting boundaries
+
+The master-key encryption covers private records. Ordinary synchronized snapshots are still not application-encrypted, and older owner keys remain everyday-sync credentials. Existing GitHub installations, the legacy owner-private Site and the isolated device-test vault remain unchanged. No real records are automatically migrated, reclassified or erased.
+
+**Database deployed and verified:** `database/balance_encrypted_owner_vault.sql` was applied additively. All 57 synthetic authorization, concurrency, key-change and ordinary-data-preservation checks passed on the live PostgreSQL 17 server in a transaction that rolled back every fixture. Existing ordinary dispatcher/wrapper definition hashes are unchanged. Isolated PostgreSQL 17 and 19 runs also passed. Advisor warnings were inspected: restrictive `using(false)/with check(false)` policies are flagged for targeting authenticated anonymous device identities, while direct grants remain revoked and negative checks pass. The existing password-protection warning does not describe the generated-key/device-token protocol.
+
+**Hosting:** new Site `appgprj_6b1b79ad93f48191be4e53ddafb1bbc5` retains its initial owner-only audience. Its package contains application code/assets only. Removing the ChatGPT hosting gate requires explicit authorization to change this new shell's audience, followed by verification. Preserve the legacy private Site's audience; do not describe the detour as removed while the new shell remains owner-private.
+
+Source: `owner/`, `privacy/owner-vault-{crypto,client}.js`, `assets/v0.13.29/owner-host.js`, additive SQL and the `scripts/` build/package helpers. Private application assets are copied into immutable release paths for offline loading. Before calling the candidate released, record the final tested head, browser/snapshot results, merge SHA and independent Pages/Site version/deployment evidence. Installed-iPhone acceptance, live-provider review and dormant-code cleanup remain separate continuing work.
+
 ## v0.13.28 released · Compact daily use and report follow-through
 
 **Published:** v0.13.28 merged in [PR #61](https://github.com/jonnyzavala/balance/pull/61) as `b03efd7` on December 10, 2026. Pages deployment `48688498849` succeeded; the live release marker is `0.13.28`, and the shell, service worker and all 11 versioned assets match the merged source by SHA-256. The matching private site was independently published as version 5 from source `3e65af5`; its deployment returned terminal success with owner-only access unchanged. The current handoff and [active backlog](BACKLOG.md) supersede the archived checkpoints below.
@@ -22,7 +42,7 @@ The audited hosted device-test source uses database `balance-review-ratings` and
 
 Required `browser` and `snapshots` checks passed on exact PR head `ca51bd8`: regression run `48688084598` and snapshot run `48688084568`. Chromium passed 55 tests; WebKit passed 54 with the pre-existing offline-service-worker emulation case skipped; all 30 Node checks passed. The final local Chromium run also passed 55/55. The dedicated ritual editor uses the same notched intention spectrum; changing its saved intention preserves prior logs, and forced refresh retains focus after logging. Actual Chromium screenshots were inspected at 320/390/430 px in both themes; final WebKit phone snapshots were also inspected at 320/390 px. Identified label wrapping/overruns were corrected and rechecked. New coverage includes greeting timing, compact controls, required intention/pending history, editor focus, report routing and date synchronization, device-test isolation, and outdoor transfer/missingness/v4 persistence. Desktop WebKit is not native iPhone acceptance.
 
-Next: continue with installed-iPhone acceptance and live-provider/atmosphere verification from the active backlog, then incremental dormant-code cleanup. Private multi-device sync still needs its own identity, authorization and recovery design. Do not repeat the completed release or migrate the isolated device-test vault.
+This v0.13.28 checkpoint is the last verified release. The v0.13.29 candidate above now implements private multi-device enrollment, encryption and recovery; its final release gates remain open. Installed-iPhone acceptance, live-provider/atmosphere verification and incremental dormant-code cleanup continue separately. Do not repeat the completed release or migrate the isolated device-test vault.
 
 ## Historical checkpoints
 

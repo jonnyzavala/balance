@@ -1,0 +1,6 @@
+{
+  "name": "balance-vault-sql-verification",
+  "private": true,
+  "version": "1.0.0",
+  "devDependencies": {"@electric-sql/pglite": "0.6.3"}
+}

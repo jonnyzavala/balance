@@ -1,4 +1,4 @@
-/* Unwired prototype. Requires Web Crypto in a secure context, or Node's Web Crypto. */
+/* Legacy personal-vault envelope. Requires Web Crypto in a secure context, or Node's Web Crypto. */
 'use strict';
 
 const BalancePrivateRecordEnvelope = (() => {

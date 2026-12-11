@@ -1,0 +1,348 @@
+'use strict';
+const {createHash} = require('node:crypto');
+const crypto = require('../privacy/owner-vault-crypto.js');
+const release = require('../release.json').version;
+
+const WORKSPACE = '11111111-1111-4111-8111-111111111111';
+const DEVICE = '22222222-2222-4222-8222-222222222222';
+const browserErrors = new WeakMap();
+const clone = value => JSON.parse(JSON.stringify(value));
+function ordinaryFixture() {
+  return {profile:{brand:'Balance',name:'Demo',partner:'Demo partner'},log:[],rituals:[],plans:[],ideas:[],sleep:[],routines:[],responsibilities:[],awards:[],reflections:[],mode:'auto',sunrise:'06:35',sunset:'16:45',buffer:30,foundationMode:'full',filter:{budget:'any',duration:'any',energy:'any',setting:'any'},sound:false};
+}
+function payload(records = []) { return {version:4,records,topics:[],appointments:[],contexts:[]}; }
+function stamp() { return new Date(Date.now()-60000).toISOString().slice(0,16); }
+
+// Model only the transport boundary. Browser code uses the production UI,
+// IndexedDB adapter and Web Crypto; PostgreSQL authorization has separate SQL tests.
+async function installBackend(page, {master, records = []} = {}) {
+  const backend = {ordinary:ordinaryFixture(),ordinaryRevision:1,requests:[],offline:false,authorized:!!master,vault:null};
+  if (master) backend.vault = {
+    auth_hash:await crypto.accessHash(master),workspace:WORKSPACE,device:DEVICE,
+    revision:1,key_epoch:1,envelope:await crypto.seal(JSON.stringify(payload(records)),master,WORKSPACE,1)
+  };
+  const response = () => {
+    const {auth_hash,...record} = backend.vault;
+    return {...clone(record),updated_at:'2026-12-10T12:00:00Z'};
+  };
+  await page.route(/https?:\/\/[^/]+\.supabase\.co\//, async route => {
+    const request = route.request();
+    const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+    if (request.method()==='OPTIONS') return route.fulfill({status:204,headers,body:''});
+    let body; try { body=request.postDataJSON(); } catch { return route.abort(); }
+    backend.requests.push({path:new URL(request.url()).pathname,body:clone(body)});
+    const ok = json => route.fulfill({headers,json});
+    const deny = message => route.fulfill({status:403,headers,json:{code:'42501',message}});
+    if (request.url().includes('/auth/v1/')) return ok({access_token:'fictional-access',refresh_token:'fictional-refresh',expires_at:9999999999});
+    if (request.url().includes('/rpc/balance_vault_rpc')) {
+      if (backend.offline) return route.abort('internetdisconnected');
+      const {action,payload:input={}} = body;
+      if (action==='info') return ok({workspace:WORKSPACE,device:DEVICE,exists:!!backend.vault,authorized:backend.authorized});
+      if (action==='create') {
+        if (backend.vault) return deny('A private vault already exists');
+        backend.vault={workspace:WORKSPACE,device:DEVICE,auth_hash:input.auth_hash,revision:1,key_epoch:1,envelope:clone(input.envelope)};
+        backend.authorized=true;
+        return ok(response());
+      }
+      if (action==='join') {
+        if (!backend.vault || typeof input.code!=='string' || createHash('sha256').update(input.code).digest('hex')!==backend.vault.auth_hash) return deny('Invalid Balance key');
+        backend.authorized=true; return ok(response());
+      }
+      if (!backend.authorized || !backend.vault) return deny('Private device enrollment required');
+      if (action==='pull') return ok(response());
+      if (action==='push') {
+        if (input.expected!==backend.vault.revision || input.expected_epoch!==backend.vault.key_epoch) return ok({...response(),conflict:true});
+        backend.vault.envelope=clone(input.envelope); backend.vault.revision++;
+        return ok({...response(),conflict:false});
+      }
+      if (action==='devices') return ok({devices:[{id:DEVICE,name:'Fictional device',current:true,active:true}],key_epoch:backend.vault.key_epoch});
+      return deny('Unexpected private action');
+    }
+    if (body.action==='pull') return ok({workspace:WORKSPACE,device:DEVICE,revision:backend.ordinaryRevision,snapshot:clone(backend.ordinary)});
+    if (body.action==='push') {
+      backend.ordinary=clone(body.payload.snapshot); backend.ordinaryRevision++;
+      return ok({conflict:false,revision:backend.ordinaryRevision});
+    }
+    if (body.action==='devices') return ok({devices:[{id:DEVICE,name:'Fictional device',current:true}],recovery_enabled:false});
+    return deny('Unexpected ordinary action');
+  });
+  await page.route('**/release.json?*', route => route.fulfill({json:{version:release}}));
+  await page.route(/https:\/\/.*open-meteo\.com\//,route=>route.abort());
+  return backend;
+}
+
+async function boot(page, {paired=true,blank=false,theme='light',width=390} = {}) {
+  const errors=[];
+  browserErrors.set(page,errors);
+  const recordError=message=>{
+    errors.push(String(message).replace(/balance1-[0-9a-f]{64}/gi,'[redacted key]').slice(0,500));
+    if(errors.length>12)errors.shift();
+  };
+  page.on('pageerror',error=>recordError(error.message));
+  page.on('console',message=>{if(message.type()==='error')recordError(message.text());});
+  await page.setViewportSize({width,height:844});
+  await page.emulateMedia({colorScheme:theme});
+  await page.addInitScript(({data,paired,blank,workspace,device,theme})=>{
+    // The clipboard stub records only synthetic keys generated by this test.
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copiedSyntheticKey=text;}}});
+    localStorage.setItem('balance-appearance-v1',theme);
+    localStorage.setItem('balance-launch-intro-v1','off');
+    if (blank || localStorage.getItem('balance-local-v01')) return;
+    localStorage.setItem('balance-local-v01',JSON.stringify(data));
+    if (paired) {
+      localStorage.setItem('balance-owner-session-v1',JSON.stringify({access_token:'fictional-access',refresh_token:'fictional-refresh',expires_at:9999999999}));
+      localStorage.setItem('balance-owner-sync-v1',JSON.stringify({workspace,device,revision:1,baseline:''}));
+    }
+  },{data:ordinaryFixture(),paired,blank,workspace:WORKSPACE,device:DEVICE,theme});
+  page.on('dialog',dialog=>dialog.accept());
+  await page.goto('/?owner=1');
+}
+async function privateOpenState(page) {
+  return page.evaluate(()=>{
+    const root=document.getElementById('balance-studio')?.shadowRoot;
+    const link=root?.querySelector('[data-private-section="check-in"]');
+    const bridge=window.BalanceOwnerBridge;
+    const element=node=>node?{tag:node.tagName,id:node.id,privateSection:node.dataset?.privateSection||null}:null;
+    return {
+      url:location.href,ready:document.readyState,focused:document.hasFocus(),hidden:document.hidden,
+      href:link?.getAttribute('href')||null,
+      bridge:{present:!!bridge,enabled:bridge?.enabled,open:typeof bridge?.open},
+      hasProfile:typeof state!=='undefined'&&!!state.profile,
+      localLoadError:typeof localLoadError==='undefined'?'unavailable':localLoadError,
+      cloudOtherTab:typeof cloudOtherTab==='undefined'?'unavailable':cloudOtherTab,
+      active:element(document.activeElement),shadowActive:element(root?.activeElement),
+      dialogs:[...document.querySelectorAll('dialog')].map(node=>({id:node.id,open:node.open})),
+      events:window.__ownerOpenTrace||[]
+    };
+  });
+}
+async function openPrivate(page,expect) {
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  const before=await privateOpenState(page);
+  await page.evaluate(()=>{
+    window.__ownerOpenTrace=[];
+    window.__ownerOpenListener=event=>{
+      const path=event.composedPath(),target=path.find(node=>node instanceof Element);
+      const link=path.find(node=>node instanceof Element&&node.matches('[data-private-section]'));
+      window.__ownerOpenTrace.push({type:event.type,target:target?.tagName,id:target?.id,
+        section:link?.dataset.privateSection||null,prevented:event.defaultPrevented});
+    };
+    for(const event of ['pointerdown','click'])document.addEventListener(event,window.__ownerOpenListener);
+  });
+  try {
+    await page.locator('#balance-studio').getByRole('link',{name:'Check in',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toBeVisible();
+  } catch(error) {
+    const after=await privateOpenState(page).catch(failure=>({unavailable:failure.message}));
+    error.message+='\nOwner opening diagnostics: '+JSON.stringify({before,after,errors:browserErrors.get(page)||[]});
+    throw error;
+  } finally {
+    await page.evaluate(()=>{
+      for(const event of ['pointerdown','click'])document.removeEventListener(event,window.__ownerOpenListener);
+      delete window.__ownerOpenListener;delete window.__ownerOpenTrace;
+    }).catch(()=>{});
+  }
+  return page.frameLocator('#balance-private-dialog iframe');
+}
+async function cache(page) {
+  return page.evaluate(workspace=>new Promise((resolve,reject)=>{
+    const opening=indexedDB.open('balance-owner-vault-v1');
+    opening.onerror=()=>reject(opening.error);
+    opening.onsuccess=()=>{
+      const db=opening.result,request=db.transaction('vault').objectStore('vault').get(workspace);
+      request.onsuccess=()=>{resolve(request.result);db.close();};request.onerror=()=>{reject(request.error);db.close();};
+    };
+  }),WORKSPACE);
+}
+async function setRange(control,value) {
+  await control.press('Home');
+  for (let step=0;step<value;step++) await control.press('ArrowRight');
+}
+async function checkLayout(frame,expect,primary='#saveRating') {
+  const size=await frame.locator('html').evaluate(element=>({width:element.scrollWidth,body:document.body.scrollWidth,viewport:element.clientWidth}));
+  expect(size.width).toBeLessThanOrEqual(size.viewport+1);
+  expect(size.body).toBeLessThanOrEqual(size.viewport+1);
+  const control=await frame.locator(primary).boundingBox();
+  expect(control.height).toBeGreaterThanOrEqual(44);
+  expect(control.width).toBeGreaterThanOrEqual(44);
+}
+async function saveRating(frame,{mood=7,energy=0,anxiety=3,note}={}) {
+  for (const [metric,value] of Object.entries({mood,energy,anxiety})) {
+    await frame.locator('.scale.'+metric+' input[type=checkbox]').check();
+    await setRange(frame.locator('.scale.'+metric+' input[type=range]'),value);
+  }
+  if (note) {
+    await frame.locator('#noteDetails summary').click();
+    await frame.locator('#note').fill(note);
+  }
+  await frame.locator('#saveRating').click();
+}
+async function unlock(frame,master,expect) {
+  await expect(frame.locator('#gateTitle')).toBeFocused();
+  await frame.locator('#pass').fill(master);
+  await frame.locator('#enter').click();
+  await expect(frame.locator('#content')).toBeVisible();
+}
+
+module.exports=(test,expect)=>{
+  test('owner vault setup keeps reports in Balance and encrypts saved ratings before storage or sync',async({page},testInfo)=>{
+    const backend=await installBackend(page);
+    await boot(page);
+    await expect(page.locator('#balance-studio')).toBeVisible();
+    await page.evaluate(()=>{
+      const root=document.getElementById('balance-studio').shadowRoot;
+      root.activeElement?.blur();
+      // Reproduce the wake event inside one real pointer gesture, before its
+      // default focus and click. A repaint here used to swallow the first tap.
+      root.addEventListener('pointerdown',event=>{
+        const link=event.composedPath().find(node=>node instanceof Element&&node.matches('[data-private-section="check-in"]'));
+        window.dispatchEvent(new Event('focus'));
+        window.__ownerWakeKeptControl=!!link&&link.isConnected;
+      },{once:true});
+    });
+    let frame=await openPrivate(page,expect);
+    expect(await page.evaluate(()=>window.__ownerWakeKeptControl)).toBe(true);
+    await expect(frame.locator('#gateTitle')).toBeFocused();
+    await checkLayout(frame,expect,'#setupStart');
+    await page.screenshot({path:testInfo.outputPath('owner-locked-gate-390-light.png')});
+    await frame.locator('#setupStart').click();
+    await expect(frame.locator('#setupTitle')).toBeFocused();
+    const master=await frame.locator('#setupKey').inputValue();
+    expect(master).toMatch(/^balance1-[0-9a-f]{64}$/);
+    await expect(frame.locator('#createVault')).toBeDisabled();
+    await frame.locator('#copySetupKey').click();
+    expect(await frame.locator('body').evaluate(()=>window.__copiedSyntheticKey)).toBe(master);
+    await frame.locator('#verifySetupKey').fill(master);
+    await frame.locator('#createVault').click();
+    await expect(frame.locator('#content')).toBeVisible();
+    await expect(frame.locator('#editor')).toBeFocused();
+    const note='SYNTHETIC PRIVATE NOTE: silver fern; never included in a report.';
+    await saveRating(frame,{note});
+    await expect(frame.locator('#syncStatus')).toHaveAttribute('data-state','synced');
+    await expect(frame.locator('#history')).toContainText(note);
+    await checkLayout(frame,expect);
+    await frame.locator('body').evaluate(()=>scrollTo(0,0));
+    await page.screenshot({path:testInfo.outputPath('owner-unlocked-checkin-390-light.png')});
+    expect(backend.vault.revision).toBe(2);
+    const stored=await cache(page),clear=JSON.parse(await crypto.open(stored.envelope,master,WORKSPACE,stored.key_epoch));
+    expect(clear.records).toHaveLength(1);
+    expect(clear.records[0]).toMatchObject({mood:7,energy:0,anxiety:3,note});
+    expect(stored.pending).toBe(false);
+    for (const serialized of [JSON.stringify(stored),JSON.stringify(backend.requests)]) {
+      expect(serialized).not.toContain(note);expect(serialized).not.toContain(master);
+    }
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#sheet')).toBeVisible();
+    await expect(frame.locator('#report')).toContainText('7.0 / 10');
+    await expect(frame.locator('#report')).toContainText('0.0 / 10');
+    await expect(frame.locator('#report')).not.toContainText(note);
+    await page.screenshot({path:testInfo.outputPath('owner-report-preview-390-light.png')});
+    expect(await frame.locator('body').evaluate(()=>location.origin===parent.location.origin)).toBe(true);
+    await expect(page).toHaveURL(/\/\?owner=1$/);
+    await page.reload();
+    frame=await openPrivate(page,expect);
+    await expect(frame.locator('#gateTitle')).toBeFocused();
+    await frame.locator('#pass').fill(crypto.generateMasterKey());
+    await frame.locator('#enter').click();
+    await expect(frame.locator('#content')).toBeHidden();
+    await expect(frame.locator('#status')).toContainText('Could not');
+    await frame.locator('#pass').fill(master);
+    await frame.locator('#enter').click();
+    await expect(frame.locator('#history')).toContainText(note);
+    const persisted=await cache(page);
+    expect(JSON.parse(await crypto.open(persisted.envelope,master,WORKSPACE,persisted.key_epoch)).records).toHaveLength(1);
+  });
+
+  test('owner vault retains offline edits through reopening and synchronizes them once connected',async({page},testInfo)=>{
+    const master=crypto.generateMasterKey(),backend=await installBackend(page,{master});
+    await boot(page,{theme:'dark',width:320});
+    await page.emulateMedia({colorScheme:'light'});
+    let frame=await openPrivate(page,expect);
+    await unlock(frame,master,expect);
+    await expect(frame.locator('html')).toHaveAttribute('data-theme','dark');
+    backend.offline=true;
+    const note='SYNTHETIC OFFLINE NOTE: preserve this pending edit.';
+    await saveRating(frame,{mood:4,energy:2,anxiety:1,note});
+    await expect(frame.locator('#syncStatus')).toHaveAttribute('data-state','offline');
+    await checkLayout(frame,expect);
+    await frame.locator('#syncStatus').scrollIntoViewIfNeeded();
+    await page.screenshot({path:testInfo.outputPath('owner-offline-pending-320-dark.png')});
+    const pending=await cache(page);
+    expect(pending.pending).toBe(true);expect(backend.vault.revision).toBe(1);
+    expect(JSON.parse(await crypto.open(pending.envelope,master,WORKSPACE,pending.key_epoch)).records[0].note).toBe(note);
+    await page.locator('#balance-private-dialog').getByRole('button',{name:'Close private check-ins',exact:true}).click();
+    frame=await openPrivate(page,expect);
+    await unlock(frame,master,expect);
+    await expect(frame.locator('#history')).toContainText(note);
+    await expect(frame.locator('#syncStatus')).toHaveAttribute('data-state','offline');
+    backend.offline=false;
+    await frame.locator('#syncNow').click();
+    await expect(frame.locator('#syncStatus')).toHaveAttribute('data-state','synced');
+    const saved=await cache(page);
+    expect(saved.pending).toBe(false);expect(backend.vault.revision).toBe(2);
+    const cloud=JSON.parse(await crypto.open(backend.vault.envelope,master,WORKSPACE,backend.vault.key_epoch));
+    expect(cloud.records).toHaveLength(1);expect(cloud.records[0].note).toBe(note);
+    expect(JSON.stringify(backend.requests)).not.toContain(note);
+    expect(JSON.stringify(backend.requests)).not.toContain(master);
+  });
+
+  test('one Balance key pairs a blank device and unlocks its private records without a second entry',async({page})=>{
+    const master=crypto.generateMasterKey(),record={id:'synthetic-existing-rating',when:stamp(),mood:6,energy:4,anxiety:0,note:'SYNTHETIC EXISTING NOTE'};
+    const backend=await installBackend(page,{master,records:[record]});
+    backend.authorized=false;
+    await boot(page,{paired:false,blank:true});
+    await page.locator('#syncStatus').click();
+    const connect=page.locator('#cloudConnect');
+    await connect.locator('[name=device]').fill('Fictional new phone');
+    await connect.locator('[name=mode]').selectOption('join');
+    await connect.locator('[name=code]').fill(master);
+    await connect.getByRole('button',{name:'Connect',exact:true}).click();
+    await expect(page.locator('#balance-studio')).toBeVisible();
+    await expect(page.locator('#balance-private-dialog')).toBeVisible();
+    const frame=page.frameLocator('#balance-private-dialog iframe');
+    await expect(frame.locator('#content')).toBeVisible();
+    await expect(frame.locator('#history')).toContainText(record.note);
+    await expect(frame.locator('#pass')).toHaveValue('');
+    await expect(frame.locator('#editor')).toBeFocused();
+    const joins=backend.requests.filter(request=>request.path.endsWith('/balance_vault_rpc')&&request.body.action==='join');
+    expect(joins.length).toBeGreaterThanOrEqual(1);
+    const derived=await crypto.deriveAccess(master);
+    expect(joins.every(request=>request.body.payload.code===derived)).toBe(true);
+    expect(JSON.stringify(backend.requests)).not.toContain(master);
+    expect(await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage))))).not.toContain(master);
+    const stored=await cache(page);
+    expect(JSON.stringify(stored)).not.toContain(master);
+    expect(JSON.parse(await crypto.open(stored.envelope,master,WORKSPACE,stored.key_epoch)).records[0]).toEqual(record);
+    await expect(page).toHaveURL(/\/\?owner=1$/);
+  });
+
+  test('ordinary cloud refresh preserves the open private draft without transferring it into everyday sync',async({page})=>{
+    const master=crypto.generateMasterKey(),backend=await installBackend(page,{master});
+    await boot(page);
+    const frame=await openPrivate(page,expect);
+    await unlock(frame,master,expect);
+    await expect.poll(()=>page.evaluate(()=>cloudStatus)).toBe('synced');
+    const before=await cache(page),note='SYNTHETIC UNSAVED PRIVATE DRAFT: keep inside this editor.';
+    await frame.locator('.scale.mood input[type=checkbox]').check();
+    await setRange(frame.locator('.scale.mood input[type=range]'),8);
+    await frame.locator('#noteDetails summary').click();
+    await frame.locator('#note').fill(note);
+    await page.evaluate(()=>{window.__ownerDraftFrame=document.querySelector('#balance-private-dialog iframe');});
+    backend.ordinary.log=[{id:'synthetic-remote-moment',name:'Fictional remote ordinary change',cat:'Other',day:new Date().toISOString().slice(0,10),intention:0}];
+    backend.ordinaryRevision++;
+    await page.evaluate(async()=>{await syncCloud();});
+    await expect.poll(()=>page.evaluate(()=>state.log.some(row=>row.id==='synthetic-remote-moment'))).toBe(true);
+    expect(await page.evaluate(()=>window.__ownerDraftFrame===document.querySelector('#balance-private-dialog iframe'))).toBe(true);
+    await expect(frame.locator('#note')).toHaveValue(note);
+    await expect(frame.locator('.scale.mood input[type=range]')).toHaveValue('8');
+    expect(await cache(page)).toEqual(before);
+    const ordinaryRequests=backend.requests.filter(request=>request.path.endsWith('/balance_rpc'));
+    expect(JSON.stringify(ordinaryRequests)).not.toContain(note);
+    expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).not.toContain(note);
+    await page.getByRole('button',{name:'Close private check-ins',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toBeHidden();
+    const studio=page.locator('#balance-studio');
+    await expect(studio.getByText('Fictional remote ordinary change',{exact:true})).toBeVisible();
+    await expect(studio.getByRole('link',{name:'Check in',exact:true})).toBeFocused();
+  });
+};
