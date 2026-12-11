@@ -136,3 +136,16 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 :root[data-theme=dark] #ratings .energy{--tone:#e1c175}
 :root[data-theme=dark] #ratings .anxiety{--tone:#e6a58b}
 @media(max-width:340px){#series label{font-size:.73rem}.trend-controls select{padding-inline:.25rem}}
+
+/* The history table and metric controls must fit the card, not expand its intrinsic width. */
+#ratings,#ratings #series,#ratings #history,#ratings #chart{min-width:0;min-inline-size:0;max-width:100%}
+#ratings .trend-controls,#ratings .trend-controls label,#ratings .trend-controls select{min-inline-size:0;max-width:100%}
+#ratings #series label{min-width:0;overflow-wrap:anywhere}
+#ratings #chart svg{display:block;max-width:100%;height:auto}
+#ratings #history table{width:100%;max-width:100%;table-layout:fixed}
+#ratings #history th,#ratings #history td{min-width:0;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#ratings #history th:first-child{width:32%}
+#ratings #history th:nth-child(2),#ratings #history th:nth-child(3),#ratings #history th:nth-child(4){width:15%}
+#ratings #history th:last-child{width:23%}
+#ratings #history .record-note{max-width:100%;overflow-wrap:anywhere}
+#ratings #history .record-edit,#ratings #history .record-remove{max-width:100%;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}

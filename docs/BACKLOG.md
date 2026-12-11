@@ -2,7 +2,7 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.33 candidate: private trends compact controls, metric-specific averages/counts, selected date scale and dark-mode colors. CI and dedicated-origin publication pending. Native packaging/haptics remain separate, not part of PWA release.
+- v0.13.33 candidate: private trends compact controls, metric-specific averages/counts, selected date scale and dark-mode colors. Initial Chromium and snapshot gates passed; narrow WebKit overflow corrected in candidate follow-up; rerun and dedicated-origin publication pending. Native packaging/haptics remain separate, not part of PWA release.
 
 - v0.13.32 merged in #69 (d13c434); both browser and snapshot gates passed. Owner reported seeing v0.13.32; exact live origin not independently verified.
 

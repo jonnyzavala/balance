@@ -189,7 +189,7 @@ module.exports=(test,expect)=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     const master=crypto.generateMasterKey();
     const records=[
-      {id:'one',when:'2026-12-05T10:00',mood:0,energy:null,anxiety:3},
+      {id:'one',when:'2026-12-05T10:00',mood:0,energy:null,anxiety:3,note:'FICTIONAL-LONG-NOTE-'.repeat(10)},
       {id:'two',when:'2026-12-05T15:00',mood:4,energy:null,anxiety:null},
       {id:'three',when:'2026-12-07T10:00',mood:8,energy:null,anxiety:5}
     ];
@@ -220,9 +220,20 @@ module.exports=(test,expect)=>{
     await frame.locator('#series input[value=mood]').check();
     await frame.locator('#chartMode').selectOption('daily');
     await frame.locator('#period').selectOption('7');
-    const geometry=await frame.locator('#ratings').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
-    expect(geometry.scroll).toBeLessThanOrEqual(geometry.width+1);
-    await page.screenshot({path:testInfo.outputPath('owner-trends-320-dark.png')});
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      const geometry=await frame.locator('#ratings').evaluate(el=>{
+        const container=el.getBoundingClientRect();
+        const padding=parseFloat(getComputedStyle(el).paddingRight);
+        return {width:el.clientWidth,scroll:el.scrollWidth,children:[...el.querySelectorAll('.trend-controls,#series,#chart,#history,table')].map(node=>{
+          const rect=node.getBoundingClientRect();return {element:node.id||node.tagName,left:rect.left,right:rect.right,available:container.right-padding};
+        })};
+      });
+      await page.screenshot({path:testInfo.outputPath('owner-trends-'+width+'-dark.png')});
+      expect(geometry.scroll,JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.width+1);
+      for(const child of geometry.children)expect(child.right,child.element).toBeLessThanOrEqual(child.available+1);
+    }
+    await expect(frame.locator('#history .record-note')).toContainText('FICTIONAL-LONG-NOTE-');
   });
 
   test('integrated Balance routes wellbeing shortcuts inside the same app without external navigation',async({page})=>{
