@@ -1,10 +1,10 @@
 # Balance development backlog
 
-## Current queue · v0.13.28 candidate
+## Current queue · v0.13.28 published
 
-The current source is based on merged v0.13.27 (#60). Use this section for active work; the dated checkpoints below are historical evidence, including requirements that have since been superseded.
+v0.13.28 is merged and live through PR #61 (`b03efd7`). Use this section for active work; the dated checkpoints below are historical evidence, including requirements that have since been superseded.
 
-### Implemented; release verification pending
+### Implemented and released
 
 - Compact Actions rows, stable grouping by saved intention, a one-at-a-time “This time” completion slider, and equal-width Tasks / Little Rituals / Adventures controls.
 - Standard Today chapter with a ten-second greeting and gradual change to Today, grouped date/day settings, restored home-before-dark target, adventures and opportunities higher in the page, bounded pending intentions, and four consistent fixed logging controls.
@@ -12,11 +12,11 @@ The current source is based on merged v0.13.27 (#60). Use this section for activ
 - Private `/#report` navigation through unlock, direct report dates, consistent shortcuts, and no text-field autofocus. Existing actual-rating edits, clinician agendas, selected report content, PDF/PNG and print are in the private source; publication is separate from GitHub Pages.
 - Outdoor minutes and missingness in the v2 lifestyle transfer; backward-compatible import, encrypted payload v4, complete-day-only comparisons and exclusion notes in optional reports. No automatic cross-origin transfer or inferred daylight exposure.
 
-### Finish this release
+### Verified release
 
-1. Complete full Chromium/WebKit regressions and inspect phone snapshots in both themes. Keep required `browser` and `snapshots` gates; fix failures without weakening them. Local Chromium (55/55) and Node (30/30) pass; required remote WebKit and snapshots remain release gates.
-2. Merge the verified candidate and verify the Pages release marker and complete offline asset set. The matching owner-only private source is published as version 5 (`3e65af5`, terminal deployment success); no audience change was made.
-3. Preserve the old device-test vault separately from actual personal check-ins. Their database names and authenticated scopes differ; do not migrate test rows or identify them by a rating-value heuristic. Retain the regression proving old ciphertext remains unchanged and test backups cannot enter the personal vault.
+- Required `browser` and `snapshots` gates passed for PR #61 head `ca51bd8`: Chromium 55 passed, WebKit 54 passed plus one existing offline-emulation skip, and Node 30 passed. Final WebKit and Chromium phone screenshots were reviewed in both themes.
+- Pages deployment succeeded, the live marker reports `0.13.28`, and all 14 shell/release/asset files match merged source hashes. The existing owner-only private source is published as version 5 (`3e65af5`, terminal deployment success).
+- The old device-test vault remains separate from actual personal check-ins. Distinct database names and authenticated scopes prevent accidental migration; regression verifies old ciphertext remains unchanged and test backups cannot enter the personal vault.
 
 ### Genuine remaining work
 

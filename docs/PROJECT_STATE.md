@@ -1,8 +1,8 @@
 # Balance — active handoff
 
-## v0.13.28 candidate · Compact daily use and report follow-through
+## v0.13.28 released · Compact daily use and report follow-through
 
-**Baseline:** v0.13.27, merged in PR #60 (`273ca64`). The work below is implemented in the candidate source; required GitHub CI, merging and Pages verification remain pending. The matching private site was independently published as version 5 from source `3e65af5`; the deployment returned terminal success on December 10, 2026. The current handoff and [active backlog](BACKLOG.md) supersede the archived checkpoints below.
+**Published:** v0.13.28 merged in [PR #61](https://github.com/jonnyzavala/balance/pull/61) as `b03efd7` on December 10, 2026. Pages deployment `48688498849` succeeded; the live release marker is `0.13.28`, and the shell, service worker and all 11 versioned assets match the merged source by SHA-256. The matching private site was independently published as version 5 from source `3e65af5`; its deployment returned terminal success with owner-only access unchanged. The current handoff and [active backlog](BACKLOG.md) supersede the archived checkpoints below.
 
 ### Current behavior
 
@@ -20,9 +20,9 @@ The audited hosted device-test source uses database `balance-review-ratings` and
 
 ### Verification and next action
 
-The final integrated Chromium run passed all 55 tests and the Node suite passed all 30 checks. The dedicated ritual editor now uses the same notched intention spectrum; changing its saved intention preserves prior logs, and forced refresh retains focus after logging. Actual screenshots were inspected at 320/390/430 px in both themes; identified label wrapping/overruns were corrected and rechecked. Required GitHub `browser` and `snapshots` checks and the deployed Pages marker remain pending. The matching private deployment succeeded. New coverage includes greeting timing, compact controls, required intention/pending history, editor focus, report routing and date synchronization, device-test isolation, and outdoor transfer/missingness/v4 persistence. Do not describe desktop WebKit as native iPhone acceptance.
+Required `browser` and `snapshots` checks passed on exact PR head `ca51bd8`: regression run `48688084598` and snapshot run `48688084568`. Chromium passed 55 tests; WebKit passed 54 with the pre-existing offline-service-worker emulation case skipped; all 30 Node checks passed. The final local Chromium run also passed 55/55. The dedicated ritual editor uses the same notched intention spectrum; changing its saved intention preserves prior logs, and forced refresh retains focus after logging. Actual Chromium screenshots were inspected at 320/390/430 px in both themes; final WebKit phone snapshots were also inspected at 320/390 px. Identified label wrapping/overruns were corrected and rechecked. New coverage includes greeting timing, compact controls, required intention/pending history, editor focus, report routing and date synchronization, device-test isolation, and outdoor transfer/missingness/v4 persistence. Desktop WebKit is not native iPhone acceptance.
 
-Next: complete required CI and merge, then verify the Pages release marker. Private publication is complete and owner-only access remains unchanged. Remaining product/acceptance work is listed in the active backlog; physical iPhone behavior, live providers, private multi-device sync and deeper dormant-code cleanup are not certified complete.
+Next: continue with installed-iPhone acceptance and live-provider/atmosphere verification from the active backlog, then incremental dormant-code cleanup. Private multi-device sync still needs its own identity, authorization and recovery design. Do not repeat the completed release or migrate the isolated device-test vault.
 
 ## Historical checkpoints
 
