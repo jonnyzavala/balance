@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Private trends visual clarity
+
+Use compact date-range and chart-view controls, independent metric selection and clearly labeled average-per-check-in cards with counts. Interactive chart axes span the selected calendar dates, with observed earliest date for All dates; individual readings use time-of-day positions. Only consecutive daily observations connect, and neither missing days nor missing metrics are invented. Show a zero as a valid rating. Keep report presentation and selection semantics independent. Preserve dark/light contrast, the encrypted vault and existing report export behavior.
+
 ## Private entry routing
 
 Wellbeing entry points must not automatically navigate to the old ChatGPT-authenticated report site. On the integrated dedicated origin, open check-ins, trends and reports internally without changing the main app URL; retain application-level device authorization and the Balance key. Older installations present a local transition dialog with a deliberate link to the public integrated app and an option to stay. Do not migrate or remove existing records automatically. Preserve the old vault and backup recovery separately. Mood includes a direct trends shortcut.

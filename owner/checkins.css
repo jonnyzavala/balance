@@ -116,3 +116,58 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 .scale-ticks b{white-space:nowrap;position:absolute;top:9px;left:0;transform:translateX(-50%);font-size:.75rem;line-height:1;font-weight:500;color:inherit}
 .scale-control input:disabled{opacity:.45;cursor:default}.scale-control input:disabled+.scale-ticks{opacity:.5}
 @media print{:root[data-theme=dark],:root[data-theme=dark] section{background:white;color:black}}
+
+/* Readable private trends: compact controls and distinct averages, with real date spacing. */
+.trend-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.trend-controls label{margin:0;font-size:.82rem;font-weight:600;min-width:0}
+.trend-controls select{width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px;margin-top:4px}
+#series{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:.65rem 0}
+#series label{display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;margin:0;font-size:.78rem;font-weight:600}
+#series input{margin:0;flex:0 0 auto;width:16px;height:16px}
+#chart .metric-summary{display:flex;gap:5px;align-items:stretch;margin:.35rem 0 .6rem}
+#chart .metric-card{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:.45rem .15rem;border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);border-radius:10px;background:color-mix(in srgb,var(--tone) 8%,transparent)}
+#chart .metric-card strong{font-size:.76rem;color:var(--tone)}
+#chart .metric-card b{font-size:1.2rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+#chart .metric-card b small{font-size:.64rem;font-weight:500}
+#chart .metric-card>small,.chart-caption{font-size:.75rem;color:inherit;opacity:.82}
+.chart-caption{margin:.5rem 0 .2rem}
+.chart-missing{margin:.15rem 0 .5rem}
+:root[data-theme=dark] #ratings .mood{--tone:#83c59a}
+:root[data-theme=dark] #ratings .energy{--tone:#e1c175}
+:root[data-theme=dark] #ratings .anxiety{--tone:#e6a58b}
+@media(max-width:340px){#series label{font-size:.73rem}.trend-controls select{padding-inline:.25rem}}
+
+/* The history table and metric controls must fit the card, not expand its intrinsic width. */
+#ratings,#ratings #series,#ratings #history,#ratings #chart{min-width:0;min-inline-size:0;max-width:100%}
+#ratings .trend-controls,#ratings .trend-controls label,#ratings .trend-controls select{min-inline-size:0;max-width:100%}
+#ratings #series label{min-width:0;overflow-wrap:anywhere}
+#ratings #chart svg{display:block;max-width:100%;height:auto}
+#ratings #history table{width:100%;max-width:100%;table-layout:fixed}
+#ratings #history th,#ratings #history td{min-width:0;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#ratings #history th:first-child{width:32%}
+#ratings #history th:nth-child(2),#ratings #history th:nth-child(3),#ratings #history th:nth-child(4){width:15%}
+#ratings #history th:last-child{width:23%}
+#ratings #history .record-note{max-width:100%;overflow-wrap:anywhere}
+#ratings #history .record-edit,#ratings #history .record-remove{max-width:100%;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Comparison controls and coverage share the compact private-trends hierarchy. */
+#lifestyle .comparison-controls{margin:.7rem 0;display:block;min-width:0;max-width:100%}
+#lifestyle .comparison-controls label{display:block;min-width:0;max-width:100%;margin:.4rem 0}
+#lifestyle .comparison-controls select{display:block;width:100%;min-width:0;max-width:100%}
+@media(min-width:480px){#lifestyle .comparison-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}#lifestyle .comparison-controls label{margin:0}}
+/* Prevent native select intrinsic sizing from extending beyond the grid in WebKit. */
+.trend-controls label{position:relative}
+.trend-controls select{appearance:none;-webkit-appearance:none;display:block;box-sizing:border-box;padding:0 1.5rem 0 .4rem;white-space:nowrap;text-overflow:ellipsis;background-color:transparent;color:inherit}
+.trend-controls label::after{content:'';position:absolute;right:.65rem;bottom:19px;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);pointer-events:none}
+.trend-controls select:focus-visible{outline:2px solid #386c68;outline-offset:-2px}
+@media(max-width:340px){.trend-controls select{padding-right:1.5rem}}
+#lifestyle .comparison-controls select{min-height:44px}
+#contextCoverage{margin:.4rem 0;color:inherit}
+#contextComparison{margin-top:.65rem}
+.comparison-coverage{padding:.5rem .6rem;border:1px solid #a5aaa966;border-radius:10px}
+.comparison-coverage p{margin:0 0 .25rem}
+.comparison-coverage progress{display:block;width:100%;height:6px;accent-color:#386c68}
+#lifestyle .compare-row{margin:.45rem 0;padding:.5rem .6rem}
+:root[data-theme=dark] #lifestyle .mood{--tone:#83c59a}
+:root[data-theme=dark] #lifestyle .energy{--tone:#e1c175}
+:root[data-theme=dark] #lifestyle .anxiety{--tone:#e6a58b}

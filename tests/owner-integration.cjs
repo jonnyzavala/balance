@@ -159,9 +159,16 @@ async function setRange(control,value) {
   for (let step=0;step<value;step++) await control.press('ArrowRight');
 }
 async function checkLayout(frame,expect,primary='#saveRating') {
-  const size=await frame.locator('html').evaluate(element=>({width:element.scrollWidth,body:document.body.scrollWidth,viewport:element.clientWidth}));
-  expect(size.width).toBeLessThanOrEqual(size.viewport+1);
-  expect(size.body).toBeLessThanOrEqual(size.viewport+1);
+  const size=await frame.locator('html').evaluate(element=>{
+    const viewport=element.clientWidth;
+    const overflowing=[...document.body.querySelectorAll('*')].filter(node=>!node.closest('svg,select option')&&node.getClientRects().length).map(node=>{
+      const r=node.getBoundingClientRect(),style=getComputedStyle(node);
+      return {element:node.id||node.tagName,left:Math.round(r.left),right:Math.round(r.right),scroll:node.scrollWidth,client:node.clientWidth,display:style.display};
+    }).filter(n=>n.right>viewport+1||n.left<-1||n.scroll>n.client+3).slice(0,30);
+    return {width:element.scrollWidth,body:document.body.scrollWidth,viewport,overflowing};
+  });
+  expect(size.width,JSON.stringify(size)).toBeLessThanOrEqual(size.viewport+1);
+  expect(size.body,JSON.stringify(size)).toBeLessThanOrEqual(size.viewport+1);
   const control=await frame.locator(primary).boundingBox();
   expect(control.height).toBeGreaterThanOrEqual(44);
   expect(control.width).toBeGreaterThanOrEqual(44);
@@ -185,6 +192,86 @@ async function unlock(frame,master,expect) {
 }
 
 module.exports=(test,expect)=>{
+  test('private trends preserve the selected date scale, true zero and missing values',async({page},testInfo)=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    const master=crypto.generateMasterKey();
+    const records=[
+      {id:'one',when:'2026-12-05T10:00',mood:0,energy:null,anxiety:3,note:'FICTIONAL-LONG-NOTE-'.repeat(10)},
+      {id:'two',when:'2026-12-05T15:00',mood:4,energy:null,anxiety:null},
+      {id:'three',when:'2026-12-07T10:00',mood:8,energy:null,anxiety:5}
+    ];
+    await installBackend(page,{master,records});
+    await boot(page,{paired:true,width:320,theme:'dark'});
+    const frame=await openPrivate(page,expect);
+    await unlock(frame,master,expect);
+    await frame.getByRole('link',{name:'Trends',exact:true}).click();
+    const chart=frame.locator('#chart');
+    await expect(chart.locator('.metric-card.mood')).toContainText('4.0');
+    await expect(chart.locator('.metric-card.mood')).toContainText('3 rated');
+    await expect(chart.locator('.metric-card.energy')).toContainText('0 rated');
+    await expect(chart.locator('.metric-card.energy b')).toHaveText('—');
+    await expect(chart.locator('circle.mood')).toHaveCount(2);
+    await expect(chart.locator('.trace.mood')).toHaveCount(0);
+    await expect(chart.locator('svg')).toContainText('2026-12-04');
+    await expect(chart.locator('svg')).toContainText('2026-12-10');
+    const points=()=>chart.locator('circle.mood').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('cx'))));
+    expect(await points()).toEqual([74,170]);
+    await frame.locator('#period').selectOption('30');
+    expect((await points())[1]-(await points())[0]).toBeCloseTo(288*2/29,5);
+    await frame.locator('#chartMode').selectOption('individual');
+    await expect(chart.locator('circle.mood')).toHaveCount(3);
+    await expect(chart.locator('circle.mood[cy="122"]')).toHaveCount(1);
+    await frame.locator('#series input[value=mood]').uncheck();
+    await expect(chart.locator('circle.mood')).toHaveCount(0);
+    await expect(chart.locator('.metric-card.mood')).toHaveCount(0);
+    await frame.locator('#series input[value=mood]').check();
+    await frame.locator('#chartMode').selectOption('daily');
+    await frame.locator('#period').selectOption('7');
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      const geometry=await frame.locator('#ratings').evaluate(el=>{
+        const container=el.getBoundingClientRect();
+        const style=getComputedStyle(el);
+        const left=container.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft);
+        const right=container.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight);
+        const children=[...el.querySelectorAll('*')].filter(node=>!node.closest('svg,select option')&&node.getClientRects().length).map(node=>{
+          const rect=node.getBoundingClientRect();
+          return {element:node.id||node.tagName,left:rect.left,right:rect.right};
+        });
+        return {width:el.clientWidth,borderBox:el.offsetWidth,scroll:el.scrollWidth,
+          documentWidth:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,
+          left,right,overflow:children.filter(child=>child.left<left-1||child.right>right+1)};
+      });
+      await page.screenshot({path:testInfo.outputPath('owner-trends-'+width+'-dark.png')});
+      // WebKit can report the border-box width as scrollWidth even when the
+      // content fits. Check the actual rendered descendants AND viewport.
+      expect(geometry.scroll,JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.borderBox+1);
+      expect(geometry.overflow,JSON.stringify(geometry)).toEqual([]);
+      expect(geometry.documentScroll,JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.documentWidth+1);
+    }
+    await expect(frame.locator('#history .record-note')).toContainText('FICTIONAL-LONG-NOTE-');
+    await expect(frame.locator('#contextCoverage')).toBeVisible();
+    await expect(frame.locator('#contextCoverage')).toHaveText('No lifestyle summaries imported yet.');
+    await frame.locator('#compareMetric').selectOption('energy');
+    await frame.locator('#compareFactor').selectOption('outdoorMinutes');
+    await expect(frame.locator('#contextComparison')).toContainText('Import summaries');
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      const comparison=await frame.locator('#lifestyle .comparison-controls').evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        return {left:bounds.left,right:bounds.right,controls:[...el.querySelectorAll('select')].map(node=>{
+          const r=node.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height};
+        })};
+      });
+      for(const control of comparison.controls){
+        expect(control.left).toBeGreaterThanOrEqual(comparison.left-1);
+        expect(control.right).toBeLessThanOrEqual(comparison.right+1);
+        expect(control.height).toBeGreaterThanOrEqual(44);
+      }
+      await checkLayout(frame,expect);
+    }
+  });
+
   test('integrated Balance routes wellbeing shortcuts inside the same app without external navigation',async({page})=>{
     const outgoing=[];
     await page.route('https://**.chatgpt.site/**',route=>{outgoing.push(route.request().url());return route.abort();});
