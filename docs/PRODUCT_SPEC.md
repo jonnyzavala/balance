@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Environmental polish
+
+Use distinct morning, daylight, sunset, night and cozy-rain palettes in the compact solar card. Decorative clouds, stars and rain with warm window light must not imply a forecast or change the real clock, sunrise, sunset or work shift calculations. Keep the luminous countdown, feathered orb glow, accessible labels, reduced-motion behavior and existing visual theme controls. No restored world or collectible mechanics.
+
 ## Report selection review
 
 Show the number of check-ins, explicitly selected clinician topics and selected lifestyle factors before preparing the report. Range-scoped Include all/Exclude all controls affect only the report selection for currently displayed dates, never underlying records or selections outside the range. Clinician topics remain individually opted in. Clear review counts on lock, retain PDF/PNG and explicit sharing, and keep private notes and appointment narratives out of exports.

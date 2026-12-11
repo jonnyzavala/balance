@@ -1,5 +1,43 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  test('solar atmosphere changes without changing real daylight or shift timing',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,7,30));
+    await page.setViewportSize({width:390,height:844});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),solar=studio.locator('.landscape:not([data-scene=shift])');
+    const backgrounds=[];
+    for(const [hour,minute,phase,night] of [[7,30,'morning',false],[12,0,'day',false],[16,0,'sunset',false],[19,0,'night',true]]){
+      await page.clock.setFixedTime(new Date(2026,11,10,hour,minute));
+      await page.reload();
+      await expect(solar).toHaveAttribute('data-atmosphere',phase);
+      await expect(solar).toHaveAttribute('data-daylight',String(!night));
+      await expect(solar.locator('.arc')).toHaveAttribute('aria-label',night?'Night progress':'Daylight progress');
+      await expect(solar.locator('.night-stars')).toHaveCount(night?1:0);
+      await expect(solar.locator('.sky-reading h2')).toHaveText(await page.evaluate(()=>{const c=daylightContext();return shiftDuration(c.night?(c.minutes<c.start?c.start-c.minutes:1440-c.minutes+c.start):c.end-c.minutes);}));
+      backgrounds.push(await solar.evaluate(el=>getComputedStyle(el).backgroundImage));
+    }
+    expect(new Set(backgrounds).size).toBe(4);
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.evaluate(()=>commit(()=>{state.mode='rain'}));
+    await page.reload();
+    await expect(solar).toHaveAttribute('data-atmosphere','rain');
+    await expect(solar).toHaveAttribute('data-daylight','true');
+    await expect(solar.locator('.rain-lines path')).toHaveCount(22);
+    await expect(solar.locator('.retreat-window')).toHaveCount(1);
+    await expect(solar.locator('.sky-reading h2')).toHaveText(await page.evaluate(()=>{const c=daylightContext();return shiftDuration(c.end-c.minutes)}));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(solar.locator('.rain-lines')).toHaveCSS('animation-name','none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await expect(solar.locator('.rain-lines')).toHaveCSS('animation-name','scene-rain');
+    await page.evaluate(()=>saveWorkShift({day:date(),start:'09:00',end:'21:30'}));
+    await page.reload();
+    const shift=studio.locator('.landscape[data-scene=shift]');
+    await expect(shift).toHaveAttribute('data-atmosphere','shift');
+    await expect(shift.locator('.rain-lines,.night-stars')).toHaveCount(0);
+    await expect(solar).toHaveAttribute('data-atmosphere','rain');
+    expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  });
+
   test('older Balance installation never silently navigates to a login site from wellbeing shortcuts',async({page})=>{
     await page.setViewportSize({width:320,height:568});
     const outgoing=[];
