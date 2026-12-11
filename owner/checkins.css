@@ -171,3 +171,13 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 :root[data-theme=dark] #lifestyle .mood{--tone:#83c59a}
 :root[data-theme=dark] #lifestyle .energy{--tone:#e1c175}
 :root[data-theme=dark] #lifestyle .anxiety{--tone:#e6a58b}
+
+/* Report review and range-scoped selection: retain separate sensitive-topic opt-in. */
+.report-entry-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.report-entry-tools button{min-width:0;max-width:100%;min-height:44px;padding:.35rem .45rem;border-radius:10px;font-size:.85rem;overflow-wrap:anywhere}
+#reportEntries>.quiet{margin:.4rem 0;font-size:.76rem}
+.report-review{border:1px solid #66958d88;border-radius:12px;padding:.65rem;margin:.65rem 0}
+.report-review h3{font-size:.9rem;margin:0 0 .35rem;color:inherit}
+#reportSelectionSummary{margin:0;font-size:.83rem;font-weight:600;overflow-wrap:anywhere}
+.report-review .quiet{font-size:.78rem;margin:.35rem 0 0}
+#reportSections label{min-height:44px}

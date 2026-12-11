@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Report selection review
+
+Show the number of check-ins, explicitly selected clinician topics and selected lifestyle factors before preparing the report. Range-scoped Include all/Exclude all controls affect only the report selection for currently displayed dates, never underlying records or selections outside the range. Clinician topics remain individually opted in. Clear review counts on lock, retain PDF/PNG and explicit sharing, and keep private notes and appointment narratives out of exports.
+
 ## Private trends visual clarity
 
 Use compact date-range and chart-view controls, independent metric selection and clearly labeled average-per-check-in cards with counts. Interactive chart axes span the selected calendar dates, with observed earliest date for All dates; individual readings use time-of-day positions. Only consecutive daily observations connect, and neither missing days nor missing metrics are invented. Show a zero as a valid rating. Keep report presentation and selection semantics independent. Preserve dark/light contrast, the encrypted vault and existing report export behavior.
