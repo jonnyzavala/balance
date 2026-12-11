@@ -465,7 +465,7 @@ test('new Balance manages rituals without rewriting their past activity',async({
 test('new Balance can undo a removed moment without rolling back later saves',async({page})=>{
   await page.clock.setFixedTime(new Date(2026,11,10,12));
   await boot(page,'light',false,true,'/?design=new');
-  await page.evaluate(()=>commit(()=>state.log.unshift({id:'undo-example',name:'Fictional linked walk',cat:'Foundation',source:'ritual:r',day:date(),intention:3,duration:21})));
+  await page.evaluate(()=>commit(()=>{state.log=state.log.map(row=>({...row,day:addDateDays(date(),-1)}));state.log.unshift({id:'undo-example',name:'Fictional linked walk',cat:'Foundation',source:'ritual:r',day:date(),intention:3,duration:21});}));
   await page.reload();
   const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'}), editor=studio.getByRole('dialog');
   await nav.getByRole('button',{name:'Balance',exact:true}).click();
@@ -936,7 +936,7 @@ test('compact masthead exposes version, emblem, sync and settings section entry 
   const version=studio.getByRole('button',{name:'Version history and updates'});
   await expect(version).toContainText('v'+release);
   await version.click();await expect(page.locator('#changes')).toBeVisible();
-  await expect(page.locator('#changes')).toContainText('Daylight, sound, names');
+  await expect(page.locator('#changes .latest-release')).toContainText('v'+release);await expect(page.locator('#changes .latest-release li').first()).not.toBeEmpty();
   await page.locator('#changes').getByRole('button',{name:'Close',exact:true}).click();
   await studio.getByRole('button',{name:'View the Balance emblem'}).click();await expect(page.locator('#brandDialog')).toBeVisible();
   await page.locator('#brandDialog').getByRole('button',{name:'Close',exact:true}).click();
