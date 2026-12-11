@@ -563,7 +563,7 @@ test('active Balance excludes fictional workbook assets and only links private c
   await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
   await expect(studio.getByRole('link',{name:/Wellbeing.*reports/})).toHaveCount(0);
   await studio.getByRole('button',{name:'Mood',exact:true}).click();
-  await expect(studio.getByRole('link',{name:/Open my check-ins/})).toHaveAttribute('href','https://balance-personal-checkins.wintry-orbit-6576.chatgpt.site/');
+  await expect(studio.getByRole('link',{name:/Open my check-ins/})).toHaveAttribute('href','#private-check-in');
   expect(requests.some(url=>/\/(?:wellbeing(?:-demo)?\.(?:html|js|css)|appointments-demo\.(?:js|css)|report\.(?:js|css))$/.test(url))).toBe(false);
 });
 

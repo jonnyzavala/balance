@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Private entry routing
+
+Wellbeing entry points must not automatically navigate to the old ChatGPT-authenticated report site. On the integrated dedicated origin, open check-ins, trends and reports internally without changing the main app URL; retain application-level device authorization and the Balance key. Older installations present a local transition dialog with a deliberate link to the public integrated app and an option to stay. Do not migrate or remove existing records automatically. Preserve the old vault and backup recovery separately. Mood includes a direct trends shortcut.
+
 ## Insights visual parity
 
 Activity Patterns uses a compact label column and aligned seven-day matrix with distinct muted activity colors. Days without entries remain neutral and do not imply inactivity. Workday and exception markers have accurate legends. Sleep timeline uses rounded blue shared-bedtime bars, purple separate-bedtime bars and neutral unspecified bars; missing/incomplete nights remain blank. Match legends and actual colors in both themes. Preserve calculations, actual data and the horizontal intention indicator.

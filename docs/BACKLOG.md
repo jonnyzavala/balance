@@ -2,7 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.31 candidate: compact aligned activity matrix, consistent workday legend and reference sleep palette; new visual/geometry regressions pending CI. Dedicated site and native iPhone acceptance remain separate.
+- v0.13.32 candidate: eliminate automatic redirects to legacy login-protected private report site; internal check-in, trends and report routing on dedicated origin; explicit transition for older installs. Verify both configurations and publish dedicated app separately before claiming live delivery.
+
+- v0.13.31 merged in #68 (19e9c82); both browser and snapshot gates passed. Dedicated-site publication remains unverified.
 
 - Packaging cleanup merged in #66 (67520a1); browser and snapshot gates passed. Future dedicated-site publication remains separate.
 - v0.13.30 merged in #67 (e4714dc); both browser and snapshot gates passed. Dedicated-site publication remains unverified.
