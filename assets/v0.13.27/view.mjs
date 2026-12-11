@@ -39,18 +39,23 @@ function amount(set,n) {
 }
 
 function weekly(set,partner) {
-  const channels=['Me','Us',partner];
+  const channels=['Me','Us',partner],shares=channels.map((_,i)=>amount(set,i));
+  const legend=channels.map((name,i)=>'<div class="tone-'+groups[i]+'"><dt>'+html(name)+'</dt><dd>'+(shares[i]===null?'—':shares[i]+'%')+'</dd></div>').join('');
+  const description=set.total?channels.map((name,i)=>name+' '+shares[i]+'%').join(', '):'No rated moments';
   return '<section class="folio berry">'+panelHead('balance','Where your moments went','<small>Last 7 days</small>')+
-    '<dl class="triplet">'+channels.map((name,i)=>{
-      const share=amount(set,i);return '<div class="tone-'+groups[i]+'"><dt>'+html(name)+'</dt><dd>'+(share===null?'—':share+'%')+'</dd><span aria-hidden="true"><i style="--length:'+ (share ?? 0) +'%"></i></span></div>';
-    }).join('')+'</dl><p class="short-note">'+(set.rated?set.rated+' rated '+(set.rated===1?'moment':'moments'):'No rated moments yet')+'</p></section>';
+    '<div class="moment-distribution"><dl class="moment-legend">'+legend+'</dl><div class="moment-stacked-bar" role="img" aria-label="'+html(description)+'" data-empty="'+!set.total+'">'+
+    (set.total?channels.map((name,i)=>'<span class="tone-'+groups[i]+'" data-share="'+shares[i]+'" style="--share:'+(100*set.distribution[i]/set.total)+'%" title="'+html(name+' '+shares[i]+'%')+'"></span>').join(''):'')+
+    '</div></div><p class="short-note">'+(set.rated?set.rated+' rated '+(set.rated===1?'moment':'moments'):'No rated moments yet')+(set.unknown?' · '+set.unknown+' unrated (not included)':'')+'</p></section>';
 }
 function sky(s,secondary=false) {
   const p=Math.min(1, Math.max(0, s.p||0));
   const markerX=24+264*p, markerY=100-280*p*(1-p);
   const mode=s.mode === 'shift' ? 'shift' : s.mode === 'rain' ? 'rain' : s.moon ? 'night' : 'sun';
-  return '<section class="landscape'+(secondary?' companion-scene':'')+'" data-scene="'+mode+'" data-phase="'+html(s.mode)+'"><strong class="scene-title">'+(mode==='shift'?'Work shift':'Solar Powered')+'</strong><div class="sky-reading"><p class="eyebrow">'+html(mode==='sun'?'Remaining daylight':s.label)+'</p><h2>'+html(s.duration)+'</h2><p>'+html(s.caption)+'</p></div><div class="sky-symbol">'+svg(mode==='shift'?'shift':s.moon?'moon':'sun')+'</div>'+
-    '<svg class="arc" viewBox="0 0 312 111" role="img" aria-label="'+(mode==='shift'?'Shift progress':s.moon?'Night progress':'Daylight progress')+'"><path class="ridge far" d="M0 108 32 84 65 96 112 68 155 94 185 72 223 87 260 66 312 98V111H0Z"/><path class="ridge near" d="M0 105 44 98 79 102 125 90 170 102 201 91 257 101 281 89 312 97V111H0Z"/><path class="arc-guide" d="M24 100 Q156 -40 288 100"/><path class="arc-done" d="M24 100 Q156 -40 288 100" pathLength="1" stroke-dasharray="'+p+' 1"/><circle class="light-halo" cx="'+markerX+'" cy="'+markerY+'" r="14"/>'+
+  const daylight=mode!=='shift'&&!s.moon;
+  const glowId='orb-glow-'+(secondary?'companion':'primary');
+  const glow='<defs><radialGradient id="'+glowId+'"><stop offset="0%" stop-color="var(--orb-flare)" stop-opacity="1"/><stop offset="30%" stop-color="var(--orb-flare)" stop-opacity=".78"/><stop offset="65%" stop-color="var(--orb-flare)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--orb-flare)" stop-opacity="0"/></radialGradient></defs><rect class="light-halo" x="'+(markerX-29)+'" y="'+(markerY-29)+'" width="58" height="58" fill="url(#'+glowId+')"/>';
+  return '<section class="landscape'+(secondary?' companion-scene':'')+'" data-scene="'+mode+'" data-daylight="'+daylight+'" data-phase="'+html(s.mode)+'"><strong class="scene-title">'+(mode==='shift'?'Work shift':'Solar Powered')+'</strong><div class="sky-reading"><p class="eyebrow">'+html(mode==='sun'?'Remaining daylight':s.label)+'</p><h2>'+html(s.duration)+'</h2><p>'+html(s.caption)+'</p></div><div class="sky-symbol">'+svg(mode==='shift'?'shift':s.moon?'moon':'sun')+'</div>'+
+    '<svg class="arc" viewBox="0 0 312 111" role="img" aria-label="'+(mode==='shift'?'Shift progress':s.moon?'Night progress':'Daylight progress')+'"><path class="ridge far" d="M0 108 32 84 65 96 112 68 155 94 185 72 223 87 260 66 312 98V111H0Z"/><path class="ridge near" d="M0 105 44 98 79 102 125 90 170 102 201 91 257 101 281 89 312 97V111H0Z"/><path class="arc-guide" d="M24 100 Q156 -40 288 100"/><path class="arc-done" d="M24 100 Q156 -40 288 100" pathLength="1" stroke-dasharray="'+p+' 1"/>'+glow+
     (s.moon?'<path class="light-body" d="M2 -8 A9 9 0 1 0 8 5 A8 8 0 0 1 2 -8Z" transform="translate('+markerX+' '+markerY+')"/>':'<circle class="light-body" cx="'+markerX+'" cy="'+markerY+'" r="7"/>')+
     '</svg><div class="arc-notes"><span>'+html(s.start||'')+'</span><span>'+html(s.end||'')+'</span></div></section>';
 }

@@ -1,5 +1,9 @@
 # Balance development backlog
 
+## v0.13.27 candidate · Requested visual polish
+- Luminous pale-gold daylight countdown, borderless orb and radial gradient glow; one proportional weekly Me/Us/Partner ribbon with colored percentages above and names below. Unrated counts remain visible and excluded from shares. CI pending, including corrected legacy cleanup preflight.
+- Next: self-reported daylight duration, continued legacy code/style audit, native feedback and private-host verification.
+
 ## v0.13.27 candidate · Retire active legacy shell dependencies
 - Remove fictional wellbeing links, scripts/styles and offline cache entries from the current app; archive releases remain immutable and direct synthetic archive tests are retained. Remove obsolete navigation, flex/day-detail dialogs and their retired routes. Returning installations keep bootstrap hidden while the active module loads; first-run and protected recovery remain explicit. Startup animation targets the active emblem. New browser regressions cover absence of retired assets, cold start, setup and recovery. v0.13.26 (#59) merged; Chromium, WebKit and snapshots passed.
 - Pending: deeper dead-code/style audit of shared runtime, native device launch/feedback acceptance, self-reported daylight duration, private deployment and final visual acceptance. No state/sync schema changes.

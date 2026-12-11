@@ -77,8 +77,8 @@ small {color:var(--quiet)}
 .ridge {fill:currentColor}
 .ridge.far {opacity:.13}
 .ridge.near {opacity:.25}
-.light-halo {fill:var(--orb-flare);filter:blur(5px);animation:breathe 5s ease-in-out infinite;transform-origin:center;opacity:.84}
-.light-body {fill:var(--orb);stroke:var(--scene-ink);stroke-width:.5}
+.light-halo {animation:breathe 5s ease-in-out infinite;opacity:.9}
+.light-body {fill:var(--orb);stroke:none}
 @keyframes breathe {50% {opacity:.38}}
 @media (prefers-reduced-motion:reduce) {.light-halo {animation:none}}
 .arc-notes {display:flex;justify-content:space-between;grid-column:1/-1;padding:7px 17px 10px}
@@ -98,12 +98,6 @@ small {color:var(--quiet)}
 .card-heading small {font-size:.73rem;text-align:right}
 .section-heading h2 {font-size:1.12rem}
 .section-heading > span {font-size:.76rem;color:var(--quiet);flex:none}
-.triplet {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
-.triplet div {display:grid;min-width:0;align-content:start}
-.triplet dt {font-size:.77rem;color:var(--quiet);overflow-wrap:anywhere}
-.triplet dd {grid-row:1;font-size:clamp(1.32rem,6vw,2.1rem);font-weight:780;line-height:1.12;letter-spacing:-.055em;color:var(--tone)}
-.triplet span {margin-top:6px;background:var(--line);border-radius:20px;height:3px;overflow:hidden}
-.triplet i {display:block;height:100%;width:var(--length);background:var(--tone)}
 .short-note {font-size:.76rem;color:var(--quiet);margin-top:9px}
 .recent {padding:10px 1px 2px;border-bottom:1px solid var(--line)}
 :is(.recent,.agenda-list,.directions) li {display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-height:34px;padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -197,7 +191,7 @@ dialog input[type=range]:disabled {opacity:.4}
 .form-error {font-size:.82rem;color:var(--pink)}
 @media (min-width:590px) {.grid-today {grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:start}}
 @media (max-width:355px) {.masthead small{display:none}.chapter .primary {padding-inline:8px}.calendar-head .bare {min-width:40px}}
-@media (forced-colors:active) {.primary,.date[aria-pressed=true] > span:first-child {border-color:ButtonText}.scale,.triplet span {border:1px solid CanvasText}}
+@media (forced-colors:active) {.primary,.date[aria-pressed=true] > span:first-child {border-color:ButtonText}.scale,.moment-stacked-bar {border:1px solid CanvasText}}
 
 /* One reading order across editors: essentials, optional details, then actions. */
 .day-type {border:1px solid color-mix(in srgb,var(--gold) 34%,var(--line));min-height:44px}
@@ -271,7 +265,7 @@ dialog[data-editor=flex] {--accent:var(--green);--tint:var(--green-paper)}
 .scenes {display:grid;gap:10px}
 .landscape {isolation:isolate}
 .landscape .arc {height:clamp(100px,31vw,172px)}
-.landscape .light-halo {filter:blur(7px);r:17px}
+.landscape .light-halo {pointer-events:none}
 .landscape .arc-done {opacity:.84}
 .landscape .arc-notes {min-height:27px;align-items:center}
 .companion-scene {border-radius:18px}
@@ -524,3 +518,25 @@ dialog[data-editor=preferences] .preference-toggle[aria-pressed=true]{border-col
 .sound-preview-native{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .sound-preview-native button{justify-content:flex-start;padding-inline:6px}
 .reset-local{color:var(--pink);border-color:var(--pink)}
+
+/* One proportional ribbon. Equal-width legend columns keep tiny shares readable. */
+.moment-distribution{position:relative;margin-top:12px;display:grid;grid-template-rows:auto 10px auto;gap:6px}
+.moment-legend,.moment-legend>div{display:contents}
+.moment-distribution{grid-template-columns:repeat(3,minmax(0,1fr))}
+.moment-legend dt,.moment-legend dd{text-align:center;min-width:0;overflow-wrap:anywhere}
+.moment-legend dt{grid-row:3;font-size:.76rem;color:var(--quiet)}
+.moment-legend dd{grid-row:1;font-size:clamp(1.18rem,5vw,1.65rem);font-weight:780;letter-spacing:-.045em;line-height:1.12;color:var(--tone)}
+.moment-legend>div:nth-child(1)>*{grid-column:1}
+.moment-legend>div:nth-child(2)>*{grid-column:2}
+.moment-legend>div:nth-child(3)>*{grid-column:3}
+.moment-stacked-bar{grid-row:2;grid-column:1/-1;display:flex;overflow:hidden;border-radius:999px;background:var(--line);height:10px;min-width:0}
+.moment-stacked-bar span{display:block;flex:0 0 var(--share);min-width:0;background:var(--tone)}
+/* Luminous daytime countdown with a warm atmospheric contrast field, not dark ink. */
+.landscape[data-daylight=true]{--daylight-reading:#fff5cf;--orb:#ffdf79;--orb-flare:#ffcb62}
+:host(:not([data-theme=dark])) .landscape[data-daylight=true]{background:linear-gradient(180deg,transparent 34%,#785238 74%,#785238 100%),radial-gradient(ellipse at 70% 40%,var(--scene-horizon),transparent 62%),var(--scene-sky)}
+.landscape[data-daylight=true] .sky-reading{color:#fff5cf}
+.landscape[data-daylight=true] .arc-notes{color:var(--scene-ink)}
+.landscape[data-daylight=true] .sky-reading h2{color:var(--daylight-reading);text-shadow:0 1px 2px #50361e,0 0 10px #ffd677;animation:sunlit-countdown 5s ease-in-out infinite}
+@keyframes sunlit-countdown{0%,100%{text-shadow:0 1px 2px #50361e,0 0 5px #ffdc83}50%{text-shadow:0 1px 2px #50361e,0 0 16px #ffdb82}}
+@media(prefers-reduced-motion:reduce){.landscape[data-daylight=true] .sky-reading h2{animation:none}}
+@media(forced-colors:active){.moment-stacked-bar span{forced-color-adjust:none}.landscape[data-daylight=true] .sky-reading h2{color:CanvasText;text-shadow:none}}

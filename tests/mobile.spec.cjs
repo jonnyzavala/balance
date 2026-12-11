@@ -1025,3 +1025,32 @@ test('fresh setup and unreadable records retain explicit protected recovery path
   await expect(page.locator('#balance-studio')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).profile.name)).toBe('Demo');
 });
+
+test('daylight is luminous without an outlined sun, and weekly moments share one proportional ribbon',async({page})=>{
+  await page.clock.setFixedTime(new Date(2026,11,10,12));
+  await page.setViewportSize({width:320,height:700});
+  await boot(page,'light',false,true);
+  await page.evaluate(()=>commit(()=>{
+    state.workDays=[];state.workShifts={};state.mode='morning';
+    state.log=Array.from({length:11},(_,i)=>({id:'ribbon-'+i,name:'Fictional moment',cat:'Other',day:date(),intention:i===10?null:i<1?0:i<4?5:10}));
+  }));
+  await page.reload();
+  const studio=page.locator('#balance-studio'),scene=studio.locator('.landscape[data-daylight=true]');
+  await expect(scene).toBeVisible();
+  await expect(scene.locator('.sky-reading h2')).toHaveCSS('color','rgb(255, 245, 207)');
+  await expect(scene.locator('.light-body')).toHaveCSS('stroke','none');
+  await expect(scene.locator('radialGradient stop').last()).toHaveAttribute('stop-opacity','0');
+  await expect(scene.locator('rect.light-halo')).toHaveCount(1);
+  const bar=studio.locator('.moment-stacked-bar');
+  await expect(bar).toHaveCount(1);
+  await expect(bar.locator('[data-share]')).toHaveCount(3);
+  expect(await bar.locator('[data-share]').evaluateAll(els=>els.map(el=>Number(el.dataset.share)))).toEqual([10,30,60]);
+  const geometry=await bar.evaluate(el=>({width:el.getBoundingClientRect().width,segments:[...el.children].map(c=>c.getBoundingClientRect().width)}));
+  for(let i=0;i<3;i++)expect(geometry.segments[i]/geometry.width).toBeCloseTo([.1,.3,.6][i],2);
+  await expect(studio.locator('.moment-distribution').locator('dd')).toHaveText(['10%','30%','60%']);
+  const bounds=await studio.locator('.moment-distribution').evaluate(el=>({top:el.querySelector('dd').getBoundingClientRect().bottom,bar:el.querySelector('.moment-stacked-bar').getBoundingClientRect(),bottom:el.querySelector('dt').getBoundingClientRect().top}));
+  expect(bounds.top).toBeLessThanOrEqual(bounds.bar.top);expect(bounds.bottom).toBeGreaterThanOrEqual(bounds.bar.bottom);
+  await expect(studio.getByText('10 rated moments · 1 unrated (not included)',{exact:true})).toBeVisible();
+  await page.evaluate(()=>commit(()=>state.log=[]));
+  await page.reload();await expect(bar).toHaveAttribute('data-empty','true');await expect(bar.locator('span')).toHaveCount(0);
+});
