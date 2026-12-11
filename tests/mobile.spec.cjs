@@ -12,7 +12,7 @@ test('Prepare Report isolates fictional preview, exclusions and print document',
   await page.setViewportSize({width:320,height:568});
   await boot(page,'light');
   await expect(page.getByRole('button',{name:'Prepare report'})).toHaveCount(0);
-  await page.goto('/assets/v'+release+'/wellbeing.html');
+  await page.goto('/assets/v0.13.26/wellbeing.html');
   const initial=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
   const opener=page.getByRole('button',{name:'Prepare report',exact:true});
   await opener.click();
@@ -81,7 +81,7 @@ test('fictional check-ins and clinician agendas drive report without reading or 
   await page.setViewportSize({width:320,height:568});
   await boot(page,'dark',false,true);
   await expect(page.getByRole('button',{name:'Check in',exact:true})).toHaveCount(0);
-  await page.goto('/assets/v'+release+'/wellbeing.html');
+  await page.goto('/assets/v0.13.26/wellbeing.html');
   const appBefore=await page.evaluate(()=>localStorage.getItem('balance-local-v01'));
   await page.getByRole('button',{name:'Check in',exact:true}).click();
   const wb=page.locator('#wellbeingDemoDialog');
@@ -465,7 +465,7 @@ test('new Balance manages rituals without rewriting their past activity',async({
 test('new Balance can undo a removed moment without rolling back later saves',async({page})=>{
   await page.clock.setFixedTime(new Date(2026,11,10,12));
   await boot(page,'light',false,true,'/?design=new');
-  await page.evaluate(()=>commit(()=>state.log.unshift({id:'undo-example',name:'Fictional linked walk',cat:'Foundation',source:'ritual:r',day:date(),intention:3,duration:21})));
+  await page.evaluate(()=>commit(()=>{state.log=state.log.map(row=>({...row,day:addDateDays(date(),-1)}));state.log.unshift({id:'undo-example',name:'Fictional linked walk',cat:'Foundation',source:'ritual:r',day:date(),intention:3,duration:21});}));
   await page.reload();
   const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'}), editor=studio.getByRole('dialog');
   await nav.getByRole('button',{name:'Balance',exact:true}).click();
@@ -541,22 +541,19 @@ for(const [width,theme] of [[320,'light'],[390,'light'],[430,'dark'],[1024,'dark
   });
 }
 
-test('Balance opens the wellbeing workbook and prepares a report from the same sample session',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('active Balance excludes fictional workbook assets and only links private check-ins',async({page})=>{
+  const requests=[];page.on('request',r=>requests.push(r.url()));
   await boot(page,'light',false,true,'/?design=new');
   const studio=page.locator('#balance-studio');
-  await studio.getByRole('navigation').getByRole('button',{name:'Balance',exact:true}).click();
-  await studio.getByRole('link',{name:/Wellbeing.*reports/}).click();
-  await expect(page.getByRole('heading',{name:'Mood and activation'})).toBeVisible();
-  await page.getByRole('button',{name:'Check in',exact:true}).click();
-  await page.getByRole('checkbox',{name:'Rate anxiety'}).check();
-  await page.getByRole('slider',{name:'Anxiety rating'}).fill('2');
-  await page.getByRole('button',{name:'Save check-in'}).click();
-  await expect(page.getByRole('heading',{name:'Wellbeing trends'})).toBeVisible();
-  await page.locator('[data-wb-close]').click();
-  await page.getByRole('button',{name:'Prepare report'}).click();
-  await page.getByRole('button',{name:'Review report'}).click();
-  await expect(page.getByRole('button',{name:'Print / Save PDF'})).toBeEnabled();
+  await expect(studio).toBeVisible();
+  await expect(page.locator('#balance-bootstrap')).toBeHidden();
+  await expect(page.locator('#bootStatus')).toBeHidden();
+  await expect(page.locator('#stickyBalance,#nav,#flexDialog,#balanceDayDialog')).toHaveCount(0);
+  await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+  await expect(studio.getByRole('link',{name:/Wellbeing.*reports/})).toHaveCount(0);
+  await studio.getByRole('button',{name:'Mood',exact:true}).click();
+  await expect(studio.getByRole('link',{name:/Open my check-ins/})).toHaveAttribute('href','https://balance-personal-checkins.wintry-orbit-6576.chatgpt.site/');
+  expect(requests.some(url=>/\/(?:wellbeing(?:-demo)?\.(?:html|js|css)|appointments-demo\.(?:js|css)|report\.(?:js|css))$/.test(url))).toBe(false);
 });
 
 test('old World bookmarks open New Balance and adventures turn into plans',async({page})=>{
@@ -939,7 +936,7 @@ test('compact masthead exposes version, emblem, sync and settings section entry 
   const version=studio.getByRole('button',{name:'Version history and updates'});
   await expect(version).toContainText('v'+release);
   await version.click();await expect(page.locator('#changes')).toBeVisible();
-  await expect(page.locator('#changes')).toContainText('Daylight, sound, names');
+  await expect(page.locator('#changes .latest-release')).toContainText('v'+release);await expect(page.locator('#changes .latest-release li').first()).not.toBeEmpty();
   await page.locator('#changes').getByRole('button',{name:'Close',exact:true}).click();
   await studio.getByRole('button',{name:'View the Balance emblem'}).click();await expect(page.locator('#brandDialog')).toBeVisible();
   await page.locator('#brandDialog').getByRole('button',{name:'Close',exact:true}).click();
@@ -993,3 +990,69 @@ test('native settings editors save through existing storage and preserve cancel 
   await studio.getByRole('button',{name:'Settings',exact:true}).click();await studio.getByRole('link',{name:/Daylight & weather/}).click();
   await expect(day.getByLabel('Manual sunrise')).toHaveValue('06:30');
 });
+
+test('returning installation never exposes the bootstrap while the active module loads',async({page})=>{
+  const data=fixture();await page.addInitScript(data=>{localStorage.setItem('balance-local-v01',JSON.stringify(data));localStorage.setItem('balance-launch-intro-v1','off');},data);
+  await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));
+  let unblock;const held=new Promise(resolve=>unblock=resolve);
+  await page.route('**/assets/v'+release+'/view.mjs',async route=>{await held;await route.continue();});
+  try{
+    await page.goto('/',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('#bootStatus')).toBeVisible();
+    await expect(page.locator('#balance-bootstrap')).toBeHidden();
+  }finally{unblock();}
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  await expect(page.locator('#bootStatus')).toBeHidden();
+  await expect(page.locator('#balance-bootstrap')).toBeHidden();
+});
+
+test('fresh setup and unreadable records retain explicit protected recovery paths',async({page})=>{
+  await page.route('**/release.json?*',r=>r.fulfill({json:{version:release}}));
+  await page.addInitScript(()=>localStorage.setItem('balance-launch-intro-v1','off'));
+  await page.goto('/');
+  await expect(page.locator('#setup')).toBeVisible();
+  await page.locator('#onboard input[name=name]').fill('Fictional setup name');
+  await page.getByRole('button',{name:'Get started'}).click();
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).profile.name)).toBe('Fictional setup name');
+  await page.evaluate(()=>localStorage.setItem('balance-local-v01','{invalid fictional json'));
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Local recovery needed'})).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).toBe('{invalid fictional json');
+  await expect(page.locator('#balance-studio')).toHaveCount(0);
+  const backup=fixture();page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#backupFile').setInputFiles({name:'fictional-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await expect(page.locator('#balance-studio')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).profile.name)).toBe('Demo');
+});
+
+test('daylight is luminous without an outlined sun, and weekly moments share one proportional ribbon',async({page})=>{
+  await page.clock.setFixedTime(new Date(2026,11,10,12));
+  await page.setViewportSize({width:320,height:700});
+  await boot(page,'light',false,true);
+  await page.evaluate(()=>commit(()=>{
+    state.workDays=[];state.workShifts={};state.mode='morning';
+    state.log=Array.from({length:11},(_,i)=>({id:'ribbon-'+i,name:'Fictional moment',cat:'Other',day:date(),intention:i===10?null:i<1?0:i<4?5:10}));
+  }));
+  await page.reload();
+  const studio=page.locator('#balance-studio'),scene=studio.locator('.landscape[data-daylight=true]');
+  await expect(scene).toBeVisible();
+  await expect(scene.locator('.sky-reading h2')).toHaveCSS('color','rgb(255, 245, 207)');
+  await expect(scene.locator('.light-body')).toHaveCSS('stroke','none');
+  await expect(scene.locator('radialGradient stop').last()).toHaveAttribute('stop-opacity','0');
+  await expect(scene.locator('rect.light-halo')).toHaveCount(1);
+  const bar=studio.locator('.moment-stacked-bar');
+  await expect(bar).toHaveCount(1);
+  await expect(bar.locator('[data-share]')).toHaveCount(3);
+  expect(await bar.locator('[data-share]').evaluateAll(els=>els.map(el=>Number(el.dataset.share)))).toEqual([10,30,60]);
+  const geometry=await bar.evaluate(el=>({width:el.getBoundingClientRect().width,segments:[...el.children].map(c=>c.getBoundingClientRect().width)}));
+  for(let i=0;i<3;i++)expect(geometry.segments[i]/geometry.width).toBeCloseTo([.1,.3,.6][i],2);
+  await expect(studio.locator('.moment-distribution').locator('dd')).toHaveText(['10%','30%','60%']);
+  const bounds=await studio.locator('.moment-distribution').evaluate(el=>({top:el.querySelector('dd').getBoundingClientRect().bottom,bar:el.querySelector('.moment-stacked-bar').getBoundingClientRect(),bottom:el.querySelector('dt').getBoundingClientRect().top}));
+  expect(bounds.top).toBeLessThanOrEqual(bounds.bar.top);expect(bounds.bottom).toBeGreaterThanOrEqual(bounds.bar.bottom);
+  await expect(studio.getByText('10 rated moments · 1 unrated (not included)',{exact:true})).toBeVisible();
+  await page.evaluate(()=>commit(()=>state.log=[]));
+  await page.reload();await expect(bar).toHaveAttribute('data-empty','true');await expect(bar.locator('span')).toHaveCount(0);
+});
+
+test('outdoor time shortcut records optional duration without inventing exposure',async({page})=>{await boot(page,'light',false,true);const studio=page.locator('#balance-studio');await studio.getByRole('button',{name:'Log outdoor time'}).click();const editor=studio.getByRole('dialog');await expect(editor.getByRole('textbox',{name:'Name',exact:true})).toHaveValue('Outdoor time');await editor.locator('#duration').fill('15');await editor.getByRole('button',{name:'Save moment'}).click();await expect(studio.locator('.outdoor-quick')).toContainText('15 min logged');expect(await page.evaluate(()=>state.log.find(r=>r.name==='Outdoor time'))).toMatchObject({duration:15});});
