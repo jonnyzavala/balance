@@ -1,8 +1,13 @@
 # Balance — active handoff
 
-## v0.13.31 candidate · Compact activity matrix and sleep visual parity
+## v0.13.32 candidate · No legacy wellbeing redirects
 
-Activity Patterns now uses one aligned seven-day grid, with a label column, day header, distinct muted activity colors, counts and contextual work/exception markings. The workday legend matches the actual red outline. Sleep bars are wider and rounded, with shared bedtime blue, separate bedtime purple, unknown neutral and missing/incomplete nights left blank. The legend matches the bars in both themes. No calculations, storage, data contracts, encryption or sync changes. New browser tests cover 320/390/430px alignment, both themes, duplicate activity entries, incomplete nights and chart legend parity. Native iPhone and independent dedicated-origin publication remain outstanding. Candidate requires both browser and snapshot gates; do not claim release until verified.
+All active wellbeing entry points use internal section links. On the dedicated integrated origin, Check in, Mood, View trends, Patterns and Appointment report open the same-origin private dialog, preserving the top-level app URL and existing key/device authorization. On older installations, the same actions open a local explanatory transition dialog instead of navigating to the old login-protected private site. Only an explicit Open integrated Balance link opens the public dedicated app address, with the requested private section. Existing ordinary records, legacy private backups, authorization and vault encryption are unchanged; no automatic data migration. New tests exercise all five entry points in both origin configurations and verify same-origin frame URLs, no unrequested navigation, and transition cancellation. Required browser/snapshot gates and independent publication remain outstanding. The public dedicated shell was last independently verified at v0.13.29; GitHub merges alone do not update it. Do not claim the user’s installed app has received the new release until verified.
+
+
+## v0.13.31 merged · Compact activity matrix and sleep visual parity
+
+Activity Patterns now uses one aligned seven-day grid, with a label column, day header, distinct muted activity colors, counts and contextual work/exception markings. The workday legend matches the actual red outline. Sleep bars are wider and rounded, with shared bedtime blue, separate bedtime purple, unknown neutral and missing/incomplete nights left blank. The legend matches the bars in both themes. No calculations, storage, data contracts, encryption or sync changes. New browser tests cover 320/390/430px alignment, both themes, duplicate activity entries, incomplete nights and chart legend parity. Native iPhone and independent dedicated-origin publication remain outstanding. PR #68 merged as 19e9c82 after browser and snapshot gates passed on 8259cf1 (runs 48728011652 and 48728011500). Dedicated-site publication remains unverified.
 
 
 ## v0.13.30 merged · Today quick editing and upcoming countdowns

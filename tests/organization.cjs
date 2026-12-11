@@ -1,5 +1,36 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  test('older Balance installation never silently navigates to a login site from wellbeing shortcuts',async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    const outgoing=[];
+    await page.route('https://**.chatgpt.site/**',route=>{outgoing.push(route.request().url());return route.abort();});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    const original=page.url();
+    async function transition(link,section){
+      await link.click();
+      const dialog=studio.getByRole('dialog',{name:'Wellbeing is now inside Balance'});
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('heading',{name:'Wellbeing is now inside Balance'})).toBeFocused();
+      await expect(dialog.getByRole('link',{name:/Open integrated Balance/})).toHaveAttribute('href','https://balance-one-key.wintry-orbit-6576.chatgpt.site/?private='+section);
+      await expect(dialog.getByRole('link',{name:/Open integrated Balance/})).toHaveAttribute('rel','noopener noreferrer');
+      await expect(page).toHaveURL(original);
+      await dialog.getByRole('button',{name:'Stay here'}).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(link).toBeFocused();
+    }
+    await transition(studio.getByRole('link',{name:'Check in',exact:true}),'check-in');
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await transition(studio.getByRole('link',{name:/Appointment report/}),'report');
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await transition(studio.getByRole('link',{name:'Open my check-ins'}),'check-in');
+    await transition(studio.getByRole('link',{name:/View trends/}),'trends');
+    await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+    await transition(studio.getByRole('link',{name:/Open private check-ins/}),'check-in');
+    expect(outgoing).toEqual([]);
+    expect(await studio.locator('a[href*="balance-personal-checkins"]').count()).toBe(0);
+  });
+
   for(const theme of ['light','dark']){
     test('compact activity matrix and sleep palette in '+theme,async({page})=>{
       await page.clock.setFixedTime(new Date(2026,11,10,12));
@@ -147,7 +178,7 @@ module.exports=(test,expect,boot)=>{
       const tabs=studio.getByRole('group',{name:'Balance views'});
       const widths=await tabs.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().width));
       expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(1);
-      await expect(studio.getByRole('link',{name:/Appointment report/})).toHaveAttribute('href','https://balance-personal-checkins.wintry-orbit-6576.chatgpt.site/#report');
+      await expect(studio.getByRole('link',{name:/Appointment report/})).toHaveAttribute('href','#private-report');
       await studio.getByRole('button',{name:'Intention',exact:true}).click();
       await studio.getByRole('slider',{name:'Date range',exact:true}).fill('2');
       await expect(studio.getByRole('slider',{name:'Date range',exact:true})).toHaveAttribute('aria-valuetext','90 days');

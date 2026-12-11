@@ -185,6 +185,38 @@ async function unlock(frame,master,expect) {
 }
 
 module.exports=(test,expect)=>{
+  test('integrated Balance routes wellbeing shortcuts inside the same app without external navigation',async({page})=>{
+    const outgoing=[];
+    await page.route('https://**.chatgpt.site/**',route=>{outgoing.push(route.request().url());return route.abort();});
+    await installBackend(page);
+    await boot(page,{paired:true});
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await expect(studio).toBeVisible();
+    const original=page.url();
+    async function check(link,section){
+      await expect(link).toHaveAttribute('href','#private-'+section);
+      await link.click();
+      const dialog=page.locator('#balance-private-dialog');
+      await expect(dialog).toBeVisible();
+      const frame=dialog.locator('iframe');
+      await expect(frame).toHaveAttribute('src',new RegExp('/assets/v'+release.replaceAll('.','\\.')+'/owner/index\\.html#'+section+'$'));
+      const target=await frame.getAttribute('src');
+      expect(new URL(target).origin).toBe(new URL(original).origin);
+      await expect(page).toHaveURL(original);
+      await dialog.getByRole('button',{name:'Close private check-ins'}).click();
+      await expect(dialog).not.toBeVisible();
+    }
+    await check(studio.getByRole('link',{name:'Check in',exact:true}),'check-in');
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await check(studio.getByRole('link',{name:/Appointment report/}),'report');
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await check(studio.getByRole('link',{name:'Open my check-ins'}),'check-in');
+    await check(studio.getByRole('link',{name:/View trends/}),'trends');
+    await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+    await check(studio.getByRole('link',{name:/Open private check-ins/}),'check-in');
+    expect(outgoing).toEqual([]);
+  });
+
   test('owner vault setup keeps reports in Balance and encrypts saved ratings before storage or sync',async({page},testInfo)=>{
     const backend=await installBackend(page);
     await boot(page);
