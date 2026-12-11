@@ -419,6 +419,20 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
   const message=document.createElement('div');message.className='sr';message.setAttribute('role','status');root.append(message);
   let ideaIndex=0,tab='Today', rituals=false, planner='calendar', filter='Ready', period=7, weight='moments', topic='Intention', selected=read().day, month=selected.slice(0,7), dialog=null, inSettings=false;
   const filters={text:'',day:'',period:'all',page:1,pending:false};
+  const scrollPositions=new Map();
+  let expandedAction=null;
+  const screenKey=()=>inSettings?'Settings':tab;
+  function rememberScroll(){scrollPositions.set(screenKey(),host.scrollTop);}
+  function restoreScroll(){host.scrollTop=scrollPositions.get(screenKey())||0;}
+  function resetScroll(){scrollPositions.set(screenKey(),0);host.scrollTop=0;}
+  function showExpandedAction(){
+    for(const toggle of shell.querySelectorAll('[data-next-toggle]')){
+      const panel=toggle.closest('li')?.querySelector('.next-rating');
+      if(!panel)continue;
+      const show=toggle.dataset.nextToggle===expandedAction&&!toggle.disabled;
+      panel.hidden=!show;toggle.setAttribute('aria-expanded',String(show));
+    }
+  }
   let pressedControl=null,pendingRefresh=null,pendingStatus=false;
   // Waking a window can fire focus between pointerdown and click, before the
   // pressed control becomes activeElement. Keep that gesture's DOM intact.
@@ -491,6 +505,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       '<main id="chapter">'+(inSettings?preferences(d):({Today:()=>today(d,ideaIndex,greetingSettled||Date.now()>=greetingDeadline,actions.canRestoreMoment()),Actions:()=>actionsView(d,filter,rituals,ideaIndex),Plans:()=>planner==='ideas'?savedIdeasView(d):planView(d,selected,month),Balance:()=>balance(d,period,topic,filters,topic==='History'?readHistory(filters):null,actions.canRestoreMoment(),weight)}[tab]()))+'</main>'+
       (tab==='Today'&&!inSettings?'<div class="quick" role="group" aria-label="Quick logging"><a class="bare quick-action" href="'+privateHref()+'" data-private-section="check-in" referrerpolicy="no-referrer">'+svg('her')+'<span>Check in</span></a><button type="button" class="bare quick-action" data-open="sleep" aria-label="Log sleep">'+svg('moon')+'<span>Sleep</span></button><button type="button" class="bare quick-action" data-outdoor-log aria-label="Log outdoor time">'+svg('sun')+'<span>Outside</span></button><button type="button" class="bare quick-action" data-open="moment" aria-label="Log moment">'+svg('plus')+'<span>Moment</span></button></div>':'')+
       '<nav aria-label="Balance screens">'+iconTabs.map(([label,mark])=>'<button type="button" data-tab="'+label+'" '+(tab===label?'aria-current="page"':'')+'>'+svg(mark)+'<span>'+label+'</span></button>').join('')+'</nav>';
+    showExpandedAction();
   }
   const settingsTitles={'daylight-settings':'Daylight & weather','sound-settings':'Sound & touch','space-settings':'Your space','data-settings':'Data & privacy'};
   function settingsRange(key,label,value,max,step,unit){
@@ -804,9 +819,9 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       const d=read(period),pick=d.adventures[ideaIndex % d.adventures.length];
       open('plan',null,{name:pick?.[0]||'',day:b.dataset.openDay||d.day});return;
     }
-    if(b.hasAttribute('data-adventures')){tab='Actions';rituals='adventure';paint();host.scrollTop=0;return;}
+    if(b.hasAttribute('data-adventures')){rememberScroll();tab='Actions';rituals='adventure';paint();resetScroll();return;}
     const data=b.dataset;
-    if('settings' in data){inSettings=!inSettings;paint();host.scrollTop=0;shell.querySelector('[data-settings]')?.focus({preventScroll:true});return;}
+    if('settings' in data){rememberScroll();inSettings=!inSettings;paint();restoreScroll();shell.querySelector('[data-settings]')?.focus({preventScroll:true});return;}
     if(data.themeChoice){theme(data.themeChoice);paint();shell.querySelector('[aria-pressed=true][data-theme-choice]')?.focus({preventScroll:true});return;}
     if(data.planner){planner=data.planner;paint();shell.querySelector('[data-planner][aria-pressed=true]')?.focus({preventScroll:true});return;}
     if('undoMoment' in data){
@@ -829,10 +844,8 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       return;
     }
     if(data.nextToggle){
-      const panel=b.closest('li').querySelector('.next-rating'),show=panel.hidden;
-      shell.querySelectorAll('.next-rating').forEach(x=>x.hidden=true);
-      shell.querySelectorAll('[data-next-toggle]').forEach(x=>x.setAttribute('aria-expanded','false'));
-      panel.hidden=!show;b.setAttribute('aria-expanded',String(show));feedback?.('toggle');return;
+      expandedAction=expandedAction===data.nextToggle?null:data.nextToggle;
+      showExpandedAction();feedback?.('toggle');return;
     }
     if(data.nextChoice){
       const panel=b.closest('.next-rating'),n=Number(data.value);
@@ -843,9 +856,8 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     if(data.complete){
       const row=b.closest('li'),panel=row?.querySelector('.next-rating');
       if(panel?.dataset.unrated==='true'){
-        shell.querySelectorAll('.next-rating').forEach(x=>x.hidden=true);
-        shell.querySelectorAll('[data-next-toggle]').forEach(x=>x.setAttribute('aria-expanded','false'));
-        panel.hidden=false;row.querySelector('[data-next-toggle]').setAttribute('aria-expanded','true');
+        expandedAction=row.querySelector('[data-next-toggle]').dataset.nextToggle;
+        showExpandedAction();
         panel.querySelector('[data-next-rating]').focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
         status('Choose who this completion is for, then mark it complete.');return;
       }
@@ -856,11 +868,11 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     if('pendingHistory' in data||data.historyScope){
       filters.pending='pendingHistory' in data||data.historyScope==='pending';
       if('pendingHistory' in data)Object.assign(filters,{text:'',day:'',period:'all'});
-      filters.page=1;tab='Balance';topic='History';paint();host.scrollTop=0;focusHistory();return;
+      rememberScroll();filters.page=1;tab='Balance';topic='History';paint();resetScroll();focusHistory();return;
     }
     if('historyDay' in data){
       Object.assign(filters,{text:'',day:data.historyDay,period:'all',page:1,pending:false});
-      tab='Balance';topic='History';paint();host.scrollTop=0;
+      rememberScroll();tab='Balance';topic='History';paint();resetScroll();
       focusHistory();return;
     }
     if('clearHistory' in data||data.historyPage){
@@ -871,7 +883,9 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     if(data.tab){
       const fromNav=b.closest('nav');
       if(tab!==data.tab||inSettings)feedback?.('nav');
-      tab=data.tab;inSettings=false;paint(); host.scrollTop=0;
+      const same=tab===data.tab&&!inSettings;
+      rememberScroll();tab=data.tab;inSettings=false;paint();
+      if(!fromNav||same)resetScroll();else restoreScroll();
       (fromNav?shell.querySelector('nav [aria-current]'):shell.querySelector('h1'))?.setAttribute('tabindex','0');
       (fromNav?shell.querySelector('nav [aria-current]'):shell.querySelector('h1'))?.focus({preventScroll:true});
     } else if(data.filter||data.period||data.date||data.month||data.topic) {
@@ -886,7 +900,9 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     } else if(data.complete) {
       const row=read().actions.find(x=>x.key===data.kind+':'+data.complete);
       if(row&&row.nextIntention===null){open('actionRating',row.key);return;}
-      const result=actions.complete(data.kind,data.complete);paint();
+      const result=actions.complete(data.kind,data.complete);
+      if(result&&expandedAction===row?.key)expandedAction=null;
+      paint();
       status(result?'Action logged.':'Action could not be logged.');
       shell.querySelector('main h1')?.setAttribute('tabindex','-1');shell.querySelector('main h1')?.focus({preventScroll:true});
     }
@@ -904,7 +920,8 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     const heading=keep&&focused.matches('h1,h2,h3,[role="heading"]');
     const identity=keep?[...focused.attributes].filter(({name})=>name==='id'||name==='href'||name.startsWith('data-')&&name!=='data-unrated'):[];
     const tag=focused?.localName,text=heading?focused.textContent:null,tabIndex=focused?.getAttribute('tabindex');
-    paint();
+    const scrollBefore=host.scrollTop;
+    paint();host.scrollTop=scrollBefore;
     if(keep&&(identity.length||heading)){
       const replacement=[...shell.querySelectorAll(tag)].find(node=>identity.every(({name,value})=>node.getAttribute(name)===value)&&(!heading||node.textContent===text));
       if(replacement&&!replacement.matches(':disabled')&&replacement.getClientRects().length){
