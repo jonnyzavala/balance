@@ -185,6 +185,46 @@ async function unlock(frame,master,expect) {
 }
 
 module.exports=(test,expect)=>{
+  test('private trends preserve the selected date scale, true zero and missing values',async({page},testInfo)=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    const master=crypto.generateMasterKey();
+    const records=[
+      {id:'one',when:'2026-12-05T10:00',mood:0,energy:null,anxiety:3},
+      {id:'two',when:'2026-12-05T15:00',mood:4,energy:null,anxiety:null},
+      {id:'three',when:'2026-12-07T10:00',mood:8,energy:null,anxiety:5}
+    ];
+    await installBackend(page,{master,records});
+    await boot(page,{paired:true,width:320,theme:'dark'});
+    const frame=await openPrivate(page,expect);
+    await unlock(frame,master,expect);
+    await frame.getByRole('link',{name:'Trends',exact:true}).click();
+    const chart=frame.locator('#chart');
+    await expect(chart.locator('.metric-card.mood')).toContainText('4.0');
+    await expect(chart.locator('.metric-card.mood')).toContainText('3 rated');
+    await expect(chart.locator('.metric-card.energy')).toContainText('0 rated');
+    await expect(chart.locator('.metric-card.energy b')).toHaveText('—');
+    await expect(chart.locator('circle.mood')).toHaveCount(2);
+    await expect(chart.locator('.trace.mood')).toHaveCount(0);
+    await expect(chart.locator('svg')).toContainText('2026-12-04');
+    await expect(chart.locator('svg')).toContainText('2026-12-10');
+    const points=()=>chart.locator('circle.mood').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('cx'))));
+    expect(await points()).toEqual([74,170]);
+    await frame.locator('#period').selectOption('30');
+    expect((await points())[1]-(await points())[0]).toBeCloseTo(288*2/29,5);
+    await frame.locator('#chartMode').selectOption('individual');
+    await expect(chart.locator('circle.mood')).toHaveCount(3);
+    await expect(chart.locator('circle.mood[cy="122"]')).toHaveCount(1);
+    await frame.locator('#series input[value=mood]').uncheck();
+    await expect(chart.locator('circle.mood')).toHaveCount(0);
+    await expect(chart.locator('.metric-card.mood')).toHaveCount(0);
+    await frame.locator('#series input[value=mood]').check();
+    await frame.locator('#chartMode').selectOption('daily');
+    await frame.locator('#period').selectOption('7');
+    const geometry=await frame.locator('#ratings').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    expect(geometry.scroll).toBeLessThanOrEqual(geometry.width+1);
+    await page.screenshot({path:testInfo.outputPath('owner-trends-320-dark.png')});
+  });
+
   test('integrated Balance routes wellbeing shortcuts inside the same app without external navigation',async({page})=>{
     const outgoing=[];
     await page.route('https://**.chatgpt.site/**',route=>{outgoing.push(route.request().url());return route.abort();});

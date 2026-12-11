@@ -116,3 +116,23 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 .scale-ticks b{white-space:nowrap;position:absolute;top:9px;left:0;transform:translateX(-50%);font-size:.75rem;line-height:1;font-weight:500;color:inherit}
 .scale-control input:disabled{opacity:.45;cursor:default}.scale-control input:disabled+.scale-ticks{opacity:.5}
 @media print{:root[data-theme=dark],:root[data-theme=dark] section{background:white;color:black}}
+
+/* Readable private trends: compact controls and distinct averages, with real date spacing. */
+.trend-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.trend-controls label{margin:0;font-size:.82rem;font-weight:600;min-width:0}
+.trend-controls select{width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px;margin-top:4px}
+#series{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:.65rem 0}
+#series label{display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;margin:0;font-size:.78rem;font-weight:600}
+#series input{margin:0;flex:0 0 auto;width:16px;height:16px}
+#chart .metric-summary{display:flex;gap:5px;align-items:stretch;margin:.35rem 0 .6rem}
+#chart .metric-card{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:.45rem .15rem;border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);border-radius:10px;background:color-mix(in srgb,var(--tone) 8%,transparent)}
+#chart .metric-card strong{font-size:.76rem;color:var(--tone)}
+#chart .metric-card b{font-size:1.2rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+#chart .metric-card b small{font-size:.64rem;font-weight:500}
+#chart .metric-card>small,.chart-caption{font-size:.75rem;color:inherit;opacity:.82}
+.chart-caption{margin:.5rem 0 .2rem}
+.chart-missing{margin:.15rem 0 .5rem}
+:root[data-theme=dark] #ratings .mood{--tone:#83c59a}
+:root[data-theme=dark] #ratings .energy{--tone:#e1c175}
+:root[data-theme=dark] #ratings .anxiety{--tone:#e6a58b}
+@media(max-width:340px){#series label{font-size:.73rem}.trend-controls select{padding-inline:.25rem}}

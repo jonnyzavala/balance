@@ -226,7 +226,7 @@
     return '<table><thead><tr><th>Local date &amp; time</th>'+metrics.map(k=>'<th>'+label(k)+'</th>').join('')+(editable?'<th>Manage</th>':'')+'</tr></thead><tbody>'+
       rows.map((r,i)=>'<tr><td>'+dateLabel(r.when)+(editable&&r.note?'<small class="record-note">'+esc(r.note)+'</small>':'')+'</td>'+metrics.map(k=>'<td>'+(r[k]??'—')+'</td>').join('')+(editable?'<td><button class="record-edit" data-edit="'+i+'" aria-label="Edit check-in '+dateLabel(r.when)+'">Edit</button><button class="record-remove" data-remove="'+i+'" aria-label="Remove check-in '+dateLabel(r.when)+'">Remove</button></td>':'')+'</tr>').join('')+'</tbody></table>';
   }
-  function chart(rows,keys=metrics,mode='daily',showSummary=true){
+  function chart(rows,keys=metrics,mode='daily',showSummary=true,range=null){
     if(!rows.length)return '<p>No check-ins in this period.</p>';
     if(!keys.length)return '<p>Select a metric to display.</p>';
     const buckets=new Map();
@@ -236,7 +236,10 @@
       for(const k of metrics)if(r[k]!==null)buckets.get(day)[k].push(r[k]);
     }
     const days=[...buckets.keys()].sort(),individual=mode==='individual';
-    const timestamps=rows.map(r=>Date.parse(r.when+'Z')),first=individual?Math.min(...timestamps):Date.parse(days[0]),last=individual?Math.max(...timestamps):Date.parse(days.at(-1));
+    const timestamps=rows.map(r=>Date.parse(r.when+'Z'));
+    const startDay=range?.start||days[0],endDay=range?.end||days.at(-1);
+    const first=range?Date.parse(startDay):individual?Math.min(...timestamps):Date.parse(days[0]);
+    const last=range?Date.parse(endDay)+(individual?86399999:0):individual?Math.max(...timestamps):Date.parse(days.at(-1));
     const x=value=>first===last?170:26+288*(value-first)/(last-first),y=value=>122-value*10;
     const guides=[0,5,10].map(v=>'<path class="guide" d="M24 '+y(v)+'H318"/><text x="4" y="'+(y(v)+3)+'">'+v+'</text>').join('');
     const traces=keys.map(k=>{
@@ -249,16 +252,24 @@
         previous={day,x:px,y:py};return line+'<circle class="'+k+'" cx="'+px+'" cy="'+py+'" r="3"><title>'+day+' '+label(k)+' '+value.toFixed(1)+'</title></circle>';
       }).join('');
     }).join('');
-    const summary=keys.map(k=>{const values=rows.filter(r=>r[k]!==null);return '<span class="'+k+'"><strong>'+label(k)+'</strong>'+(showSummary?' '+(values.length?(values.reduce((s,r)=>s+r[k],0)/values.length).toFixed(1)+' / 10 · '+values.length+' rated':'No ratings'):'')+'</span>'}).join('');
-    const ticks=days[0]===days.at(-1)?'<text x="170" y="146" text-anchor="middle">'+days[0]+'</text>':'<text x="22" y="146">'+days[0]+'</text><text x="316" y="146" text-anchor="end">'+days.at(-1)+'</text>';
-    return '<p>'+(individual?'Individual readings':'Daily averages')+' · 0–10</p><div class="legend">'+summary+'</div><svg viewBox="0 0 330 150" role="img" aria-label="'+(individual?'Individual':'Daily')+' mood, energy and anxiety ratings">'+guides+traces+ticks+'</svg>';
+    const summary=keys.map(k=>{
+      const values=rows.filter(r=>r[k]!==null);
+      if(!showSummary)return '<span class="'+k+'"><strong>'+label(k)+'</strong></span>';
+      const avg=values.length?(values.reduce((s,r)=>s+r[k],0)/values.length).toFixed(1):null;
+      return '<span class="metric-card '+k+'"><strong>'+label(k)+'</strong><b>'+(avg===null?'—':avg+'<small> / 10</small>')+'</b><small>'+values.length+' rated</small></span>';
+    }).join('');
+    const ticks=startDay===endDay?'<text x="170" y="146" text-anchor="middle">'+startDay+'</text>':'<text x="22" y="146">'+startDay+'</text><text x="316" y="146" text-anchor="end">'+endDay+'</text>';
+    const description=individual?'Individual readings':'Daily averages';
+    return (showSummary?'<p class="chart-caption">Average per recorded check-in</p><div class="metric-summary">'+summary+'</div><p class="chart-caption">'+description+' · 0–10</p>':'<p>'+description+' · 0–10</p><div class="legend">'+summary+'</div>')+
+      '<svg viewBox="0 0 330 150" role="img" aria-label="'+(individual?'Individual':'Daily')+' mood, energy and anxiety ratings">'+guides+traces+ticks+'</svg>'+
+      (showSummary?'<p class="chart-caption chart-missing">Blank dates and gaps mean no rating recorded. A recorded zero is a valid rating.</p>':'');
   }
   function render(){
     const b=bounds(),rows=selected();historyRows=rows;
     q('rangeError').hidden=!!b;q('rangeError').textContent=b?'':'Choose a start and end date in order, through today.';
     q('preview').disabled=busy||!b||!secret;
     const keys=[...q('series').querySelectorAll('input:checked')].map(i=>i.value).filter(k=>metrics.includes(k));
-    q('chart').innerHTML=b?chart(rows,keys,q('chartMode').value):'';q('history').innerHTML=rows.length?table(rows,true):'';
+    q('chart').innerHTML=b?chart(rows,keys,q('chartMode').value,true,b):'';q('history').innerHTML=rows.length?table(rows,true):'';
     renderReportSetup();renderContext();
   }
   q('period').onchange=()=>{
