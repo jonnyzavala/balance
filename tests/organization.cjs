@@ -1,5 +1,85 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  test('daily navigation restores scroll and preserves the open intention slider',async({page})=>{
+    await page.setViewportSize({width:390,height:700});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await page.evaluate(()=>commit(()=>{
+      state.responsibilities.find(x=>x.id==='home').intention=2;
+      state.responsibilities.push(...Array.from({length:18},(_,i)=>({id:'scroll-task-'+i,name:'Fictional task '+i,stage:2,repeat:7,intention:5})));
+    }));
+    await page.reload();
+    await expect(studio.locator('.today-chapter')).toBeVisible();
+    const move=async top=>studio.evaluate((el,y)=>{el.scrollTop=y;return el.scrollTop},top);
+    const position=()=>studio.evaluate(el=>el.scrollTop);
+    const todayTop=await move(400);
+    expect(todayTop).toBeGreaterThan(200);
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await expect.poll(position).toBe(0);
+    const toggle=studio.getByRole('button',{name:'Adjust next intention for Fictional responsibility'});
+    await toggle.click();
+    const slider=studio.getByRole('slider',{name:'Next log intention for Fictional responsibility'});
+    await slider.fill('8');
+    const actionsTop=await move(250);
+    expect(actionsTop).toBeGreaterThan(100);
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await expect.poll(position).toBe(todayTop);
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await expect.poll(position).toBe(actionsTop);
+    await expect(toggle).toHaveAttribute('aria-expanded','true');
+    await expect(slider).toHaveValue('8');
+    await page.evaluate(()=>{document.dispatchEvent(new Event('close'));});
+    await expect(toggle).toHaveAttribute('aria-expanded','true');
+    await expect(slider).toHaveValue('8');
+    await expect.poll(position).toBe(actionsTop);
+    await studio.getByRole('button',{name:'Settings',exact:true}).click();
+    await expect.poll(position).toBe(0);
+    await studio.getByRole('button',{name:'Settings',exact:true}).click();
+    await expect.poll(position).toBe(actionsTop);
+    await expect(slider).toHaveValue('8');
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await expect.poll(position).toBe(0);
+    expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBe(2);
+  });
+
+  test('solar atmosphere changes without changing real daylight or shift timing',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,7,30));
+    await page.setViewportSize({width:390,height:844});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),solar=studio.locator('.landscape:not([data-scene=shift])');
+    const backgrounds=[];
+    for(const [hour,minute,phase,night] of [[7,30,'morning',false],[12,0,'day',false],[16,0,'sunset',false],[19,0,'night',true]]){
+      await page.clock.setFixedTime(new Date(2026,11,10,hour,minute));
+      await page.reload();
+      await expect(solar).toHaveAttribute('data-atmosphere',phase);
+      await expect(solar).toHaveAttribute('data-daylight',String(!night));
+      await expect(solar.locator('.arc')).toHaveAttribute('aria-label',night?'Night progress':'Daylight progress');
+      await expect(solar.locator('.night-stars')).toHaveCount(night?1:0);
+      await expect(solar.locator('.sky-reading h2')).toHaveText(await page.evaluate(()=>{const c=daylightContext();return shiftDuration(c.night?(c.minutes<c.start?c.start-c.minutes:1440-c.minutes+c.start):c.end-c.minutes);}));
+      backgrounds.push(await solar.evaluate(el=>getComputedStyle(el).backgroundImage));
+    }
+    expect(new Set(backgrounds).size).toBe(4);
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.evaluate(()=>commit(()=>{state.mode='rain'}));
+    await page.reload();
+    await expect(solar).toHaveAttribute('data-atmosphere','rain');
+    await expect(solar).toHaveAttribute('data-daylight','true');
+    await expect(solar.locator('.rain-lines path')).toHaveCount(22);
+    await expect(solar.locator('.retreat-window')).toHaveCount(1);
+    await expect(solar.locator('.sky-reading h2')).toHaveText(await page.evaluate(()=>{const c=daylightContext();return shiftDuration(c.end-c.minutes)}));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(solar.locator('.rain-lines')).toHaveCSS('animation-name','none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await expect(solar.locator('.rain-lines')).toHaveCSS('animation-name','scene-rain');
+    await page.evaluate(()=>saveWorkShift({day:date(),start:'09:00',end:'21:30'}));
+    await page.reload();
+    const shift=studio.locator('.landscape[data-scene=shift]');
+    await expect(shift).toHaveAttribute('data-atmosphere','shift');
+    await expect(shift.locator('.rain-lines,.night-stars')).toHaveCount(0);
+    await expect(solar).toHaveAttribute('data-atmosphere','rain');
+    expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  });
+
   test('older Balance installation never silently navigates to a login site from wellbeing shortcuts',async({page})=>{
     await page.setViewportSize({width:320,height:568});
     const outgoing=[];

@@ -2,7 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.34 candidate: report selection review, range-scoped bulk check-in inclusion/exclusion, and explicit topic opt-in preservation. CI and dedicated-origin publication pending.
+- v0.13.35 candidate: environmental palettes, cozy rain artwork, stars and reduced-motion checks; corrected release marker and added session-only tab scroll and expanded slider restoration. CI and dedicated-origin publication pending.
+- v0.13.34 merged in #71 (662f543); required browser and snapshot gates passed. Dedicated-origin publication unverified.
 
 - v0.13.33 merged in #70 (1ba0b03); Chromium, WebKit and snapshot gates passed after phone-width select sizing fixes. Dedicated-origin publication unverified. Native packaging/haptics remain separate.
 
