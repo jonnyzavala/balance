@@ -1,8 +1,13 @@
 # Balance — active handoff
 
-## v0.13.30 candidate · Today quick editing and upcoming countdowns
+## v0.13.31 candidate · Compact activity matrix and sleep visual parity
 
-Today’s recent three logged moments now open the existing record editor directly. The same explicit removal confirmation and single-record undo work from Today and History, with focus restored after edit/removal. Upcoming opportunities show date-relative labels (Today, Tomorrow, In N days) plus actual date and saved plan time, computed from calendar dates rather than elapsed hours. A new synthetic browser regression covers direct edit, confirmation, record-only undo, preserved neighboring records, focus and countdown labels. Existing storage, encryption, synchronization and old releases are unchanged. Candidate requires Chromium, WebKit and snapshot gates; independent dedicated-site publication and native-device acceptance are not verified. No automatic migration.
+Activity Patterns now uses one aligned seven-day grid, with a label column, day header, distinct muted activity colors, counts and contextual work/exception markings. The workday legend matches the actual red outline. Sleep bars are wider and rounded, with shared bedtime blue, separate bedtime purple, unknown neutral and missing/incomplete nights left blank. The legend matches the bars in both themes. No calculations, storage, data contracts, encryption or sync changes. New browser tests cover 320/390/430px alignment, both themes, duplicate activity entries, incomplete nights and chart legend parity. Native iPhone and independent dedicated-origin publication remain outstanding. Candidate requires both browser and snapshot gates; do not claim release until verified.
+
+
+## v0.13.30 merged · Today quick editing and upcoming countdowns
+
+Today’s recent three logged moments now open the existing record editor directly. The same explicit removal confirmation and single-record undo work from Today and History, with focus restored after edit/removal. Upcoming opportunities show date-relative labels (Today, Tomorrow, In N days) plus actual date and saved plan time, computed from calendar dates rather than elapsed hours. A new synthetic browser regression covers direct edit, confirmation, record-only undo, preserved neighboring records, focus and countdown labels. Existing storage, encryption, synchronization and old releases are unchanged. PR #67 merged as e4714dc after Chromium, WebKit and snapshot gates passed on bd97cb5 (runs 48727163535 and 48727163545). Independent dedicated-site publication and native-device acceptance are not verified. No automatic migration.
 
 
 ## Packaging cleanup merged (after v0.13.29)

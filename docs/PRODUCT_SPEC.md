@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Insights visual parity
+
+Activity Patterns uses a compact label column and aligned seven-day matrix with distinct muted activity colors. Days without entries remain neutral and do not imply inactivity. Workday and exception markers have accurate legends. Sleep timeline uses rounded blue shared-bedtime bars, purple separate-bedtime bars and neutral unspecified bars; missing/incomplete nights remain blank. Match legends and actual colors in both themes. Preserve calculations, actual data and the horizontal intention indicator.
+
 ## Today quick access
 
 Recent logged moments on Today open the existing record editor directly; removal remains explicit and the same session-local undo is available from Today and History. Upcoming plans show calendar-relative countdown, date and saved time without adding another menu or fabricating times.
