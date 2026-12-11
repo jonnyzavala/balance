@@ -5,6 +5,7 @@ const release = require('../release.json').version;
 
 const WORKSPACE = '11111111-1111-4111-8111-111111111111';
 const DEVICE = '22222222-2222-4222-8222-222222222222';
+const browserErrors = new WeakMap();
 const clone = value => JSON.parse(JSON.stringify(value));
 function ordinaryFixture() {
   return {profile:{brand:'Balance',name:'Demo',partner:'Demo partner'},log:[],rituals:[],plans:[],ideas:[],sleep:[],routines:[],responsibilities:[],awards:[],reflections:[],mode:'auto',sunrise:'06:35',sunset:'16:45',buffer:30,foundationMode:'full',filter:{budget:'any',duration:'any',energy:'any',setting:'any'},sound:false};
@@ -71,6 +72,14 @@ async function installBackend(page, {master, records = []} = {}) {
 }
 
 async function boot(page, {paired=true,blank=false,theme='light',width=390} = {}) {
+  const errors=[];
+  browserErrors.set(page,errors);
+  const recordError=message=>{
+    errors.push(String(message).replace(/balance1-[0-9a-f]{64}/gi,'[redacted key]').slice(0,500));
+    if(errors.length>12)errors.shift();
+  };
+  page.on('pageerror',error=>recordError(error.message));
+  page.on('console',message=>{if(message.type()==='error')recordError(message.text());});
   await page.setViewportSize({width,height:844});
   await page.emulateMedia({colorScheme:theme});
   await page.addInitScript(({data,paired,blank,workspace,device,theme})=>{
@@ -88,10 +97,51 @@ async function boot(page, {paired=true,blank=false,theme='light',width=390} = {}
   page.on('dialog',dialog=>dialog.accept());
   await page.goto('/?owner=1');
 }
+async function privateOpenState(page) {
+  return page.evaluate(()=>{
+    const root=document.getElementById('balance-studio')?.shadowRoot;
+    const link=root?.querySelector('[data-private-section="check-in"]');
+    const bridge=window.BalanceOwnerBridge;
+    const element=node=>node?{tag:node.tagName,id:node.id,privateSection:node.dataset?.privateSection||null}:null;
+    return {
+      url:location.href,ready:document.readyState,focused:document.hasFocus(),hidden:document.hidden,
+      href:link?.getAttribute('href')||null,
+      bridge:{present:!!bridge,enabled:bridge?.enabled,open:typeof bridge?.open},
+      hasProfile:typeof state!=='undefined'&&!!state.profile,
+      localLoadError:typeof localLoadError==='undefined'?'unavailable':localLoadError,
+      cloudOtherTab:typeof cloudOtherTab==='undefined'?'unavailable':cloudOtherTab,
+      active:element(document.activeElement),shadowActive:element(root?.activeElement),
+      dialogs:[...document.querySelectorAll('dialog')].map(node=>({id:node.id,open:node.open})),
+      events:window.__ownerOpenTrace||[]
+    };
+  });
+}
 async function openPrivate(page,expect) {
   await expect(page.locator('#balance-studio')).toBeVisible();
-  await page.locator('#balance-studio').getByRole('link',{name:'Check in',exact:true}).click();
-  await expect(page.locator('#balance-private-dialog')).toBeVisible();
+  const before=await privateOpenState(page);
+  await page.evaluate(()=>{
+    window.__ownerOpenTrace=[];
+    window.__ownerOpenListener=event=>{
+      const path=event.composedPath(),target=path.find(node=>node instanceof Element);
+      const link=path.find(node=>node instanceof Element&&node.matches('[data-private-section]'));
+      window.__ownerOpenTrace.push({type:event.type,target:target?.tagName,id:target?.id,
+        section:link?.dataset.privateSection||null,prevented:event.defaultPrevented});
+    };
+    for(const event of ['pointerdown','click'])document.addEventListener(event,window.__ownerOpenListener);
+  });
+  try {
+    await page.locator('#balance-studio').getByRole('link',{name:'Check in',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toBeVisible();
+  } catch(error) {
+    const after=await privateOpenState(page).catch(failure=>({unavailable:failure.message}));
+    error.message+='\nOwner opening diagnostics: '+JSON.stringify({before,after,errors:browserErrors.get(page)||[]});
+    throw error;
+  } finally {
+    await page.evaluate(()=>{
+      for(const event of ['pointerdown','click'])document.removeEventListener(event,window.__ownerOpenListener);
+      delete window.__ownerOpenListener;delete window.__ownerOpenTrace;
+    }).catch(()=>{});
+  }
   return page.frameLocator('#balance-private-dialog iframe');
 }
 async function cache(page) {

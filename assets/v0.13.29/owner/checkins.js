@@ -15,6 +15,15 @@
   if(!bridge?.enabled||typeof bridge.rpc!=='function'||typeof bridge.getWorkspace!=='function'){
     status('Return to Balance to open your private space.');return;
   }
+  const parentRoot=window.parent.document.documentElement;
+  const inheritTheme=()=>{
+    const selected=parentRoot.dataset.theme;
+    document.documentElement.dataset.theme=['light','dark'].includes(selected)?selected:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+  };
+  inheritTheme();
+  const themeObserver=new MutationObserver(inheritTheme);
+  themeObserver.observe(parentRoot,{attributes:true,attributeFilter:['data-theme']});
+  window.addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
   q('returnBalance').onclick=()=>{lock();bridge.close()};
   q('connectBalance').onclick=()=>{lock();bridge.openSync()};
   const metrics=['mood','energy','anxiety'],clinicians=['therapist','psychiatrist'];
@@ -31,13 +40,18 @@
   let topics=[],appointments=[],vaultVersion=1,clinician='therapist',topicEditing=null,visibleTopics=[],visibleVisits=[];
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const sectionTargets={'check-in':'editor',trends:'ratings',report:'reportSetup'};
+  let activeSection=requested;
   function openRequestedSection(){
     const section=location.hash.slice(1);
-    q('reportGateHint').hidden=section!=='report';
-    if(!secret||!Object.hasOwn(sectionTargets,section))return false;
+    if(Object.hasOwn(sectionTargets,section))activeSection=section;
+    document.querySelectorAll('[data-section]').forEach(link=>{
+      if(link.dataset.section===activeSection)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
+    });
+    q('reportGateHint').hidden=activeSection!=='report';
+    if(!secret)return false;
     if(!q('sheet').hidden)closeReport(false);
     q('content').hidden=false;
-    const target=q(sectionTargets[section]);
+    const target=q(sectionTargets[activeSection]);
     target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
     return true;
   }
@@ -184,7 +198,8 @@
     q('scales').replaceChildren();
     for(const key of metrics){
       const div=document.createElement('div');div.className='scale '+key;
-      div.innerHTML='<label><input type="checkbox"> '+label(key)+' <output>—</output></label><input type="range" min="0" max="10" value="5" disabled aria-label="'+label(key)+' rating">';
+      const ticks=Array.from({length:11},(_,value)=>'<span'+(value%5===0?' class="major"':'')+'>'+(value%5===0?'<b>'+value+'</b>':'')+'</span>').join('');
+      div.innerHTML='<label><input type="checkbox"><span>'+label(key)+'</span><output>—</output></label><div class="scale-control"><input type="range" min="0" max="10" step="1" value="5" disabled aria-label="'+label(key)+' rating"><div class="scale-ticks" aria-hidden="true">'+ticks+'</div></div>';
       const [include,range]=div.querySelectorAll('input'),out=div.querySelector('output');
       range.name=key;include.checked=row?.[key]!=null;range.disabled=!include.checked;range.value=row?.[key]??5;out.value=include.checked?range.value:'—';include.onchange=()=>{range.disabled=!include.checked;out.value=include.checked?range.value:'—'};
       range.oninput=()=>{out.value=range.value};q('scales').append(div);

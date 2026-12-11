@@ -371,7 +371,7 @@ test('opt-in shell reloads and saves offline on the original origin',async({brow
     await page.goto('/?design=new');
     const studio=page.locator('#balance-studio'),editor=studio.getByRole('dialog');
     await expect(studio.getByRole('navigation')).toBeVisible();
-    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
+    await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
     await context.setOffline(true);
     await page.goto('/');
     await expect(studio.getByRole('link',{name:'Sync and devices: Offline · saved locally'})).toBeVisible();
