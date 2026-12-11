@@ -1,5 +1,71 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  for(const theme of ['light','dark']){
+    test('compact activity matrix and sleep palette in '+theme,async({page})=>{
+      await page.clock.setFixedTime(new Date(2026,11,10,12));
+      await page.setViewportSize({width:320,height:568});
+      await boot(page,theme,false,true);
+      await page.evaluate(()=>commit(()=>{
+        state.log=[{id:'reading-one',name:'Reading',cat:'Restoration',day:'2026-12-08',intention:3},
+          {id:'reading-two',name:'Reading',cat:'Restoration',day:'2026-12-08',intention:4}];
+        state.sleep=[
+          {day:'2026-12-06',onset:'23:00',wake:'05:00'},
+          {day:'2026-12-07',onset:'23:00',wake:'06:00',sharedBed:false},
+          {day:'2026-12-08',onset:'23:00',wake:'07:00',sharedBed:true},
+          {day:'2026-12-09',onset:'23:00'}];
+        state.workDays=['2026-12-08'];
+        state.exceptionDays=['2026-12-07'];
+      }));
+      await page.reload();
+      const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+      await nav.getByRole('button',{name:'Balance',exact:true}).click();
+      await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+      const matrix=studio.locator('.pattern-grid'),reading=matrix.locator('.pattern-row').filter({hasText:'Reading'});
+      await expect(matrix.locator('.pattern-row')).toHaveCount(6);
+      await expect(reading).toContainText('1 / 7 days');
+      await expect(reading.locator('[data-logged=true]')).toHaveCount(1);
+      await expect(reading.locator('[data-logged=true]')).toHaveAttribute('data-context','work');
+      await expect(reading.locator('[data-context=exception]')).toHaveCount(1);
+      await expect(studio.getByText('Red outline: workday. Striped: exception. Blank: no entry.')).toBeVisible();
+      for(const width of [320,390,430]){
+        await page.setViewportSize({width,height:844});
+        const geometry=await matrix.evaluate(el=>{
+          const box=e=>e.getBoundingClientRect();
+          const header=[...el.querySelectorAll('.week-days > span')].map(box);
+          return {scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,header:header.map(x=>x.left+x.width/2),
+            rows:[...el.querySelectorAll('.pattern-row')].map(row=>({label:box(row.querySelector('.pattern-label')).right,
+              segments:box(row.querySelector('.segments')).left,
+              cells:[...row.querySelectorAll('.segments > span')].map(box).map(x=>x.left+x.width/2)}))};
+        });
+        expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth+1);
+        expect(geometry.header).toHaveLength(7);
+        for(const row of geometry.rows){
+          expect(row.label).toBeLessThanOrEqual(row.segments);
+          expect(row.cells).toHaveLength(7);
+          row.cells.forEach((x,i)=>expect(Math.abs(x-geometry.header[i])).toBeLessThan(1));
+        }
+      }
+      await studio.getByRole('button',{name:'Sleep',exact:true}).click();
+      await expect(studio.getByRole('img',{name:/Sleep schedule/})).toBeVisible();
+      await expect(studio.getByText('7h 00m average')).toBeVisible();
+      await expect(studio.locator('[data-night] .sleep-band')).toHaveCount(3);
+      await expect(studio.locator('[data-night="2026-12-09"] .sleep-band')).toHaveCount(0);
+      const fills=await studio.locator('.schedule-chart').evaluate(el=>{
+        const root=el.getRootNode(),fill=s=>getComputedStyle(el.querySelector(s)).fill;
+        return {shared:fill('.sleep-band[data-shared=true]'),separate:fill('.sleep-band[data-shared=false]'),
+          unknown:fill('.sleep-band[data-shared=undefined]'),
+          sharedKey:getComputedStyle(root.querySelector('.sleep-key .sleep-partner')).backgroundColor,
+          separateKey:getComputedStyle(root.querySelector('.sleep-key .sleep-separate')).backgroundColor,
+          unknownKey:getComputedStyle(root.querySelector('.sleep-key .sleep-band')).backgroundColor};
+      });
+      expect(fills.shared).toBe(theme==='dark'?'rgb(140, 194, 223)':'rgb(120, 171, 197)');
+      expect(fills.separate).toBe(theme==='dark'?'rgb(190, 167, 222)':'rgb(170, 147, 198)');
+      expect(fills.sharedKey).toBe(fills.shared);
+      expect(fills.separateKey).toBe(fills.separate);
+      expect(fills.unknownKey).toBe(fills.unknown);
+    });
+  }
+
   test('Today edits and restores a recent moment without leaving the dashboard',async({page})=>{
     await page.setViewportSize({width:320,height:568});
     await page.clock.install({time:new Date(2026,11,10,13,0,0)});
