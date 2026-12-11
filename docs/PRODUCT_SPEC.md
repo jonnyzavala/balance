@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Today quick access
+
+Recent logged moments on Today open the existing record editor directly; removal remains explicit and the same session-local undo is available from Today and History. Upcoming plans show calendar-relative countdown, date and saved time without adding another menu or fabricating times.
+
 ## Active scope clarification
 
 The four-tab interface is the sole product. The island/Our World, achievement navigation, collectible mechanics and alternate Classic interface are retired, not missing parity features. Preserve the existing emblem and cozy daylight/rain atmosphere; no new gamification or retired screens. Historical branding and feature descriptions below are archival where inconsistent with current direction. Package only the active offline-shell assets, release marker and worker into a fresh output directory; keep historical source and releases in Git, not the dedicated live package.

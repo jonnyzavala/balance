@@ -1,5 +1,42 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  test('Today edits and restores a recent moment without leaving the dashboard',async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    await page.clock.install({time:new Date(2026,11,10,13,0,0)});
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{
+      state.log=[{id:'recent-one',name:'Fictional recent moment',cat:'Other',day:date(),duration:15,intention:5},
+        {id:'recent-two',name:'Fictional other moment',cat:'Other',day:date(),intention:2}];
+      state.plans=[{id:'tomorrow',name:'Fictional tomorrow',day:addDateDays(date(),1),time:'15:00'},
+        {id:'later',name:'Fictional later',day:addDateDays(date(),3)}];
+    }));
+    const studio=page.locator('#balance-studio'),recent=studio.locator('.recent');
+    await expect(studio.locator('.opportunities-list').getByRole('button',{name:/Fictional tomorrow/})).toContainText('Tomorrow');
+    await expect(studio.locator('.opportunities-list').getByRole('button',{name:/Fictional later/})).toContainText('In 3 days');
+    const row=recent.getByRole('button',{name:'Edit Fictional recent moment',exact:true});
+    await expect(row).toBeVisible();
+    expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await row.click();
+    const editor=studio.getByRole('dialog',{name:'Edit moment'});
+    await expect(editor.getByRole('heading',{name:'Edit moment'})).toBeFocused();
+    await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional edited moment');
+    await editor.getByRole('button',{name:'Save changes'}).click();
+    const edited=recent.getByRole('button',{name:'Edit Fictional edited moment'});
+    await expect(edited).toBeFocused();
+    await edited.click();
+    await editor.getByText('Remove moment',{exact:true}).click();
+    await editor.getByRole('button',{name:'Confirm removal'}).click();
+    const undo=recent.getByRole('button',{name:'Undo removal'});
+    await expect(undo).toBeFocused();
+    await expect(edited).toHaveCount(0);
+    expect(await page.evaluate(()=>state.log.some(x=>x.id==='recent-two'))).toBe(true);
+    await undo.click();
+    await expect(edited).toBeVisible();
+    await expect(undo).toHaveCount(0);
+    expect(await page.evaluate(()=>state.log.find(x=>x.id==='recent-one'))).toMatchObject({id:'recent-one',name:'Fictional edited moment',duration:15,intention:5});
+    await expect(studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-current','page');
+  });
+
   test('Today greeting settles once without moving focus or resetting the editor',async({page})=>{
     await page.clock.install({time:new Date(2026,11,10,13,0,0)});
     await boot(page,'light',false,true);

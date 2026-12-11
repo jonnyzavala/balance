@@ -2,7 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- Packaging cleanup candidate: enforce active-manifest-only dedicated-site packages, refuse stale output and verify exact bytes in regression. Required CI and independent future deployment verification remain separate.
+- Packaging cleanup merged in #66 (67520a1); browser and snapshot gates passed. Future dedicated-site publication remains separate.
+- v0.13.30 candidate: direct editing/removal/undo of recent Today moments and compact upcoming-plan day countdowns; browser and snapshot checks pending.
 - First-device setup and optional reviewed encrypted backup import are user-controlled; native iPhone acceptance remains open.
 - Continue live provider/daylight verification, visual fidelity in both themes and incremental dormant-code cleanup. Preserve current four tabs, horizontal intention indicator, emblem, and useful everyday workflows. Do not restore Our World/island, achievements/collectibles, Classic or obsolete category navigation.
 - Historical entries below preserve evidence only; statements such as sample-only clinical features, opt-in preview, and retired world tools do not describe the current release.

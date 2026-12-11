@@ -1,8 +1,13 @@
 # Balance — active handoff
 
-## Packaging cleanup candidate (after v0.13.29)
+## v0.13.30 candidate · Today quick editing and upcoming countdowns
 
-The dedicated-site packager now follows the active offline shell manifest plus the release marker and worker, rather than copying entire branding and version directories. It rejects stale/nonempty destinations, unexpected historical paths, traversal and missing source files before copying. Regression tests cover exact file set and bytes, old-directory preservation, missing assets and rejection of unexpected paths. This is release tooling only: no version bump, live deployment, database mutation or real-record migration. Candidate verification requires both browser gates and snapshots. The existing emblem remains; island/world/achievement navigation and collectibles are explicitly retired, not parity targets. Native iPhone acceptance and independent live-origin recheck remain outstanding.
+Today’s recent three logged moments now open the existing record editor directly. The same explicit removal confirmation and single-record undo work from Today and History, with focus restored after edit/removal. Upcoming opportunities show date-relative labels (Today, Tomorrow, In N days) plus actual date and saved plan time, computed from calendar dates rather than elapsed hours. A new synthetic browser regression covers direct edit, confirmation, record-only undo, preserved neighboring records, focus and countdown labels. Existing storage, encryption, synchronization and old releases are unchanged. Candidate requires Chromium, WebKit and snapshot gates; independent dedicated-site publication and native-device acceptance are not verified. No automatic migration.
+
+
+## Packaging cleanup merged (after v0.13.29)
+
+The dedicated-site packager now follows the active offline shell manifest plus the release marker and worker, rather than copying entire branding and version directories. It rejects stale/nonempty destinations, unexpected historical paths, traversal and missing source files before copying. Regression tests cover exact file set and bytes, old-directory preservation, missing assets and rejection of unexpected paths. This is release tooling only: no version bump, live deployment, database mutation or real-record migration. PR #66 merged as 67520a1 after both browser suites and snapshots passed on 7941a6f (runs 48725868923 and 48725868950). The existing emblem remains; island/world/achievement navigation and collectibles are explicitly retired, not parity targets. Native iPhone acceptance and independent live-origin recheck remain outstanding.
 
 ## v0.13.29 released · One Balance key and encrypted private sync
 
