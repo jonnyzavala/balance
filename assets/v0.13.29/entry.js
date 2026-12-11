@@ -502,6 +502,9 @@
     window.BalanceOwnerBridge?.openRequested();
     beginLaunch();
     const update=()=>{if(!document.hidden&&!launchActive)view.refresh();};
+    document.addEventListener('close',()=>queueMicrotask(()=>{
+      if(!document.hidden&&!launchActive)view.refresh(true);
+    }),true);
     setInterval(update,60_000);
     for(const event of ['online','offline','storage','focus'])window.addEventListener(event,update);
     document.addEventListener('visibilitychange',update);

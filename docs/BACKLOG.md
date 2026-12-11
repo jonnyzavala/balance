@@ -2,15 +2,17 @@
 
 ## Active candidate · One-key integration (v0.13.29)
 
-- Complete app on a dedicated origin, with check-ins and reports inside Balance. Old installations and the legacy private Site remain intact.
-- One new generated master key, separate enrollment/encryption material, no master in requests or persisted storage, and explicit private-device enrollment.
-- Additive encrypted backend deployed; 57 permission/concurrency checks passed against PostgreSQL 17 with rolled-back fictional fixtures. Existing ordinary SQL unchanged.
-- Encrypted pending changes, conflicts, durable recovery copies, key replacement, validated backup import and selected in-app lifestyle transfer implemented in the candidate.
-- Remaining for this batch: final browser/visual gates, merge/publication verification, and explicit authorization for the new shell's public audience to remove the ChatGPT hosting gate. The old private Site stays owner-private. Native iPhone acceptance remains separate.
+[PR #63](https://github.com/jonnyzavala/balance/pull/63) is the current candidate. Keep implementation, backend verification and final publication status distinct.
 
-## Current queue · v0.13.28 published
+- **Implemented:** the complete app on a dedicated origin, in-app private check-ins/reports, one new generated master key, separate enrollment/encryption material and explicit private-device authorization. Encrypted pending changes, revision conflicts, durable recovery copies, key replacement, reviewed empty-vault backup import and selected in-app lifestyle transfer are present.
+- **Private UI:** restored native inclusion checkboxes, eleven wellbeing slider notches, 0/5/10 labels, selected-section navigation and inherited light/dark theme. Compact connection/recovery gates and heading focus preserve the phone workflow without opening the keyboard immediately.
+- **Backend verified:** additive encrypted storage is deployed. All 57 synthetic authorization/concurrency checks passed against live PostgreSQL 17 in a rolled-back transaction; ordinary dispatcher/wrapper definition hashes are unchanged. Existing evidence remains in the active handoff.
+- **Preserved boundaries:** existing installations and the legacy private Site remain intact, with no automatic migration or deletion. Ordinary synchronized data is still not application-encrypted. New-key private access does not turn an old everyday-sync credential into a private-record credential.
+- **Open release gates:** finish the focus/gesture correction and final browser/snapshot rerun, then record the tested head, merge and independent publication evidence. The new shell still has its initial owner-private audience; removing its ChatGPT gate requires explicit audience authorization and verification. The legacy private Site remains owner-private.
 
-v0.13.28 is merged and live through PR #61 (`b03efd7`). Use this section for active work; the dated checkpoints below are historical evidence, including requirements that have since been superseded.
+## Last verified release · v0.13.28 published
+
+v0.13.28 is merged and live through PR #61 (`b03efd7`). Its verified scope remains below; the v0.13.29 candidate above controls the active development queue. Dated checkpoints preserve historical evidence rather than re-opening superseded requirements.
 
 ### Implemented and released
 
@@ -26,12 +28,12 @@ v0.13.28 is merged and live through PR #61 (`b03efd7`). Use this section for act
 - Pages deployment succeeded, the live marker reports `0.13.28`, and all 14 shell/release/asset files match merged source hashes. The existing owner-only private source is published as version 5 (`3e65af5`, terminal deployment success).
 - The old device-test vault remains separate from actual personal check-ins. Distinct database names and authenticated scopes prevent accidental migration; regression verifies old ciphertext remains unchanged and test backups cannot enter the personal vault.
 
-### Genuine remaining work
+### Continuing acceptance and cleanup
 
 - **Installed iPhone acceptance:** safe areas, large text, VoiceOver, keyboard/date pickers, reduced motion, foreground/background behavior, native audio/haptics, offline update and confirmed two-device sync. Verify PDF/PNG share/save and encrypted backup/restore with synthetic data in a separate test context. Desktop browser tests do not close this item.
 - **Live provider and atmosphere review:** verify city forecast availability, timezone/daylight edge cases, home-before-dark timing, and rain/cozy/audio behavior against the active interface. Existing logic and controls do not prove a live provider works.
 - **Dormant runtime/style cleanup:** remove unused legacy rendering code and CSS incrementally after confirming ownership. Preserve setup, protected recovery, shared commands, sync/conflict handling and immutable release archives. No old navigation or alternate primary interface should return.
-- **Private multi-device storage:** not implemented. Any future cloud/private sharing work requires explicit identity and recovery design, server authorization and negative access tests; ordinary owner pairing is not a partner credential. The current encrypted browser-local workflow and deliberate lifestyle-file transfer remain the supported behavior.
+- **Private multi-device release:** implemented in the v0.13.29 candidate, with the additive backend verified. Final browser/visual gates, merge/publication evidence and the new shell's audience decision remain open. Until that release is verified, the existing encrypted browser-local workflow remains available; this item no longer means the private sync implementation is missing.
 
 ## Historical checkpoints
 

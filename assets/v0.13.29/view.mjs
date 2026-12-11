@@ -391,6 +391,32 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
   const message=document.createElement('div');message.className='sr';message.setAttribute('role','status');root.append(message);
   let ideaIndex=0,tab='Today', rituals=false, planner='calendar', filter='Ready', period=7, weight='moments', topic='Intention', selected=read().day, month=selected.slice(0,7), dialog=null, inSettings=false;
   const filters={text:'',day:'',period:'all',page:1,pending:false};
+  let pressedControl=null,pendingRefresh=null,pendingStatus=false;
+  // Waking a window can fire focus between pointerdown and click, before the
+  // pressed control becomes activeElement. Keep that gesture's DOM intact.
+  root.addEventListener('pointerdown',event=>{
+    if(event.button!==0||event.isPrimary===false)return;
+    const control=event.composedPath().find(node=>node instanceof Element&&node.matches('button,a[href],input,select,textarea,summary,label')&&!node.matches(':disabled'));
+    if(control)pressedControl={node:control,id:event.pointerId};
+  },true);
+  function finishPointer(){
+    const pressed=pressedControl;if(!pressed)return;
+    queueMicrotask(()=>{
+      if(pressedControl!==pressed)return;
+      pressedControl=null;
+      const force=pendingRefresh,statusOnly=pendingStatus;
+      pendingRefresh=null;pendingStatus=false;
+      if(force!==null)refresh(force);else if(statusOnly)updateStatus();
+    });
+  }
+  // A release on the control still has its click to dispatch. Flush only after
+  // that click reaches window; cancelled or outside releases have no action.
+  window.addEventListener('click',finishPointer);
+  window.addEventListener('pointerup',event=>{
+    if(pressedControl?.id===event.pointerId&&!event.composedPath().includes(pressedControl.node))finishPointer();
+  });
+  window.addEventListener('pointercancel',event=>{if(pressedControl?.id===event.pointerId)finishPointer();});
+  window.addEventListener('blur',finishPointer);
   let greetingDeadline=Infinity;
   let greetingSettled=false;
   function settleGreeting(){
@@ -420,6 +446,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       '<a class="bare settings-row" href="#devices" data-sync>'+svg('shift')+'<span><strong>Sync and devices</strong><small>Pair or manage your devices</small></span>'+svg('next')+'</a></div></section>';
   }
   function updateStatus(){
+    if(pressedControl){pendingStatus=true;return;}
     const badge=shell.querySelector('.studio-sync');
     if(!badge)return;
     const st=syncInfo();
@@ -815,9 +842,10 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     }
   });
   paint();
-  return {ready,updateStatus,hasEditor:()=>!!dialog?.open,refresh(force=false){
+  function refresh(force=false){
+    if(pressedControl){pendingRefresh=!!force||pendingRefresh===true;return;}
     updateStatus();
-    if(dialog?.open)return;
+    if(dialog?.open||document.querySelector('dialog[open]'))return;
     if(root.activeElement&&!force){const scenes=shell.querySelector('.scenes');if(scenes){const d=read(period);scenes.innerHTML=sky(d.scene)+(d.scene.mode==='shift'?sky(d.daylight,true):'');}return;}
     // A storage-status refresh can follow a local repaint. Keep its focused
     // control rather than dropping keyboard focus or opening a text keyboard.
@@ -834,5 +862,6 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
         replacement.focus({preventScroll:true});
       }
     }
-  }};
+  }
+  return {ready,updateStatus,hasEditor:()=>!!dialog?.open,refresh};
 }

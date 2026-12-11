@@ -188,7 +188,20 @@ module.exports=(test,expect)=>{
   test('owner vault setup keeps reports in Balance and encrypts saved ratings before storage or sync',async({page},testInfo)=>{
     const backend=await installBackend(page);
     await boot(page);
+    await expect(page.locator('#balance-studio')).toBeVisible();
+    await page.evaluate(()=>{
+      const root=document.getElementById('balance-studio').shadowRoot;
+      root.activeElement?.blur();
+      // Reproduce the wake event inside one real pointer gesture, before its
+      // default focus and click. A repaint here used to swallow the first tap.
+      root.addEventListener('pointerdown',event=>{
+        const link=event.composedPath().find(node=>node instanceof Element&&node.matches('[data-private-section="check-in"]'));
+        window.dispatchEvent(new Event('focus'));
+        window.__ownerWakeKeptControl=!!link&&link.isConnected;
+      },{once:true});
+    });
     let frame=await openPrivate(page,expect);
+    expect(await page.evaluate(()=>window.__ownerWakeKeptControl)).toBe(true);
     await expect(frame.locator('#gateTitle')).toBeFocused();
     await checkLayout(frame,expect,'#setupStart');
     await page.screenshot({path:testInfo.outputPath('owner-locked-gate-390-light.png')});
@@ -243,8 +256,10 @@ module.exports=(test,expect)=>{
   test('owner vault retains offline edits through reopening and synchronizes them once connected',async({page},testInfo)=>{
     const master=crypto.generateMasterKey(),backend=await installBackend(page,{master});
     await boot(page,{theme:'dark',width:320});
+    await page.emulateMedia({colorScheme:'light'});
     let frame=await openPrivate(page,expect);
     await unlock(frame,master,expect);
+    await expect(frame.locator('html')).toHaveAttribute('data-theme','dark');
     backend.offline=true;
     const note='SYNTHETIC OFFLINE NOTE: preserve this pending edit.';
     await saveRating(frame,{mood:4,energy:2,anxiety:1,note});
@@ -324,5 +339,10 @@ module.exports=(test,expect)=>{
     const ordinaryRequests=backend.requests.filter(request=>request.path.endsWith('/balance_rpc'));
     expect(JSON.stringify(ordinaryRequests)).not.toContain(note);
     expect(await page.evaluate(()=>localStorage.getItem('balance-local-v01'))).not.toContain(note);
+    await page.getByRole('button',{name:'Close private check-ins',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toBeHidden();
+    const studio=page.locator('#balance-studio');
+    await expect(studio.getByText('Fictional remote ordinary change',{exact:true})).toBeVisible();
+    await expect(studio.getByRole('link',{name:'Check in',exact:true})).toBeFocused();
   });
 };

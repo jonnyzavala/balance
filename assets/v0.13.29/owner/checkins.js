@@ -23,7 +23,10 @@
   inheritTheme();
   const themeObserver=new MutationObserver(inheritTheme);
   themeObserver.observe(parentRoot,{attributes:true,attributeFilter:['data-theme']});
-  window.addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
+  window.addEventListener('pagehide',()=>themeObserver.disconnect());
+  window.addEventListener('pageshow',()=>{
+    inheritTheme();themeObserver.observe(parentRoot,{attributes:true,attributeFilter:['data-theme']});
+  });
   q('returnBalance').onclick=()=>{lock();bridge.close()};
   q('connectBalance').onclick=()=>{lock();bridge.openSync()};
   const metrics=['mood','energy','anxiety'],clinicians=['therapist','psychiatrist'];

@@ -113,6 +113,6 @@ section[tabindex]:focus-visible,a:focus-visible,button:focus-visible{outline:2px
 .scale-control input[type=range]::-webkit-slider-thumb{box-sizing:border-box}.scale-control input[type=range]::-moz-range-thumb{box-sizing:border-box}
 .scale-ticks{position:absolute;left:13px;right:13px;top:32px;height:24px;display:flex;justify-content:space-between;pointer-events:none;color:var(--tone)}
 .scale-ticks>span{position:relative;display:block;flex:0 0 0;width:0;height:8px}.scale-ticks>span::before{content:'';position:absolute;left:-.5px;top:0;width:1px;height:5px;background:currentColor}.scale-ticks>span.major::before{left:-1px;width:2px;height:8px}
-.scale-ticks b{position:absolute;top:9px;left:0;transform:translateX(-50%);font-size:.75rem;line-height:1;font-weight:500;color:inherit}
+.scale-ticks b{white-space:nowrap;position:absolute;top:9px;left:0;transform:translateX(-50%);font-size:.75rem;line-height:1;font-weight:500;color:inherit}
 .scale-control input:disabled{opacity:.45;cursor:default}.scale-control input:disabled+.scale-ticks{opacity:.5}
 @media print{:root[data-theme=dark],:root[data-theme=dark] section{background:white;color:black}}
