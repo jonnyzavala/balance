@@ -1,8 +1,12 @@
 # Balance — active handoff
 
-## v0.13.35 candidate · Environmental visual polish
+## v0.13.36 candidate · Supported interaction feedback
 
-The compact solar card now presents a distinct palette for morning, day, sunset, night and cozy rain, with phase labels, clouds, stars and subtle rain with a warm-lit window. The actual daylight/night and work shift progress calculations, manual sunrise/sunset settings, home-before-dark context and existing audio preferences are unchanged. The illustration is decorative and respects reduced motion; no new weather claims or data writes. Automated phase, timing and reduced-motion regression added. Initial snapshot gate passed but the Node release marker preflight rejected the stale HTML metadata. Corrected the marker and added session-only scroll restoration across primary tabs and Settings, plus expanded next-intention preservation through repaint. Re-tapping the active tab or following a specific drill-down still returns to the top. No preference or record writes. Both browser and snapshot gates and dedicated-origin publication pending.
+Extend opt-in vibration requests to navigation, selection, slider changes and save events on browsers exposing the API; retain completion patterns, independent sound and existing preferences. Ignore duplicate slider values and rate-limit feedback, suppress vibration while hidden, and offer an explicit supported-browser test that reports request acceptance rather than claiming physical feedback. Unsupported browsers display the native iPhone limitation. Add immediate visual press feedback and reduced-motion handling. Synthetic unit and browser checks cover preference, capability, throttling and preview. Native packaging is a separate future milestone. Both release gates and dedicated-origin publication pending.
+
+## v0.13.35 merged · Environmental visual polish
+
+The compact solar card now presents a distinct palette for morning, day, sunset, night and cozy rain, with phase labels, clouds, stars and subtle rain with a warm-lit window. The actual daylight/night and work shift progress calculations, manual sunrise/sunset settings, home-before-dark context and existing audio preferences are unchanged. The illustration is decorative and respects reduced motion; no new weather claims or data writes. Automated phase, timing and reduced-motion regression added. Initial snapshot gate passed but the Node release marker preflight rejected the stale HTML metadata. Corrected the marker and added session-only scroll restoration across primary tabs and Settings, plus expanded next-intention preservation through repaint. Re-tapping the active tab or following a specific drill-down still returns to the top. No preference or record writes. PR #72 merged as 911a949 after both browser and snapshot gates passed. Dedicated-origin publication remains unverified.
 
 ## v0.13.34 merged · Appointment report review and selection
 

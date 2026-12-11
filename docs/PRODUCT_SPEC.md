@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Interaction feedback
+
+Preserve opt-in sound and touch preferences independently. Request short vibration patterns for deliberate navigation, selection, slider and completion actions only where the browser exposes vibration. Suppress duplicate/rate-limited slider ticks and hidden-page vibration. Explicit preview reports API acceptance, not proven physical feedback. Unsupported browsers receive a truthful capability explanation; visual press feedback remains available and respects reduced motion. Native iOS haptics require separate native packaging.
+
 ## Daily navigation continuity
 
 Remember primary tab scroll positions during the current app session, including when entering and closing Settings. Tapping the active tab again returns to the top; direct drill-downs intentionally start at the relevant screen top. Preserve the selected expanded next-intention control through repaint and return to Actions, keeping at most one open. These are transient view states, not synchronized data or saved action intentions.
