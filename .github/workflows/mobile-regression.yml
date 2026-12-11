@@ -27,6 +27,10 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/*.test.cjs
+      - name: Verify encrypted vault database permissions
+        run: |
+          npm ci --prefix tests/sql --ignore-scripts --no-audit --no-fund
+          BALANCE_PGLITE_MODULE="$PWD/tests/sql/node_modules/@electric-sql/pglite" node tests/run-vault-database.cjs
       - uses: actions/cache@v4
         with:
           path: |
@@ -39,6 +43,13 @@ jobs:
         env:
           BALANCE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tests/release-scope.cjs ${{ matrix.project }}
+      - name: Save private interface verification images
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: balance-owner-ui-${{ matrix.engine }}
+          path: test-results/**/*.png
+          if-no-files-found: ignore
   browser:
     if: ${{ always() }}
     needs: [browser-suite]

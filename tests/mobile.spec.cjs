@@ -1075,3 +1075,4 @@ require('./outdoor-context.cjs')(test,expect,boot);
 require('./organization.cjs')(test,expect,boot);
 require('./editor-refinement.cjs')(test,expect,boot);
 require('./ritual-intention.cjs')(test,expect,boot);
+require('./owner-integration.cjs')(test,expect);

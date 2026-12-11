@@ -1,5 +1,21 @@
 # Balance — living product specification
 
+## Owner-key integration · current direction
+
+Use one saved, newly generated Balance master key for private records and new owner devices. Keep it on the device in memory and derive separate enrollment and encryption material. Preserve the ordinary snapshot and older pairing compatibility. Ordinary owner membership alone does not authorize private ciphertext; private enrollment is explicit and server enforced.
+
+Serve the integrated app on a dedicated origin. Publicly reachable application code can use application-level key access for encrypted records; a private hosting audience still requires its host login. Change the new shell's audience only with explicit authorization. The legacy report Site and its records remain owner-private.
+
+Private check-ins, trends and reports open inside Balance with compact controls and heading focus instead of an automatic keyboard. Lock on background/idle. A device session does not imply decryption access. Do not persist the raw master or promise biometric unlock.
+
+Encrypt before local persistence and transport. Distinguish server-confirmed sync, pending/offline saves, authorization errors and conflicts. Guard local writes against other tabs and server writes with revision and key epoch. Explicit adoption of another cloud copy preserves pending ciphertext in a recovery archive. Key replacement re-encrypts the current records, invalidates old enrollment and disconnects other private devices; downloaded copies cannot be erased remotely.
+
+Migration is deliberate: retain the old vault, locally decrypt its selected backup using its old passphrase, validate schema/counts/dates, and confirm import into an empty new vault. Preserve record IDs and metadata. Never import isolated device-test ciphertext as personal records. New encrypted backups include workspace/epoch, never the master or plaintext. Keep old keys for old backups after key replacement.
+
+Transfer only explicitly selected lifestyle aggregates directly inside the integrated app after review. Preserve file import/export for legacy/recovery use. Clinical records never enter the ordinary snapshot. Reports remain local and include only selected ratings/topics/optional aggregate comparisons; private notes and appointment narratives stay excluded.
+
+These requirements supersede the older separate-app/manual-file-only statements below. Deployment and verification status belongs in PROJECT_STATE and BACKLOG.
+
 ## Current interaction requirements · v0.13.28
 
 These requirements incorporate the current user direction and supersede conflicting historical interaction notes below. Implementation/release status belongs in [PROJECT_STATE](PROJECT_STATE.md) and [BACKLOG](BACKLOG.md); this section does not assert deployment.

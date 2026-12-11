@@ -1,5 +1,17 @@
 # Balance — active handoff
 
+## v0.13.29 candidate · One Balance key and encrypted private sync
+
+Current direction: one saved Balance key for private check-ins, reports and connecting owner devices, without a separate ChatGPT login. The complete app is prepared for `https://balance-one-key.wintry-orbit-6576.chatgpt.site`, isolating its storage from the existing shared GitHub Pages origin. Existing GitHub and legacy private installations remain available; nothing is automatically migrated or erased.
+
+Implemented candidate: a fresh `balance1-` master key, separated HKDF enrollment/encryption credentials, workspace/epoch-bound AES-GCM envelopes, explicit private-device enrollment, encrypted pending writes, revision conflicts, preserved recovery copies, atomic key replacement, in-app private navigation, verified empty-vault backup import and selected in-app lifestyle transfers. The master stays in memory; no raw key persistence or biometric unlock is claimed. New keys also pair an ordinary owner device through the additive API. Older keys remain everyday-sync credentials.
+
+**Database deployed and verified:** `database/balance_encrypted_owner_vault.sql` was applied additively. All 57 synthetic authorization, concurrency, key-change and ordinary-data-preservation checks passed on the live PostgreSQL 17 server in a transaction that rolled back every fixture. Existing ordinary dispatcher/wrapper definition hashes are unchanged. Isolated PostgreSQL 17 and 19 runs also passed. Advisor warnings were inspected: restrictive `using(false)/with check(false)` policies are flagged for targeting authenticated anonymous device identities, while direct grants remain revoked and negative checks pass. The existing password-protection warning does not describe the generated-key/device-token protocol.
+
+**Hosting:** new Site `appgprj_6b1b79ad93f48191be4e53ddafb1bbc5` is registered with its initial owner-only audience. The package contains application code/assets only. Removing the hosting sign-in gate requires an explicitly authorized audience change for this new shell. Preserve the legacy private Site's audience and records. Do not claim the ChatGPT gate is gone before that change is verified.
+
+Source: `owner/`, `privacy/owner-vault-{crypto,client}.js`, `assets/v0.13.29/owner-host.js`, new SQL, and the two `scripts/` build/package helpers. Private assets are copied into immutable release paths and included in offline caching. Final browser gates, visual review and publication evidence are pending at this checkpoint. The previously verified public release is v0.13.28 below.
+
 ## v0.13.28 released · Compact daily use and report follow-through
 
 **Published:** v0.13.28 merged in [PR #61](https://github.com/jonnyzavala/balance/pull/61) as `b03efd7` on December 10, 2026. Pages deployment `48688498849` succeeded; the live release marker is `0.13.28`, and the shell, service worker and all 11 versioned assets match the merged source by SHA-256. The matching private site was independently published as version 5 from source `3e65af5`; its deployment returned terminal success with owner-only access unchanged. The current handoff and [active backlog](BACKLOG.md) supersede the archived checkpoints below.

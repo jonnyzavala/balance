@@ -1,5 +1,13 @@
 # Balance development backlog
 
+## Active candidate · One-key integration (v0.13.29)
+
+- Complete app on a dedicated origin, with check-ins and reports inside Balance. Old installations and the legacy private Site remain intact.
+- One new generated master key, separate enrollment/encryption material, no master in requests or persisted storage, and explicit private-device enrollment.
+- Additive encrypted backend deployed; 57 permission/concurrency checks passed against PostgreSQL 17 with rolled-back fictional fixtures. Existing ordinary SQL unchanged.
+- Encrypted pending changes, conflicts, durable recovery copies, key replacement, validated backup import and selected in-app lifestyle transfer implemented in the candidate.
+- Remaining for this batch: final browser/visual gates, merge/publication verification, and explicit authorization for the new shell's public audience to remove the ChatGPT hosting gate. The old private Site stays owner-private. Native iPhone acceptance remains separate.
+
 ## Current queue · v0.13.28 published
 
 v0.13.28 is merged and live through PR #61 (`b03efd7`). Use this section for active work; the dated checkpoints below are historical evidence, including requirements that have since been superseded.
