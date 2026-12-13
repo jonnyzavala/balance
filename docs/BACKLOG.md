@@ -2,6 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.42 candidate: native Mood date continuity and focus correction, secondary controls. Full release gates pending; native report presentation and installed-device acceptance remain open.
+- v0.13.41 merged in #80 (`c8568ed`); required browser and visual gates passed. Compact four-tab density pass landed.
+
 - v0.13.41 candidate: Stage 05 first compact-density pass across Today, Actions, Plans and Balance. Required full browser and snapshot checks pending. Continue native report integration, visual and actual iPhone acceptance.
 - v0.13.40 merged in #79 (`80d0658`); final Chromium/WebKit and snapshots passed. Shared controls and contextual reconciliation now landed; remaining secondary/native review separate.
 
