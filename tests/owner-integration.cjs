@@ -60,6 +60,7 @@ async function installBackend(page, {master, records = []} = {}) {
     }
     if (body.action==='pull') return ok({workspace:WORKSPACE,device:DEVICE,revision:backend.ordinaryRevision,snapshot:clone(backend.ordinary)});
     if (body.action==='push') {
+      if(body.payload.expected!==backend.ordinaryRevision)return ok({conflict:true,revision:backend.ordinaryRevision,snapshot:clone(backend.ordinary)});
       backend.ordinary=clone(body.payload.snapshot); backend.ordinaryRevision++;
       return ok({conflict:false,revision:backend.ordinaryRevision});
     }
@@ -71,7 +72,7 @@ async function installBackend(page, {master, records = []} = {}) {
   return backend;
 }
 
-async function boot(page, {paired=true,blank=false,theme='light',width=390} = {}) {
+async function boot(page, {paired=true,blank=false,theme='light',width=390,ordinary=false} = {}) {
   const errors=[];
   browserErrors.set(page,errors);
   const recordError=message=>{
@@ -95,7 +96,7 @@ async function boot(page, {paired=true,blank=false,theme='light',width=390} = {}
     }
   },{data:ordinaryFixture(),paired,blank,workspace:WORKSPACE,device:DEVICE,theme});
   page.on('dialog',dialog=>dialog.accept());
-  await page.goto('/?owner=1');
+  await page.goto(ordinary?'/':'/?owner=1');
 }
 async function privateOpenState(page) {
   return page.evaluate(()=>{
@@ -507,4 +508,37 @@ module.exports=(test,expect)=>{
     await expect(studio.getByText('Fictional remote ordinary change',{exact:true})).toBeVisible();
     await expect(studio.getByRole('link',{name:'Check in',exact:true})).toBeFocused();
   });
+  test('ordinary wellbeing syncs to the existing workspace and preserves independent cloud changes',async({page})=>{
+    const backend=await installBackend(page);
+    await boot(page,{ordinary:true});
+    await expect(page.locator('#balance-studio')).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>cloudStatus)).toBe('synced');
+    const original=clone(backend.ordinary);
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('link',{name:'Check in',exact:true}).click();
+    const frame=page.frameLocator('#balance-private-dialog iframe');
+    await expect(frame.locator('#content')).toBeVisible();
+    await frame.locator('.scale.mood input[type=checkbox]').check();
+    await setRange(frame.locator('.scale.mood input[type=range]'),8);
+    await frame.locator('#saveRating').click();
+    await expect(frame.locator('#status')).toContainText('Check-in saved on this device');
+    await expect.poll(()=>backend.ordinary.wellbeing?.records?.[0]?.mood).toBe(8);
+    const pushes=backend.requests.filter(r=>r.path.endsWith('/balance_rpc')&&r.body.action==='push');
+    expect(pushes.length).toBeGreaterThan(0);
+    expect(pushes.at(-1).body.payload.expected).toBe(backend.ordinaryRevision-1);
+    for(const k of ['profile','log','rituals','ideas','sleep','plans','responsibilities'])expect(backend.ordinary[k]).toEqual(original[k]);
+    await expect.poll(()=>page.evaluate(()=>cloudStatus)).toBe('synced');
+    await page.getByRole('button',{name:'Close private check-ins',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toBeHidden();
+    backend.ordinary.wellbeing.records.push({id:'synthetic-other-device',when:stamp(),mood:0,energy:6,anxiety:null});
+    backend.ordinaryRevision++;
+    await page.evaluate(async()=>{await syncCloud()});
+    await expect.poll(()=>page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
+    await studio.getByRole('link',{name:'Check in',exact:true}).click();
+    await expect(frame.locator('#content')).toBeVisible();
+    await expect(frame.locator('#history tbody tr')).toHaveCount(2);
+    expect(backend.requests.every(r=>!r.path.endsWith('/balance_vault_rpc')&&!['create','join'].includes(r.body.action))).toBe(true);
+    expect(backend.vault).toBeNull();
+  });
+
 };
