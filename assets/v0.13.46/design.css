@@ -808,6 +808,9 @@ dialog[data-editor=checkin] .sheet-fields{gap:8px;padding:9px 14px}dialog[data-e
 .card-stack .daily {margin-top:0}
 @media(min-width:650px) {.analysis-controls {gap:24px}.folio {padding:14px}}
 
-/* Keep focus/scroll targets clear of the persistent masthead and dock. */
-:host {scroll-padding-block-start:calc(56px + env(safe-area-inset-top,0px));scroll-padding-block-end:calc(78px + env(safe-area-inset-bottom,0px))}
-:host(:has(.surface[data-chapter=Today])) {scroll-padding-block-end:calc(144px + env(safe-area-inset-bottom,0px))}
+/* Keep content scroll targets clear of the header and dock. Do not apply top
+   scroll padding to the sticky masthead itself: focusing it must not scroll
+   the underlying chapter. Match the host's own chapter, not shadow children. */
+:host {scroll-padding-block-end:calc(78px + env(safe-area-inset-bottom,0px))}
+:host([data-chapter=Today]) {scroll-padding-block-end:calc(144px + env(safe-area-inset-bottom,0px))}
+main :is(button,a[href],input,select,textarea,summary,h1,h2,h3,[tabindex]) {scroll-margin-block-start:calc(56px + env(safe-area-inset-top,0px))}

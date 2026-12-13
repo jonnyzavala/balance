@@ -2,6 +2,8 @@
 
 ## v0.13.46 candidate · Final navigation and scroll audit
 
+Initial visual gate passed (49090987473); full browser gate (49090987496) failed two navigation checks per engine (Chromium 90 passed, WebKit 89 passed plus one existing skip). The host-level top scroll padding interfered with sticky Settings navigation, and the :host(:has(...)) selector cannot match shadow-internal Today content. Move top clearance to content targets and reflect the active chapter on the host for dock padding. Keep the original scroll restoration and Today clearance assertions unchanged; fresh gates required.
+
 v0.13.44 merged as `053c5a8` (#83), both gates passed (49089759361 / 49089759418). v0.13.45 merged as `6129312` (#84), exact head passed both gates (49089797839 / 49089797854) on the original branch before retargeting to its merged predecessor. Ordinary appointment preparation and preview now verified in the top-level dialog; the existing embedded report engine remains authoritative internally. New candidate scopes scroll memory by Actions mode, Plans mode and Balance topic; switching views restores their own positions, deliberate repeat selection returns to top, contextual shortcuts still open the destination at top. Calendar saves reset only calendar position. Set scroll padding around persistent header and bottom controls with safe-area allowances. Synthetic regression covers independent subsection positions and sticky header; both full release gates required. No data, storage, privacy or export changes. Final hosted deployment and installed iPhone acceptance remain open.
 
 
