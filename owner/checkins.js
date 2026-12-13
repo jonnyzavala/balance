@@ -50,6 +50,8 @@
   const focusedWellbeing=ordinary&&['report','clinical','lifestyle'].includes(requested);
   if(focusedWellbeing)document.documentElement.dataset.focusedWellbeing='true';
   let activeSection=requested,reportFromAgenda=false;
+  const personalReport=()=>ordinary;
+  const topicDiscussed=t=>ordinary?t.recipients.some(c=>t.discussed[c]):!!t.discussed[clinician];
   function openRequestedSection(){
     const section=location.hash.slice(1);
     if(Object.hasOwn(sectionTargets,section))activeSection=section;
@@ -63,14 +65,14 @@
     if(focusedWellbeing){
       bridge.setOrdinaryTitle?.(activeSection);
       q('returnAgenda').hidden=activeSection!=='report'||!reportFromAgenda;
-      q('close').textContent='Edit selection';
+      q('close').textContent=ordinary?'Change dates':'Edit selection';
       const targetId=sectionTargets[activeSection];
       for(const id of ['editor','ratings','lifestyle','clinical','reportSetup','recovery'])q(id).hidden=id!==targetId;
       const dateControls=q('reportDateControls');
       if(activeSection==='lifestyle')q('lifestyle').querySelector('h2').after(dateControls);
       else q('reportClinician').after(dateControls);
       dateControls.hidden=!['report','lifestyle'].includes(activeSection);
-      q('reportSince').hidden=activeSection!=='report'||!clinicians.includes(q('reportClinician').value);
+      q('reportSince').hidden=ordinary||activeSection!=='report'||!clinicians.includes(q('reportClinician').value);
       if(activeSection==='clinical')q('clinicalDetails').open=true;
     }
     const target=q(sectionTargets[activeSection]);
@@ -173,7 +175,7 @@
     adopt(decoded);secret=true;clearSetup();q('unlock').reset();
     q('gate').hidden=true;q('content').hidden=q('lock').hidden=q('syncNow').hidden=q('ownerToolbar').hidden=false;
     q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();
-    if(ordinary){q('lock').hidden=true;q('recovery').hidden=true;q('bulkTopics').hidden=false;q('sleepReportOption').hidden=false;q('reportMetric').querySelector('[value=all]').hidden=false;q('reportMetric').value='all';}
+    if(ordinary){q('clinical').querySelector('h2').textContent='Discussion agenda';q('clinical').querySelector('.clinician-switch').hidden=true;q('topicEditor').querySelector('.recipient-options').hidden=true;q('visitKindLabel').hidden=false;q('bulkTopicText').placeholder='One discussion topic per line';q('bulkTopicHelp').textContent='Paste one topic per line. Existing exact matches are preserved.';q('visitFollowupHelp').textContent='Follow-up topics are added to your unified agenda.';q('lock').hidden=true;q('recovery').hidden=true;q('bulkTopics').hidden=false;q('sleepReportOption').hidden=false;q('reportMetric').querySelector('[value=all]').hidden=false;q('reportMetric').value='all';}
     if(focusedWellbeing){q('ownerToolbar').hidden=true;document.querySelector('.chapter').hidden=true;document.querySelector('.section-switch').hidden=true;for(const [id,title,detail] of [['includeSummary','Average ratings','Mean mood, energy and anxiety.'],['includeChart','Trend graph','How recorded ratings change over time.'],['includeTable','Individual readings','Dated numerical check-ins.'],['includeTopics','Discussion topics','Only the topics you explicitly select.'],['includeContext','Lifestyle comparisons','Selected sleep, schedule and activity factors.']]){const input=q(id),label=input.closest('label'),text=document.createElement('span'),small=document.createElement('small');text.textContent=title;small.textContent=detail;text.append(small);label.replaceChildren(input,text);}q('sinceVisit').textContent='Prepare report since last appointment';}
     if(ordinary&&requested==='report'){
       const range=bridge.takeReportRange?.();
@@ -404,6 +406,50 @@
     const source=currentContexts(),selectedMetrics=q('reportMetric').value==='all'?metrics:[q('reportMetric').value];
     return [...q('reportFactors').querySelectorAll('input:checked')].flatMap(f=>selectedMetrics.map(metric=>compareRows(rows,metric,f.value,source))).filter(s=>s&&(!ordinary||s.pairedDays>0)).map(({pairs,...summary})=>({...summary,...(ordinary?{finding:BalanceReportLayout.finding(summary)}:{})}));
   }
+  function personalModel(b,rows=selected(),source=currentContexts()){
+    const byDay=new Map(source.map(r=>[r.day,r]));
+    const excluded=source.filter(r=>r.workMarked||r.exception).map(r=>({day:r.day,reason:r.exception?'Exception day':'Workday'}));
+    const regular=source.filter(r=>!r.workMarked&&!r.exception);
+    const routineRows=rows.filter(r=>{const d=byDay.get(r.when.slice(0,10));return d&&!d.workMarked&&!d.exception;});
+    const nonException=source.filter(r=>!r.exception),comparisonRows=rows.filter(r=>{const d=byDay.get(r.when.slice(0,10));return d&&!d.exception;});
+    const comparisons=Object.keys(factorLabels).filter(f=>f!=='exception').flatMap(f=>{
+      const crossWork=f==='workMarked',context=crossWork?nonException:regular,rated=crossWork?comparisonRows:routineRows;
+      return metrics.map(m=>compareRows(rated,m,f,context)).filter(r=>r&&r.pairedDays>0).map(({pairs,...r})=>({...r,finding:BalanceReportLayout.finding(r)}));
+    });
+    const sleep=regular.filter(r=>Number.isInteger(r.sleepMinutes)&&r.sleepMinutes>0).map(r=>({day:r.day,minutes:r.sleepMinutes}));
+    const activityKeys=[['outdoor','Outdoor time'],['morning','Morning routine'],['reading','Reading'],['art','Art'],['gaming','Intentional gaming'],['connection','Connection']];
+    const activity=activityKeys.map(([key,name])=>({name,logged:regular.filter(r=>r[key]===true).length,observed:regular.filter(r=>typeof r[key]==='boolean').length})).filter(r=>r.observed>0);
+    const rated=regular.filter(r=>Number.isFinite(r.intention)&&Number.isInteger(r.ratedMoments)&&r.ratedMoments>0);
+    const count=rated.reduce((s,r)=>s+r.ratedMoments,0);
+    const intention=count?{mean:rated.reduce((s,r)=>s+r.intention*r.ratedMoments,0)/count,count}:null;
+    const agenda=[...topics].sort((a,b)=>Number(topicDiscussed(a))-Number(topicDiscussed(b))||b.created.localeCompare(a.created)).map(t=>({text:t.text,discussed:topicDiscussed(t)}));
+    const schedule={regular:regular.length,work:excluded.filter(r=>r.reason==='Workday').length,exception:excluded.filter(r=>r.reason==='Exception day').length,excluded,excludedRatings:rows.length-routineRows.length};
+    return {rows:routineRows.map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety})),options:{personal:true,modular:true,from:b.start,through:b.end,summary:true,chart:true,table:true,topics:agenda,comparisons,sleep,activity,intention,schedule}};
+  }
+  function personalReportMarkup(rows,o){
+    const s=o.schedule,compact=(title,body)=>'<section class="report-comparison personal-card"><h2>'+title+'</h2>'+body+'</section>',wide=(title,body)=>'<section class="report-comparison personal-card personal-wide"><h2>'+title+'</h2>'+body+'</section>';
+    const duration=n=>Math.floor(n/60)+'h '+n%60+'m';
+    const score=metrics.map(k=>{const values=rows.filter(r=>r[k]!==null);return '<div class="personal-score '+k+'"><span>'+label(k)+': </span><strong>'+(values.length?(values.reduce((a,r)=>a+r[k],0)/values.length).toFixed(1)+' / 10':'—')+'</strong><small>'+values.length+' rated</small></div>';}).join('');
+    const nights=o.sleep,avg=nights.length?Math.round(nights.reduce((a,r)=>a+r.minutes,0)/nights.length):null;
+    let cards=compact('Wellbeing',score)+compact('Sleep patterns','<strong class="personal-value">'+(avg===null?'—':duration(avg)+' average')+'</strong><p>'+nights.length+' recorded nights</p><p class="quiet">Regular days; estimated duration.</p>');
+    cards+=compact('Day coverage','<strong class="personal-value">'+s.regular+' regular days</strong><p>'+s.work+' workdays · '+s.exception+' exception days</p><small>'+s.excludedRatings+' check-ins outside routine averages</small>');
+    cards+=compact('Intention',o.intention?'<strong class="personal-value">'+o.intention.mean.toFixed(1)+' / 10</strong><p>'+o.intention.count+' rated moments</p><small>Me · Us · Partner</small>':'<p>No rated regular-day moments.</p>');
+    if(rows.length)cards+=wide('Daily trends',chart(rows,metrics,'daily',false));
+    cards+=wide('Activity patterns',o.activity.length?'<div class="personal-activity">'+o.activity.map(r=>'<div><span>'+esc(r.name)+'</span><strong>'+r.logged+' / '+r.observed+'</strong><progress max="'+r.observed+'" value="'+r.logged+'" aria-label="'+esc(r.name+' days logged')+'"></progress></div>').join('')+'</div>':'<p>No activity records for regular days.</p>');
+    if(o.comparisons.length){cards+='<h2 class="personal-wide">Lifestyle comparisons</h2>'+o.comparisons.map(r=>compact(esc(r.factor)+' · '+esc(label(r.metric)),'<small>'+r.pairedDays+' of '+r.ratedDays+' rated days</small>'+comparisonCards(r)+'<p class="report-finding">'+esc(r.finding)+'</p>'+(r.note?'<p class="quiet">'+esc(r.note)+'</p>':''))).join('');}
+    if(s.excluded.length)cards+=wide('Days excluded from routine','<ul class="personal-excluded">'+s.excluded.map(r=>'<li>'+esc(r.day)+' · '+esc(r.reason)+'</li>').join('')+'</ul>');
+    if(nights.length)cards+=wide('Recorded sleep','<table><thead><tr><th>Following day</th><th>Sleep</th></tr></thead><tbody>'+nights.map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+duration(r.minutes)+'</td></tr>').join('')+'</tbody></table>');
+    if(rows.length)cards+=wide('Individual readings',table(rows));
+    cards+=wide('Discussion agenda · all saved topics',o.topics.length?'<ul class="report-topic-preview">'+o.topics.map(t=>'<li>'+esc(t.text)+' <small>('+ (t.discussed?'Discussed':'Open')+')</small></li>').join('')+'</ul>':'<p>No saved topics.</p>');
+    cards+=wide('How to read this report','<p>Regular-day statistics exclude workdays and exceptions. Workday comparisons retain non-exception workdays. Missing values are excluded, not treated as zero. Descriptive averages are not evidence of cause.</p>');
+    return '<div class="personal-report-grid">'+cards+'</div>';
+  }
+  function personalSummaryMarkup(o){
+    const s=o.schedule;
+    return '<section class="report-comparison"><h2>Day coverage</h2><p>'+s.regular+' recorded regular days · '+s.work+' workdays · '+s.exception+' exception days</p><p>'+s.excludedRatings+' check-ins outside the regular-day averages. Workday comparisons use non-exception days only.</p>'+(s.excluded.length?'<ul>'+s.excluded.map(r=>'<li>'+esc(r.day)+' · '+esc(r.reason)+' (excluded from routine)</li>').join('')+'</ul>':'')+'</section>'+
+      (o.activity.length?'<section class="report-comparison"><h2>Activity patterns</h2>'+o.activity.map(r=>'<p>'+esc(r.name)+' · '+r.logged+' / '+r.observed+' recorded days</p>').join('')+'</section>':'')+
+      (o.intention?'<section class="report-comparison"><h2>Intention</h2><p><strong>'+o.intention.mean.toFixed(1)+' / 10</strong> · '+o.intention.count+' rated moments</p></section>':'');
+  }
   function sleepReport(){
     return currentContexts().filter(r=>Number.isInteger(r.sleepMinutes)&&r.sleepMinutes>0).map(r=>({day:r.day,minutes:r.sleepMinutes})).sort((a,b)=>a.day.localeCompare(b.day));
   }
@@ -446,11 +492,11 @@
   function renderClinical(){
     if(!secret)return;
     q('clinical').querySelectorAll('[data-clinician]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.clinician===clinician)));
-    visibleTopics=topics.filter(t=>t.recipients.includes(clinician)).sort((a,b)=>Number(a.discussed[clinician])-Number(b.discussed[clinician])||b.created.localeCompare(a.created));
-    const open=visibleTopics.filter(t=>!t.discussed[clinician]).length;
+    visibleTopics=topics.filter(t=>ordinary||t.recipients.includes(clinician)).sort((a,b)=>Number(topicDiscussed(a))-Number(topicDiscussed(b))||b.created.localeCompare(a.created));
+    const open=visibleTopics.filter(t=>!topicDiscussed(t)).length;
     q('openCount').textContent=open+' open';
-    q('topicList').innerHTML=visibleTopics.length?visibleTopics.map((t,i)=>'<article class="clinical-row"><label class="topic-toggle"><input type="checkbox" data-discuss="'+i+'" '+(t.discussed[clinician]?'checked':'')+' aria-label="'+esc('Discussed: '+t.text)+'"><span class="'+(t.discussed[clinician]?'discussed':'')+'">'+esc(t.text)+'</span></label><small>'+esc(t.created)+(t.recipients.length===2?' · Both clinicians':'')+'</small><div class="clinical-row-actions"><button type="button" data-topic-edit="'+i+'" aria-label="'+esc('Edit topic: '+t.text)+'">Edit</button><button type="button" data-topic-remove="'+i+'" aria-label="'+esc('Remove topic: '+t.text)+'">Remove</button></div></article>').join(''):'<p class="quiet">No topics for this clinician yet.</p>';
-    visibleVisits=appointments.filter(v=>v.clinician===clinician).sort((a,b)=>b.day.localeCompare(a.day));
+    q('topicList').innerHTML=visibleTopics.length?visibleTopics.map((t,i)=>'<article class="clinical-row"><label class="topic-toggle"><input type="checkbox" data-discuss="'+i+'" '+(topicDiscussed(t)?'checked':'')+' aria-label="'+esc('Discussed: '+t.text)+'"><span class="'+(topicDiscussed(t)?'discussed':'')+'">'+esc(t.text)+'</span></label><small>'+esc(t.created)+(!ordinary&&t.recipients.length===2?' · Both clinicians':'')+'</small><div class="clinical-row-actions"><button type="button" data-topic-edit="'+i+'" aria-label="'+esc('Edit topic: '+t.text)+'">Edit</button><button type="button" data-topic-remove="'+i+'" aria-label="'+esc('Remove topic: '+t.text)+'">Remove</button></div></article>').join(''):'<p class="quiet">No topics to discuss yet.</p>';
+    visibleVisits=appointments.filter(v=>ordinary||v.clinician===clinician).sort((a,b)=>b.day.localeCompare(a.day));
     q('appointmentList').innerHTML=visibleVisits.length?visibleVisits.map((v,i)=>'<article class="clinical-row"><strong>'+esc(v.day)+'</strong>'+(v.takeaways?'<p class="private-text"><strong>Takeaways</strong> '+esc(v.takeaways)+'</p>':'')+(v.recommendations?'<p class="private-text"><strong>Recommendations</strong> '+esc(v.recommendations)+'</p>':'')+'<button type="button" data-visit-remove="'+i+'" aria-label="Remove appointment '+esc(v.day)+'">Remove</button></article>').join(''):'<p class="quiet">No appointments recorded.</p>';
   }
   q('clinical').querySelectorAll('[data-clinician]').forEach(b=>b.onclick=()=>{
@@ -462,7 +508,7 @@
   q('cancelTopic').onclick=resetTopic;
   q('topicForm').onsubmit=async event=>{
     event.preventDefault();if(!secret||busy)return;
-    const text=q('topicText').value.trim(),recipients=clinicians.filter(c=>q(c==='therapist'?'topicTherapist':'topicPsychiatrist').checked);
+    const text=q('topicText').value.trim(),recipients=ordinary?(topics.find(t=>t.id===topicEditing)?.recipients||clinicians):clinicians.filter(c=>q(c==='therapist'?'topicTherapist':'topicPsychiatrist').checked);
     if(!text||text.length>1000||!recipients.length){status('Enter a topic and choose at least one clinician.');return;}
     const existing=topics.find(t=>t.id===topicEditing);
     if(topicEditing&&!existing)return;
@@ -476,11 +522,10 @@
     if(!lines.length||lines.length>50){feedback.textContent='Paste 1–50 topics.';return;}
     let changed=0;
     for(const line of lines){
-      const m=line.match(/^(therapist|psychiatrist|both):\s*(.+)$/i);
-      if(!m||m[2].trim().length===0||m[2].length>1000){feedback.textContent='Each line needs a valid recipient prefix and a topic of up to 1000 characters. Nothing saved.';return;}
-      const text=m[2].trim(),recipients=m[1].toLowerCase()==='both'?clinicians:[m[1].toLowerCase()],existing=next.find(t=>t.text===text);
-      if(existing){const combined=[...new Set([...existing.recipients,...recipients])];if(combined.length!==existing.recipients.length){existing.recipients=combined;changed++;}}
-      else{next.push({id:crypto.randomUUID(),text,created:today(),recipients,discussed:{therapist:false,psychiatrist:false}});changed++;}
+      const text=line.replace(/^(therapist|psychiatrist|both):\s*/i,'').trim();
+      if(!text||text.length>1000){feedback.textContent='Each topic must be 1–1000 characters. Nothing saved.';return;}
+      if(!next.some(t=>t.text===text)){next.push({id:crypto.randomUUID(),text,created:today(),recipients:[...clinicians],discussed:{therapist:false,psychiatrist:false}});changed++;}
+
     }
     if(!changed){feedback.textContent='These topics are already saved.';return;}
     if(await saveVault(records,next,appointments,'Discussion topics saved.')){input.value='';feedback.textContent=changed+' topic changes saved.';}
@@ -489,7 +534,7 @@
   q('topicList').onchange=async event=>{
     const field=event.target;if(!field.matches('[data-discuss]')||!secret||busy)return;
     const row=visibleTopics[Number(field.dataset.discuss)];if(!row)return;
-    const next=topics.map(t=>t.id===row.id?{...t,discussed:{...t.discussed,[clinician]:field.checked}}:t);
+    const next=topics.map(t=>t.id===row.id?{...t,discussed:ordinary?Object.fromEntries(clinicians.map(c=>[c,t.recipients.includes(c)&&field.checked])):{...t.discussed,[clinician]:field.checked}}:t);
     if(!await saveVault(records,next,appointments,'Topic updated.'))renderClinical();
   };
   q('topicList').onclick=async event=>{
@@ -507,8 +552,8 @@
     event.preventDefault();if(!secret||busy)return;
     const day=q('visitDate').value,takeaways=q('visitTakeaways').value.trim(),recommendations=q('visitRecommendations').value.trim(),followups=q('visitFollowup').value.split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
     if(!dayValid(day)||day>today()||!stringLimit(takeaways,2000)||!stringLimit(recommendations,2000)||followups.some(t=>t.length>1000)){status('Check the appointment date and text lengths.');return;}
-    const visit={id:crypto.randomUUID(),clinician,day,takeaways,recommendations};
-    const added=followups.map(text=>({id:crypto.randomUUID(),text,created:today(),recipients:[clinician],discussed:{therapist:false,psychiatrist:false}}));
+    const visit={id:crypto.randomUUID(),clinician:ordinary?q('visitKind').value:clinician,day,takeaways,recommendations};
+    const added=followups.map(text=>({id:crypto.randomUUID(),text,created:today(),recipients:ordinary?[...clinicians]:[clinician],discussed:{therapist:false,psychiatrist:false}}));
     if(await saveVault(records,[...topics,...added],[...appointments,visit],'Appointment saved.')){q('visitForm').reset();q('visitDate').value=today();q('visitEditor').open=false;}
   };
   q('appointmentList').onclick=async event=>{
@@ -521,8 +566,9 @@
     if(focusedWellbeing&&activeSection==='clinical'){
       if(busy)return;
       reportFromAgenda=true;
-      q('reportClinician').value=clinician;q('reportClinician').onchange();
-      history.replaceState(null,'','#report');openRequestedSection();q('reportSince').onclick();bridge.refreshOrdinarySetup?.();return;
+      const last=appointments.filter(v=>v.day<=today()).map(v=>v.day).sort().at(-1);
+      if(last){q('period').value='custom';q('customDates').hidden=false;q('from').value=last;q('through').value=today();}
+      render();history.replaceState(null,'','#report');openRequestedSection();bridge.refreshOrdinarySetup?.();return;
     }
     const last=appointments.filter(v=>v.clinician===clinician&&v.day<=today()).map(v=>v.day).sort().at(-1);
     if(!last){q('sinceHint').textContent='No previous '+clinician+' appointment. Choose explicit report dates instead.';q('period').value='custom';q('period').onchange();return;}
@@ -586,7 +632,11 @@
   }
   function renderReportSetup(){
     if(!secret)return;
-    const b=bounds(),rows=selected(),c=q('reportClinician').value,validClinician=clinicians.includes(c),candidates=reportTopicCandidates();
+    const b=bounds(),rows=selected(),c=q('reportClinician').value,validClinician=clinicians.includes(c),candidates=reportTopicCandidates(),automatic=personalReport();
+    q('reportClinicianLabel').hidden=q('reportClinician').hidden=q('reportSections').hidden=automatic;
+    q('reportIntro').textContent=automatic?'Choose dates. All available personal report modules are included automatically.':'Choose dates and what to share, then review your report before printing or exporting as PDF or PNG.';
+    q('reportReviewTitle').textContent=automatic?'Report coverage':'Review selection';
+    q('reportTitle').textContent=automatic?'Personal Balance report':'Appointment report';
     q('reportRange').textContent=b?(b.start||'All recorded dates')+' through '+b.end:'';
     q('reportFrom').value=b?(b.start||records.map(r=>r.when.slice(0,10)).sort()[0]||today()):q('from').value;
     q('reportThrough').value=b?b.end:q('through').value;
@@ -610,6 +660,10 @@
     q('reportTopicCount').textContent=candidates.filter(t=>includedTopics.has(t.id)).length+' / '+candidates.length;
     q('reportTopicList').innerHTML=candidates.length?candidates.map((t,i)=>'<label class="report-pick"><input type="checkbox" data-report-topic="'+i+'" '+(includedTopics.has(t.id)?'checked':'')+' aria-label="'+esc('Include topic: '+t.text)+'"><span>'+esc(t.text)+'<small>'+(t.discussed[c]?'Discussed':'Open')+' · '+esc(t.created)+'</small></span></label>').join(''):'<p class="quiet">No topics for this clinician.</p>';
     updateReportSelection();
+    if(automatic){
+      q('reportEntries').hidden=q('reportTopics').hidden=q('reportContext').hidden=q('reportSince').hidden=true;
+      if(b){const {rows:regular,options:o}=personalModel(b,rows,source);q('reportSelectionSummary').textContent=regular.length+' regular-day check-ins · '+o.sleep.length+' nights · '+o.topics.length+' topics · '+o.schedule.work+' workdays and '+o.schedule.exception+' exception days excluded from routine';}
+    }
   }
   q('reportClinician').onchange=()=>{
     includedTopics.clear();q('includeTopics').checked=false;q('reportTopics').open=false;resetContextReport();q('reportSinceHint').hidden=true;renderReportSetup();
@@ -661,15 +715,17 @@
   };
   q('preview').onclick=()=>{
     if(!secret||busy||!bounds())return;
-    const b=bounds(),options={clinician:q('reportClinician').value,from:b.start,through:b.end,summary:q('includeSummary').checked,chart:q('includeChart').checked,table:q('includeTable').checked,topics:selectedReportTopics()};
+    const b=bounds();
+    let options={clinician:q('reportClinician').value,from:b.start,through:b.end,summary:q('includeSummary').checked,chart:q('includeChart').checked,table:q('includeTable').checked,topics:selectedReportTopics()};
     const included=selected().filter(r=>!excludedRatings.has(r.id));
     options.comparisons=reportComparisons(included);options.sleep=ordinary&&q('includeSleep').checked?sleepReport():[];options.modular=ordinary;
-    if(q('includeContext').checked&&!options.comparisons.length){status(ordinary?'Select a factor with matching recorded ratings, or turn off lifestyle comparisons.':'Choose at least one lifestyle factor to include.');return;}
-    const rows=(options.summary||options.chart||options.table)?included.map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety})):[];
+    if(!personalReport()&&q('includeContext').checked&&!options.comparisons.length){status(ordinary?'Select a factor with matching recorded ratings, or turn off lifestyle comparisons.':'Choose at least one lifestyle factor to include.');return;}
+    let rows=(options.summary||options.chart||options.table)?included.map(({when,mood,energy,anxiety})=>({when,mood,energy,anxiety})):[];
+    if(personalReport())({rows,options}=personalModel(b));
     clearExport();
-    q('exports').hidden=!rows.length&&!options.topics.length&&!options.comparisons.length&&!options.sleep.length;
-    const heading='<h1>Appointment report</h1><p>'+esc(options.clinician?label(options.clinician):'Self-reported ratings')+' · '+esc(q('period').selectedOptions[0].textContent)+'<br>'+esc(b.start||'All recorded dates')+' – '+esc(b.end)+'</p>';
-    if(!rows.length&&!options.topics.length&&!options.comparisons.length&&!options.sleep.length){
+    q('exports').hidden=!options.personal&&!rows.length&&!options.topics.length&&!options.comparisons.length&&!options.sleep.length;
+    const heading='<h1>'+(options.personal?'Personal Balance report':'Appointment report')+'</h1><p>'+esc(options.clinician?label(options.clinician):'Self-reported ratings')+' · '+esc(q('period').selectedOptions[0].textContent)+'<br>'+esc(b.start||'All recorded dates')+' – '+esc(b.end)+'</p>';
+    if(!options.personal&&!rows.length&&!options.topics.length&&!options.comparisons.length&&!options.sleep.length){
       q('report').innerHTML=heading+'<p>No entries selected for export. Close this preview to change your selection.</p>';showReport();return;
     }
     try{
@@ -679,12 +735,12 @@
     const averages=metrics.map(k=>{const rated=rows.filter(r=>r[k]!==null);return '<li>'+label(k)+': '+(rated.length?(rated.reduce((a,r)=>a+r[k],0)/rated.length).toFixed(1)+' / 10 ('+rated.length+' rated)':'No ratings')+'</li>'}).join('');
     const ratingSection=rows.length?'<p>'+rows.length+' check-in'+(rows.length===1?'':'s')+'. A dash indicates an unrated item. Self-reported ratings, not a diagnostic screen.</p>'+
       (options.summary?'<h2>Average per check-in</h2><ul class="report-metric-cards">'+(ordinary?metrics.map(k=>{const rated=rows.filter(r=>r[k]!==null);return '<li class="'+k+'">'+label(k)+': <strong>'+(rated.length?(rated.reduce((a,r)=>a+r[k],0)/rated.length).toFixed(1)+' / 10':'No ratings')+'</strong> ('+rated.length+' rated)</li>';}).join(''):averages)+'</ul>':'')+(options.chart?'<h2>Daily trends</h2>'+chart(rows,metrics,'daily',false):'')+(options.table?'<h2>Individual readings</h2>'+table(rows):''):'';
-    const topicSection=options.topics.length?'<h2>Selected discussion topics</h2><ul class="report-topic-preview">'+options.topics.map(t=>'<li>'+esc(t.text)+' <small>('+ (t.discussed?'Discussed':'Open')+')</small></li>').join('')+'</ul>':'';
-    q('report').innerHTML=heading+ratingSection+sleepReportMarkup(options.sleep)+comparisonReportMarkup(options.comparisons)+topicSection;showReport();
+    const topicSection=options.topics.length?'<h2>'+(options.personal?'Discussion agenda · all saved topics':'Selected discussion topics')+'</h2><ul class="report-topic-preview">'+options.topics.map(t=>'<li>'+esc(t.text)+' <small>('+ (t.discussed?'Discussed':'Open')+')</small></li>').join('')+'</ul>':'';
+    q('report').innerHTML=heading+(options.personal?personalReportMarkup(rows,options):ratingSection+sleepReportMarkup(options.sleep)+comparisonReportMarkup(options.comparisons)+topicSection);showReport();
   };
   function showReport(){
     q('content').hidden=true;q('sheet').hidden=false;
-    if(ordinary&&focusedWellbeing&&activeSection==='report'&&bridge.presentOrdinaryReport?.(q('report'),{pdf:reportFile,makeImages:()=>appointmentImages(exportRows,exportOptions),edit:()=>closeReport(true)}))return;
+    if(ordinary&&focusedWellbeing&&activeSection==='report'&&bridge.presentOrdinaryReport?.(q('report'),{pdf:reportFile,makeImages:()=>appointmentImages(exportRows,exportOptions),edit:()=>closeReport(true),editLabel:personalReport()?'Change dates':'Edit selection'}))return;
     q('sheet').focus();q('sheet').scrollIntoView({block:'start'});
   }
   q('print').onclick=()=>{printing=true;window.print()};
@@ -912,7 +968,7 @@
       let observed='';
       client={read:async()=>{observed=bridge.ordinaryRead();return observed;},save:async text=>{const result=bridge.ordinarySave(observed,text);observed=text;return result;},getSnapshot:()=>bridge.ordinaryStatus(),lock:()=>{observed='';}};
       q('storageNotice').hidden=false;q('noteStorage').textContent='Saved with your regular Balance data and excluded from reports.';
-      q('clinicalStorage').textContent='Saved with your regular Balance data. Only selected topics can be included in reports; appointment narratives stay out.';
+      q('clinicalStorage').textContent='Saved with your regular Balance data. All agenda topics appear in your personal report; appointment narratives and private check-in notes stay out.';
       await showUnlocked(generation);
       return;
     }

@@ -79,14 +79,15 @@ const BalanceReportLayout=(()=>{
   // pack together; long lists split into continued cards at the page boundary.
   function buildModular(rows,cfg){
     rows=[...rows].sort((a,b)=>b.when.localeCompare(a.when));
-    const pages=[],left=42,right=570,cardWidth=528,top=122,bottom=732;
+    const width=cfg.personal?540:612,height=cfg.personal?900:792;
+    const pages=[],left=cfg.personal?30:42,right=width-left,cardWidth=right-left,top=122,bottom=height-60;
     const gutter=12,halfWidth=(cardWidth-gutter)/2;
     let p=null,y=top,column=0,rowHeight=0;
     const from=cfg.from||'All recorded dates',through=cfg.through||'Not specified';
     function newPage(){
-      p=makePage();pages.push(p);y=top;column=0;rowHeight=0;
+      p=makePage();Object.defineProperty(p,'pageSize',{value:{width,height}});pages.push(p);y=top;column=0;rowHeight=0;
       rect(p,0,0,width,height,paper);rect(p,0,0,width,7,'#386c68');
-      text(p,left,50,23,'Appointment report',ink,true);
+      text(p,left,50,23,cfg.personal?'Personal Balance report':'Appointment report',ink,true);
       text(p,left,74,11,(cfg.clinician?title(cfg.clinician)+' | ':'')+from+' through '+through,muted);
       text(p,left,95,10,'Balance | Selected self-reported observations',muted);
       line(p,left,109,right,109);
@@ -95,7 +96,7 @@ const BalanceReportLayout=(()=>{
       if(column){y+=rowHeight+10;column=0;rowHeight=0;}
     }
     function compactCard(name,bodyHeight,draw,tone='#386c68'){
-      const titles=wrap(name,30),h=bodyHeight+42+14*(titles.length-1);
+      const titles=wrap(name,cfg.personal?27:30),h=bodyHeight+42+14*(titles.length-1);
       if(h>bottom-top)throw new RangeError('Compact module exceeds one page');
       if(!p)newPage();
       if(column&&y+Math.max(rowHeight,h)>bottom)flushRow();
@@ -132,6 +133,22 @@ const BalanceReportLayout=(()=>{
     }
     const duration=n=>Math.floor(n/60)+'h '+n%60+'m';
     const nights=cfg.sleep||[];
+    if(cfg.personal&&cfg.schedule){
+      const s=cfg.schedule;
+      compactCard('Day coverage',94,(page,base,x)=>{
+        text(page,x+16,base,14,s.regular+' recorded regular days','#386c68',true);
+        text(page,x+16,base+20,10,s.work+' workdays | '+s.exception+' exception days',muted);
+        text(page,x+16,base+37,10,s.excludedRatings+' check-ins excluded from routine',muted);
+        wrap('Workday comparisons retain non-exception workdays.',40).forEach((v,i)=>text(page,x+16,base+56+i*13,9,v,muted));
+      });
+    }
+    if(cfg.intention){
+      compactCard('Intention',94,(page,base,x)=>{
+        text(page,x+16,base+6,19,cfg.intention.mean.toFixed(1)+' / 10','#386c68',true);
+        text(page,x+16,base+26,10,cfg.intention.count+' rated regular-day moments',muted);
+        text(page,x+16,base+46,10,'0 = Me | 5 = Us | 10 = Partner',muted);
+      });
+    }
     if(rows.length&&cfg.summary!==false){
       compactCard('Average per check-in',105,(page,base,x,w)=>{
         keys.forEach((key,k)=>{
@@ -170,11 +187,11 @@ const BalanceReportLayout=(()=>{
     for(const s of cfg.comparisons||[]){
       const tone=colors[keys.indexOf(s.metric)]||ink,notes=wrap(s.finding||finding(s),88),extra=s.note?wrap(s.note,88):[];
       const lines=[...notes,...extra];
-      const narrowLines=[...wrap(s.finding||finding(s),40),...(s.note?wrap(s.note,40):[])];
-      const groupLines=s.groups.map(g=>wrap(g.name,30));
+      const narrowLines=[...wrap(s.finding||finding(s),cfg.personal?35:40),...(s.note?wrap(s.note,cfg.personal?35:40):[])];
+      const groupLines=s.groups.map(g=>wrap(g.name,cfg.personal?26:30));
       const narrowHeight=34+groupLines.reduce((sum,v)=>sum+42+12*(v.length-1),0)+13*narrowLines.length;
       const name=s.factor+' | '+title(s.metric);
-      if(narrowHeight+42+14*(wrap(name,30).length-1)<=bottom-top){
+      if(narrowHeight+42+14*(wrap(name,cfg.personal?27:30).length-1)<=bottom-top){
         compactCard(name,narrowHeight,(page,base,x,w)=>{
           text(page,x+16,base,10,s.pairedDays+' of '+s.ratedDays+' rated days included',muted);
           let yy=base+18;
@@ -211,12 +228,16 @@ const BalanceReportLayout=(()=>{
       }
       return yy;
     }
+    if(cfg.activity?.length){
+      compactCard('Activity patterns',24+cfg.activity.length*27,(page,base,x,w)=>{cfg.activity.forEach((r,i)=>{const yy=base+i*27;text(page,x+16,yy,10,r.name,ink,true);text(page,x+w-80,yy,10,r.logged+' / '+r.observed,muted);rect(page,x+16,yy+6,w-32,4,rule);rect(page,x+16,yy+6,(w-32)*r.logged/r.observed,4,'#386c68');});});
+    }
+    if(cfg.schedule?.excluded.length)tableCards('Days excluded from routine',cfg.schedule.excluded,[[left+16,'Date'],[left+300,'Reason']],(page,base,r)=>{text(page,left+16,base,10,r.day,muted);text(page,left+300,base,10,r.reason,muted);});
     if(nights.length)tableCards('Recorded sleep',nights,[[left+16,'Following day'],[left+330,'Duration']],(page,base,r)=>{text(page,left+16,base,10,r.day);text(page,left+330,base,10,duration(r.minutes));},'#254c96');
-    if(rows.length&&cfg.table!==false)tableCards('Individual readings',rows,[[left+16,'Local date and time'],[left+250,'Mood'],[left+333,'Energy'],[left+416,'Anxiety']],(page,base,r)=>{
-      text(page,left+16,base,10,date(r.when));keys.forEach((key,k)=>text(page,left+250+k*83,base,10,r[key]??'-'));
+    if(rows.length&&cfg.table!==false)tableCards('Individual readings',rows,[[left+16,'Local date and time'],[left+cardWidth*.45,'Mood'],[left+cardWidth*.62,'Energy'],[left+cardWidth*.79,'Anxiety']],(page,base,r)=>{
+      text(page,left+16,base,10,date(r.when));keys.forEach((key,k)=>text(page,left+cardWidth*(.45+k*.17),base,10,r[key]??'-'));
     });
     for(const topic of cfg.topics||[]){
-      const lines=wrap(topic.text,78);
+      const lines=wrap(topic.text,cfg.personal?68:78);
       for(let i=0;i<lines.length;i+=35){const chunk=lines.slice(i,i+35);
         card('Discussion topic'+(i?' (continued)':'')+' | '+(topic.discussed?'Discussed':'Open'),52+chunk.length*14,(page,base)=>chunk.forEach((v,j)=>text(page,left+16,base+j*14,11,v)), '#8a335f');
       }
@@ -228,7 +249,7 @@ const BalanceReportLayout=(()=>{
        'Unmarked workdays are not confirmed days off. No entry does not establish absence.',
        'Sleep duration is an estimate. Small samples may not reflect a reliable pattern.'].forEach((v,i)=>text(page,left+16,base+i*13,9,v,muted));
     });
-    pages.forEach((page,i)=>{line(page,left,751,right,751);text(page,left,769,9,'Balance | Private report',muted);text(page,501,769,9,'Page '+(i+1)+' of '+pages.length,muted);});
+    pages.forEach((page,i)=>{line(page,left,height-41,right,height-41);text(page,left,height-23,9,'Balance | Private report',muted);text(page,right-69,height-23,9,'Page '+(i+1)+' of '+pages.length,muted);});
     return pages;
   }
   function build(rows,opts={}){
@@ -325,7 +346,9 @@ const BalanceReportLayout=(()=>{
     pages.forEach((p,i)=>{line(p,42,751,570,751);text(p,42,769,9,'Balance | Private report',muted);text(p,501,769,9,'Page '+(i+1)+' of '+pages.length,muted);});
     return pages;
   }
+  function pageSize(page){return page.pageSize||{width,height};}
   function canvasFor(page){
+    const {width,height}=pageSize(page);
     const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=Math.round(1080*height/width);
     const ctx=canvas.getContext('2d');if(!ctx)throw Error('Image unavailable');ctx.scale(canvas.width/width,canvas.height/height);
     for(const o of page){
@@ -337,6 +360,6 @@ const BalanceReportLayout=(()=>{
     }
     return canvas;
   }
-  return {width,height,build,canvasFor,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding};
+  return {width,height,build,canvasFor,pageSize,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding};
 })();
 if(typeof module!=='undefined')module.exports=BalanceReportLayout;
