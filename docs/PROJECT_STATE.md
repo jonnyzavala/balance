@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.41 candidate · Stage 05 density pass
+
+v0.13.40 merged as `80d0658` (#79), final Chromium/WebKit and snapshot gates passed (49082655969 / 49082656048). This next release reduces repeated chapter and card spacing, Today context spacing, report/pending shortcuts, History filter padding and calendar agenda spacing. Preserve all four tabs, atmospheric card, charts, quick dock, existing interactive hit areas and all data flows. Add a synthetic narrow-width density and touch-target regression. Full browser and snapshot gates required. Further visual review, report form native parity and physical iPhone/hosting acceptance remain open. No data, storage or sync changes.
+
+
 ## v0.13.40 staged · Shared controls and first cross-tab reconciliation
 ### Release verification repair
 

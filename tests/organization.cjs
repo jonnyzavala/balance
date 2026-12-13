@@ -124,6 +124,24 @@ module.exports=(test,expect,boot)=>{
     expect(await page.evaluate(()=>state.log.length)).toBe(before);
   });
 
+  for(const theme of ['light','dark'])test('compact density preserves primary controls on all four tabs in '+theme,async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    for(const tab of ['Today','Actions','Plans','Balance']){
+      await nav.getByRole('button',{name:tab,exact:true}).click();
+      const result=await studio.evaluate(el=>{
+        const root=el.shadowRoot,chapter=root.querySelector('.chapter');
+        const control=({Today:'.quick-action',Actions:'.action-switch button',Plans:'.plan-views button',Balance:'.report-shortcut'})[root.querySelector('.surface').dataset.chapter];
+        return {padding:parseFloat(getComputedStyle(chapter).paddingBottom),width:el.clientWidth,scroll:el.scrollWidth,controls:[...root.querySelectorAll(control)].map(n=>n.getBoundingClientRect().height)};
+      });
+      expect(result.padding).toBeLessThanOrEqual(10);
+      expect(result.scroll).toBeLessThanOrEqual(result.width+1);
+      expect(result.controls.length).toBeGreaterThan(0);
+      for(const height of result.controls)expect(height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   test('solar atmosphere changes without changing real daylight or shift timing',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,7,30));
     await page.setViewportSize({width:390,height:844});
