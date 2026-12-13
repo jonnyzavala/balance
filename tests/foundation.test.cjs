@@ -78,7 +78,7 @@ test('personal report uses narrow portrait geometry without changing legacy lett
   const L=require(path.join(root,dir,'personal/report-layout.js')),PDF=require(path.join(root,dir,'personal/report-pdf.js'));
   const rows=[{when:'2026-11-01T10:00',mood:6,energy:5,anxiety:3}];
   const opts={modular:true,personal:true,sleep:[{day:'2026-11-01',minutes:420}],intention:{mean:4.5,count:3},activity:[{name:'Reading',logged:1,observed:2}],schedule:{regular:1,work:1,exception:0,excludedRatings:1,excluded:[{day:'2026-11-02',reason:'Workday'}]},topics:[{text:'Fictional topic',discussed:false}],comparisons:[]};
-  const pages=L.build(rows,opts),cards=pages.flatMap((p,i)=>p.filter(o=>o.type==='rect'&&o.color==='#e4e9e5').map(o=>({...o,page:i})));
+  const pages=L.build(rows,opts),cards=pages.flatMap((p,i)=>p.filter(o=>o.type==='rect'&&(o.w===234||o.w===480)&&(o.x===30||o.x===276)&&o.y>=122).map(o=>({...o,page:i})));
   assert.ok(pages.every(p=>L.pageSize(p).width===540&&L.pageSize(p).height===900));
   assert.ok(cards.some(c=>c.x===30&&c.w===234));assert.ok(cards.some(c=>c.x===276&&c.w===234));
   assert.ok(cards.some(c=>c.w===480));
@@ -96,4 +96,28 @@ test('comparison display threshold counts distinct days and drops undersampled g
   const result=L.compareRows(rows,'mood','intention',contexts);
   assert.equal(L.supportedComparison(result),true);
   const supported=L.supportedGroups(result);assert.equal(supported.groups.length,2);assert.equal(supported.pairedDays,6);assert.ok(supported.groups.every(g=>g.count===3));
+});
+
+test('sparse personal report omits unsupported comparisons and packs every agenda item',()=>{
+  const L=require(path.join(root,dir,'personal/report-layout.js'));
+  const rows=[{when:'2026-12-13T10:00',mood:8,energy:7,anxiety:2}];
+  const topics=Array.from({length:14},(_,i)=>({text:'Fictional agenda item '+(i+1)+': Reflect on a sample topic and revisit the relevant discussion at the next appointment.',discussed:i===1}));
+  const comparisons=Array.from({length:30},(_,i)=>({factor:'Fictional sparse factor '+i,metric:'mood',ratedDays:1,pairedDays:1,groups:[{name:'One',count:1,mean:8},{name:'Two',count:0,mean:null}]}));
+  const sleep=Array.from({length:4},(_,i)=>({day:'2026-12-0'+(i+1),minutes:420+i*10}));
+  const schedule={regular:6,work:6,exception:2,excludedRatings:1,excluded:Array.from({length:8},(_,i)=>({day:'2026-11-'+String(14+i),reason:i<6?'Workday':'Exception day'}))};
+  const activity=['Outdoor time','Morning routine','Reading','Art','Gaming','Connection'].map(name=>({name,logged:1,observed:6}));
+  const pages=L.build(rows,{personal:true,modular:true,topics,comparisons,sleep,schedule,activity,intention:{mean:4.9,count:37}});
+  const values=pages.flat().filter(o=>o.type==='text').map(o=>o.value).join('\n');
+  assert.doesNotMatch(values,/Fictional sparse factor|Daily wellbeing trends|Not enough recorded days/);
+  for(let i=1;i<=14;i++)assert.ok(values.includes('Fictional agenda item '+i+':'));
+  assert.ok(pages.length<=4,'Sparse report should be substantially shorter than ten pages');
+  assert.ok(values.includes('Discussion agenda'));
+});
+test('supported report comparisons group all valid metrics under one factor',()=>{
+  const L=require(path.join(root,dir,'personal/report-layout.js'));
+  const comparisons=['mood','energy','anxiety'].map(metric=>({factor:'Workday flag',metric,ratedDays:6,pairedDays:6,groups:[{name:'Marked workday',count:3,mean:4},{name:'Not marked workday',count:3,mean:7}]}));
+  const grouped=L.groupedComparisons(comparisons);assert.equal(grouped.length,1);assert.equal(grouped[0].results.length,3);
+  const pages=L.build([],{personal:true,modular:true,comparisons});
+  const headings=pages.flat().filter(o=>o.type==='text'&&o.value==='Work & wellbeing');
+  assert.equal(headings.length,1);
 });

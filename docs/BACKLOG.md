@@ -2,6 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.52 candidate: report visual hierarchy, grouped supported factors and compact continuous agenda, no single-day trend or caveat-only page. Verify actual page count and visual/phone acceptance. Merge #90 and #91 before this candidate.
+
 - v0.13.51: shared weekday/date axes and metric identities; sleep duration labels; grouped lifestyle comparison cards with a shared conservative display threshold; unsupported comparisons fully hidden in Patterns and personal reports. Full release gates pending; depends on v0.13.50.
 - Remaining: report visual hierarchy, grouped discussion agenda, phone-friendly export, remaining date/identity audit and real-device review.
 
