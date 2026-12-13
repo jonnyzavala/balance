@@ -155,7 +155,7 @@ for (const theme of ['light','dark']) test('clean studio works without legacy st
   const care=studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true});
   await expect(care).toBeVisible();await care.click();
   await studio.getByRole('button',{name:'Set next intention for Fictional responsibility to Us'}).click();
-  await care.click();await expect(care).toHaveCount(0);
+  await care.click();await studio.getByRole('dialog',{name:'Log action'}).getByRole('button',{name:'Log action'}).click();await expect(care).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.source==='home:home'))).toBe(true);
   await nav.getByRole('button',{name:'Plans',exact:true}).click();
   await expect(studio.getByRole('heading',{name:'December 2026'})).toBeVisible();
@@ -457,6 +457,7 @@ test('new Balance manages rituals without rewriting their past activity',async({
   const card=studio.locator('.ritual-item').filter({hasText:'Fictional tea ritual'});
   await expect(card).toContainText('Never logged');
   await card.getByRole('button',{name:'Did this: Fictional tea ritual'}).click();
+  await editor.getByRole('button',{name:'Log action',exact:true}).click();
   const id=await page.evaluate(()=>state.rituals.find(r=>r.name==='Fictional tea ritual').id);
   await card.getByRole('button',{name:'Edit Fictional tea ritual'}).click();
   await editor.getByText('Linked activity & snooze',{exact:true}).click();
@@ -686,6 +687,7 @@ test('restored next-completion intention, weighted intention track, day drilldow
   await studio.getByRole('button',{name:'Adjust next intention for Fictional responsibility'}).click();
   await studio.getByRole('slider',{name:'Next log intention for Fictional responsibility'}).fill('8');
   await studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true}).click();
+  await studio.getByRole('dialog',{name:'Log action'}).getByRole('button',{name:'Log action'}).click();
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
   expect((await snapshot()).log.find(x=>x.source==='home:home').intention).toBe(8);
   expect((await snapshot()).responsibilities.find(x=>x.id==='home').intention).toBe(2);

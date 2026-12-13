@@ -136,57 +136,73 @@ module.exports=(test,expect,boot)=>{
     await expect(studio.locator('.home-by')).toBeVisible();
   });
 
-  test('ordinary wellbeing stays in the existing installation and saves without another key',async({page})=>{
-    await page.setViewportSize({width:390,height:844});
+  for(const theme of ['light','dark'])test('native check-in uses the shared editor and saves only touched ratings in '+theme,async({page})=>{
+    await page.setViewportSize({width:320,height:568});
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     const outgoing=[];page.on('request',r=>{if(r.url().includes('chatgpt.site')||r.url().includes('balance_vault_rpc'))outgoing.push(r.url());});
-    await boot(page,'light',false,true);
+    await boot(page,theme,false,true);
     const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
-    const original=page.url();
-    async function open(link,section){
-      await link.click();
-      const dialog=page.locator('#balance-private-dialog');
-      await expect(dialog).toBeVisible();
-      const src=await dialog.locator('iframe').getAttribute('src');
-      expect(new URL(src).origin).toBe(new URL(original).origin);
-      expect(new URL(src).searchParams.get('mode')).toBe('ordinary');
-      expect(new URL(src).hash).toBe('#'+section);
-      const frame=page.frameLocator('#balance-private-dialog iframe');
-      await expect(frame.locator('#content')).toBeVisible();
-      await expect(frame.locator('#gate')).toBeHidden();
-      await expect(frame.locator('#storageNotice')).toContainText('not separately encrypted');
-      return frame;
-    }
-    const close=async()=>{await page.locator('#balance-private-dialog').getByRole('button',{name:'Close private check-ins'}).click();await expect(page.locator('#balance-private-dialog')).not.toBeVisible();};
-    const originalData=await page.evaluate(()=>JSON.parse(JSON.stringify(state)));
-    let frame=await open(studio.getByRole('link',{name:'Check in',exact:true}),'check-in');
-    await frame.locator('.scale.mood input[type=checkbox]').check();
-    await frame.getByRole('slider',{name:'Mood rating'}).fill('8');
-    await frame.locator('.scale.anxiety input[type=checkbox]').check();
-    await frame.getByRole('slider',{name:'Anxiety rating'}).fill('0');
-    await frame.locator('#saveRating').click();
-    await expect(frame.locator('#status')).toContainText('Check-in saved on this device');
+    const original=page.url(),before=await page.evaluate(()=>JSON.parse(JSON.stringify(state)));
+    await studio.getByRole('link',{name:'Check in',exact:true}).click();
+    const editor=studio.locator('dialog[data-editor=checkin]');
+    await expect(editor).toBeVisible();
+    await expect(page.locator('#balance-private-dialog')).toHaveCount(0);
+    await expect(editor.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(editor.locator('input[type=checkbox]')).toHaveCount(0);
+    await expect(editor.getByLabel('Note',{exact:false})).toBeVisible();
+    await expect(editor.locator('.metric-ticks i')).toHaveCount(33);
+    await editor.getByRole('button',{name:'Save check-in'}).click();
+    await expect(editor.getByRole('alert')).toContainText('Set at least one rating');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await editor.getByRole('slider',{name:'Mood rating'}).fill('8');
+    await editor.getByRole('button',{name:'Energy 5 of 10',exact:true}).click();
+    await editor.getByRole('button',{name:'Clear Energy rating'}).click();
+    await editor.getByRole('slider',{name:'Anxiety rating'}).fill('0');
+    await editor.locator('#note').fill('Fictional note');
+    expect(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await editor.getByRole('button',{name:'Save check-in'}).click();
+    await expect(editor).toHaveCount(0);
     const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
     expect(after.wellbeing.records).toHaveLength(1);
-    expect(after.wellbeing.records[0]).toMatchObject({mood:8,energy:null,anxiety:0});
-    const {wellbeing,...ordinary}=after;expect(ordinary).toEqual(originalData);
-    await close();
+    expect(after.wellbeing.records[0]).toMatchObject({when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0,note:'Fictional note'});
+    const {wellbeing,...ordinary}=after;expect(ordinary).toEqual(before);
     await page.reload();
     await nav.getByRole('button',{name:'Balance',exact:true}).click();
-    frame=await open(studio.getByRole('link',{name:/Appointment report/}),'report');
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.getByRole('link',{name:'Open my check-ins'}).click();
+    await expect(editor).toHaveAttribute('data-origin-tab','Balance');
+    await editor.getByRole('button',{name:'Cancel'}).click();
+    await studio.getByRole('link',{name:/Appointment report/}).click();
+    const frame=page.frameLocator('#balance-private-dialog iframe');
+    await expect(frame.locator('#content')).toBeVisible();
     await frame.locator('#preview').click();
     await expect(frame.locator('#report')).toContainText('Mood: 8.0 / 10');
-    await close();
-    await studio.getByRole('button',{name:'Mood',exact:true}).click();
-    frame=await open(studio.getByRole('link',{name:/View trends/}),'trends');
-    await expect(frame.locator('#history')).toContainText('8');
-    await close();
-    await studio.getByRole('button',{name:'Patterns',exact:true}).click();
-    await open(studio.getByRole('link',{name:/Open private check-ins/}),'check-in');
-    await close();
-    expect(outgoing).toEqual([]);
-    await expect(page).toHaveURL(original);
+    await expect(frame.locator('#report')).not.toContainText('Fictional note');
+    await page.getByRole('button',{name:'Close private check-ins'}).click();
+    expect(outgoing).toEqual([]);await expect(page).toHaveURL(original);
   });
+  test('new moments and recurring completions default to today and honor selected backdates',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),editor=studio.getByRole('dialog');
+    await studio.getByRole('button',{name:'Log moment',exact:true}).click();
+    await expect(editor.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await editor.getByLabel('Name',{exact:true}).fill('Fictional yesterday moment');
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Save moment'}).click();
+    await expect(editor).toBeHidden();
+    expect(await page.evaluate(()=>state.log.find(x=>x.name==='Fictional yesterday moment').day)).toBe('2026-12-09');
+    await studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true}).click();
+    await expect(editor.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
+    await editor.getByRole('button',{name:'Custom',exact:true}).click();
+    await editor.getByLabel('Activity date',{exact:true}).fill('2026-12-08');
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Log action'}).click();
+    await expect(editor).toBeHidden();
+    expect(await page.evaluate(()=>({logged:state.log.find(x=>x.source==='home:home').day,next:state.responsibilities.find(x=>x.id==='home').next,today:homeLast(state.responsibilities.find(x=>x.id==='home'))===date()}))).toEqual({logged:'2026-12-08',next:'2026-12-15',today:false});
+  });
+
 
   for(const theme of ['light','dark']){
     test('compact activity matrix and sleep palette in '+theme,async({page})=>{
