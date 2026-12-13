@@ -39,6 +39,37 @@ module.exports=(test,expect,boot)=>{
     await expect(card.locator('.directions .tone-me strong')).toHaveText('—');
   });
 
+  for(const theme of ['light','dark'])test('check-in values and ordinary agenda use compact inset cards in '+theme,async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('link',{name:'Check in',exact:true}).click();
+    const editor=studio.getByRole('dialog',{name:'Check in'});
+    await expect(editor.locator('.wellbeing-scale')).toHaveCount(3);
+    await expect(editor.locator('.metric-title .symbol')).toHaveCount(3);
+    const mood=editor.locator('[data-metric=mood]');
+    await expect(mood.locator('[data-metric-caption]')).toHaveText('Not rated');
+    await expect(mood.locator('[data-metric-number]')).toHaveText('—');
+    await editor.getByRole('slider',{name:'Mood rating'}).fill('0');
+    await expect(mood.locator('[data-metric-number]')).toHaveText('0');
+    await expect(mood.locator('[data-metric-caption]')).toHaveText('/ 10');
+    expect(await mood.locator('[data-metric-number]').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(22);
+    await editor.getByRole('button',{name:'Clear Mood rating'}).click();
+    await expect(mood.locator('[data-metric-number]')).toHaveText('—');
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
+    const outer=page.locator('#balance-private-dialog');
+    await expect(outer).toBeVisible();
+    const bounds=await outer.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(10);expect(bounds.width).toBeLessThan(320);expect(bounds.height).toBeLessThan(568);
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    await studio.getByRole('link',{name:/Personal report/}).click();
+    await expect(page.locator('#balance-report-preparation')).toBeVisible();
+    const prep=await outer.boundingBox();expect(prep.width).toBeLessThan(320);expect(prep.height).toBeLessThan(bounds.height);
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+  });
+
   test('daily navigation restores scroll and preserves the open intention slider',async({page})=>{
     await page.setViewportSize({width:390,height:700});
     await boot(page,'light',false,true);

@@ -2,6 +2,10 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.50 candidate: Stage 1 check-in cards and consistent popup shells, compact agenda. Full verification pending.
+- Stage 2: Patterns comparison review: one meaningful factor card, readable metrics and evidence thresholds; no sparse comparison explosion.
+- Stage 3: Report date-only popup with no coverage block, colorful visual summaries, shared supported comparison model, compact grouped agenda and shorter PDF/PNG. Verify actual exported pages and on-device usability.
+
 - v0.13.49 candidate: one automatic personal report, unified discussion agenda, compact two-column phone preview and 3:5 portrait exports. Work/exception day treatment and old record compatibility. Full gates pending.
 - v0.13.48 merged in #88 (`c331cbe`); both release gates passed.
 
