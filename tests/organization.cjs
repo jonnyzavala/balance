@@ -1,5 +1,44 @@
 'use strict';
 module.exports=(test,expect,boot)=>{
+  for(const theme of ['light','dark'])test('intention distinguishes frequency from the full mean and recorded time in '+theme,async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    await page.clock.setFixedTime(new Date(2026,11,13,9,0));
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.log=[
+      ...Array.from({length:7},(_,i)=>({id:'me-'+i,name:'Fictional self moment '+i,cat:'Other',day:date(),intention:4,...(i===0?{duration:10}:{})})),
+      ...Array.from({length:11},(_,i)=>({id:'us-'+i,name:'Fictional shared moment '+i,cat:'Other',day:date(),intention:5,...(i===0?{duration:30}:{})})),
+      ...Array.from({length:5},(_,i)=>({id:'her-'+i,name:'Fictional partner moment '+i,cat:'Other',day:date(),intention:7,...(i===0?{duration:60}:{})}))
+    ];}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    const card=studio.locator('.folio.berry');
+    const average=card.locator('[data-intention-average]');
+    await expect(card.locator('.measure')).toHaveText('Near shared intention');
+    await expect(average).toHaveText('5.1 / 10');
+    await expect(card.locator('.intention-reading')).toContainText('Average by moments');
+    await expect(card.locator('.intention-reading')).toContainText('Slightly toward');
+    for(const [group,count,pct] of [['me',7,30],['us',11,48],['her',5,22]]){
+      const row=card.locator('.directions .tone-'+group);
+      await expect(row.locator('small')).toHaveText(count+' moments');
+      await expect(row.locator('strong')).toHaveText(pct+'%');
+    }
+    await studio.getByRole('button',{name:'Time',exact:true}).click();
+    await expect(average).toHaveText('6.1 / 10');
+    await expect(card.locator('.measure')).toContainText('Leaning toward');
+    await expect(card.locator('.intention-reading')).toContainText('Average by recorded time');
+    for(const [group,minutes] of [['me',10],['us',30],['her',60]]){
+      const row=card.locator('.directions .tone-'+group);
+      await expect(row.locator('small')).toHaveText('1 moment · '+minutes+' min');
+      await expect(row.locator('strong')).toHaveText(minutes+'%');
+    }
+    expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await page.evaluate(()=>commit(()=>{state.log=[];}));
+    await studio.getByRole('button',{name:'Moments',exact:true}).click();
+    await expect(average).toHaveText('—');
+    await expect(card.locator('.measure')).toHaveText('Not enough data');
+    await expect(card.locator('.directions .tone-me strong')).toHaveText('—');
+  });
+
   test('daily navigation restores scroll and preserves the open intention slider',async({page})=>{
     await page.setViewportSize({width:390,height:700});
     await boot(page,'light',false,true);

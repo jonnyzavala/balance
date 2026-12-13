@@ -2,6 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.47 candidate: owner-requested intention display clarification (one decimal, bold headline, directional subtitle, counts and weighting labels). No calculation or record changes. Full release gates pending.
+
 - **Implementation roadmap complete.** v0.13.46 merged in #85 (`5e44433`); corrected head passed full browser and snapshot gates (49092063059 / 49092063065). Main manifest confirms 0.13.46.
 - Outstanding acceptance only: verify hosted version/installed origin and physical iPhone usability, offline/sync behavior, and report share/save/print. Public manifest retrieval unsuccessful; do not claim deployment, outage, or native device acceptance. See active handoff and release gates. Reopen development for concrete defects, not additional features.
 

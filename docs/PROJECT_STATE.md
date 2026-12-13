@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.47 candidate · Intention display clarity (owner feedback)
+
+Owner observed the apparent discrepancy between the frequency distribution and overall mean on the installed v0.13.46 screen. Confirmed distinct measures: group percentages use counts (or recorded duration); mean uses full incremental 0–10 ratings with identical weighting. Preserve the bold headline and thresholds, show the numerical mean to one decimal place, label near-center direction and weighting basis, show included moment counts beside shares and recorded minutes in Time mode. Clarify that the displayed average is rounded and the chart is not a relationship score. No change to weighting, thresholds, stored ratings, sync or data model. Add synthetic regression in both themes for fractional averages, opposite frequency/mean direction, duration weighting, excluded untimed entries and no ratings. Full release gates required. Owner screenshot confirms v0.13.46 displayed on one device with Synced status; independent hosting, confirmed server revision and full physical-device acceptance still separate.
+
+
 ## Current verified release · v0.13.46 · Implementation roadmap complete
 
 Merged PR #85 as `5e4443393319e8069570b5d5bb70d75f2881a57d` on December 13, 2026. Corrected candidate `62b6c77778e3c3cbdc26dd9f8bd8b82425ea1af3` passed Chromium and WebKit regression (49092063059) and visual snapshots (49092063065). Main release manifest is 0.13.46. The prior five-stage implementation roadmap is closed: unified logging; native Balance wellbeing/report presentation; shared controls; cross-tab reconciliation; compact layout and subsection scroll continuity. This is automated acceptance, not a claim of physical-device acceptance or deployment. Ordinary report selection and export continue using one same-origin embedded engine behind the top-level native presentation. Legacy encrypted mode remains separate; ordinary synced wellbeing is not application-encrypted.
