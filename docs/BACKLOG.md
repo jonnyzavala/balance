@@ -2,7 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.37 candidate: Today uses a single atmospheric card with work countdown and compact daylight information; pause workday suggestions, retain saved plans and calendar marker. CI pending.
+- Approved next: native check-in and shared date controls, then date-aware action completion, Balance-native mood/report review, common sliders/date range sizing, then cross-tab workflow reconciliation and full density audit. See current product specification for acceptance criteria. Preserve contextual shortcuts; one editor/data path per record type.
+
+- v0.13.37 candidate: Today uses a single atmospheric card with work countdown and compact daylight information; pause workday suggestions, retain saved plans and calendar marker. Repeat CI pending after correcting legacy two-card assertion.
 - v0.13.36 merged in #74 (21b5327); browser and snapshot gates passed. Native acceptance and dedicated-origin publication unverified.
 - v0.13.35 merged in #72 (911a949); browser and snapshot gates passed.
 - PR #73 interaction feedback is unmerged and superseded for this version; revisit after wellbeing acceptance.
