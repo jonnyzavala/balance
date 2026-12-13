@@ -689,6 +689,7 @@
   };
   function showReport(){
     q('content').hidden=true;q('sheet').hidden=false;
+    if(ordinary&&focusedWellbeing&&activeSection==='report'&&bridge.presentOrdinaryReport?.(q('report'),{pdf:reportFile,makeImages:()=>appointmentImages(exportRows,exportOptions),edit:()=>closeReport(true)}))return;
     q('sheet').focus();q('sheet').scrollIntoView({block:'start'});
   }
   q('print').onclick=()=>{printing=true;window.print()};

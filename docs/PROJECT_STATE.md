@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.44 candidate · Native report preview
+
+v0.13.42 merged as `6723634` (#81), both gates passed (49087935881 / 49087935871). v0.13.43 merged as `97333a7` (#82) after retargeting to main; the exact head passed both gates (49088162479 / 49088162460) before retarget, and main contained the same tested predecessor. New candidate moves the ordinary focused report preview into the existing top-level Balance dialog. Import only the report engine's already-selected, escaped presentation nodes; no raw notes, new selection model or persistence. PDF uses the prepared file, PNG uses the existing local document generator, with native share/download fallback, cleanup on close, and persistent edit/print/share footer. Editing reveals the existing selection editor without losing exclusions. Legacy encrypted reports retain the previous isolated interface. Synthetic tests exercise native preview, exclusions, PDF/PNG fallback and cleanup; full browser and visual gates pending. Report preparation itself still lives in the focused same-origin view. Real iPhone share/print, accessibility/scroll review and live hosting verification remain open.
+
+
 ## v0.13.43 candidate · Native Mood to report continuity
 
 Stacked on v0.13.42 PR #81 pending its full release gates. The native Mood report shortcut shows the viewed dates and passes a validated one-use range through the same-origin bridge, not a URL, storage or network. Preserve the existing report engine as the sole content/exclusion editor; no implicit clinician, topic, notes or metric-sharing selection. Reports opened elsewhere retain the original default. Add synthetic tests for custom and preset handoff and reset. Keep canonical owner source identical to release. Native report form/preview migration remains unfinished, as do full device and independent hosting verification. Merge #81 first and retarget this candidate to main before considering release.

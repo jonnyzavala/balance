@@ -276,8 +276,8 @@ module.exports=(test,expect,boot)=>{
     const frame=page.frameLocator('#balance-private-dialog iframe');
     await expect(frame.locator('#content')).toBeVisible();
     await frame.locator('#preview').click();
-    await expect(frame.locator('#report')).toContainText('Mood: 8.0 / 10');
-    await expect(frame.locator('#report')).not.toContainText('Fictional note');
+    await expect(page.locator('#balance-report-preview .native-report-content')).toContainText('Mood: 8.0 / 10');
+    await expect(page.locator('#balance-report-preview .native-report-content')).not.toContainText('Fictional note');
     await page.getByRole('button',{name:'Close private check-ins'}).click();
     expect(outgoing).toEqual([]);await expect(page).toHaveURL(original);
   });
@@ -385,8 +385,8 @@ module.exports=(test,expect,boot)=>{
     await expect(frame.locator('#includeTopics')).not.toBeChecked();
     expect(await outer.locator('iframe').getAttribute('src')).not.toContain('2026-11-28');
     await frame.locator('#preview').click();
-    await expect(frame.locator('#report')).toContainText('Energy: 6.0 / 10');
-    await expect(frame.locator('#report')).not.toContainText('Fictional excluded note');
+    await expect(page.locator('#balance-report-preview .native-report-content')).toContainText('Energy: 6.0 / 10');
+    await expect(page.locator('#balance-report-preview .native-report-content')).not.toContainText('Fictional excluded note');
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
     await studio.locator('[data-mood-range="30"]').click();
     await shortcut.click();
@@ -420,9 +420,9 @@ module.exports=(test,expect,boot)=>{
     expect(bounds).toEqual({inside:true,separate:true});
     await expect(frame.locator('#reportSelectionSummary')).toContainText('1 check-ins selected');
     await frame.locator('#preview').click();
-    await expect(frame.locator('#report')).toContainText('Mood: 8.0 / 10');
-    await expect(frame.locator('#report')).not.toContainText('Fictional excluded note');
-    await frame.locator('#close').click();
+    await expect(page.locator('#balance-report-preview .native-report-content')).toContainText('Mood: 8.0 / 10');
+    await expect(page.locator('#balance-report-preview .native-report-content')).not.toContainText('Fictional excluded note');
+    await page.locator('#balance-report-preview').getByRole('button',{name:'Edit selection',exact:true}).click();
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
     await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
@@ -440,6 +440,60 @@ module.exports=(test,expect,boot)=>{
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
   });
 
+  for(const theme of ['light','dark'])test('native report preview exports only the selected model and restores editing in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await page.addInitScript(()=>{
+      Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+      window.print=()=>{window.__nativeReportPrint=true;};
+    });
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
+      {id:'include-reading',when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0,note:'SYNTHETIC EXCLUDED NOTE'},
+      {id:'omit-reading',when:'2026-12-08T12:00',mood:2,energy:4,anxiety:9}
+    ],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio'),outer=page.locator('#balance-private-dialog'),frame=page.frameLocator('#balance-private-dialog iframe');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('link',{name:/Appointment report/}).click();
+    await frame.locator('#reportEntries summary').click();
+    await frame.locator('#reportEntryList label').filter({hasText:'Mood 2'}).locator('input').uncheck();
+    await frame.locator('#preview').click();
+    const preview=page.locator('#balance-report-preview');
+    await expect(preview).toBeVisible();
+    await expect(preview).toBeFocused();
+    await expect(outer.locator('iframe')).toBeHidden();
+    await expect(preview).toContainText('Mood: 8.0 / 10');
+    await expect(preview).not.toContainText('SYNTHETIC EXCLUDED NOTE');
+    await expect(preview).not.toContainText('2026-12-08');
+    expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await preview.getByRole('button',{name:'Print',exact:true}).click();
+    expect(await page.evaluate(()=>window.__nativeReportPrint)).toBe(true);
+    await preview.getByRole('button',{name:'Share report',exact:true}).click();
+    await preview.getByRole('button',{name:'PDF',exact:true}).click();
+    const pdf=preview.getByRole('link',{name:'Download Balance-appointment-report.pdf'});
+    await expect(pdf).toBeVisible();
+    const pdfText=await pdf.evaluate(async a=>await (await fetch(a.href)).text());
+    expect(pdfText.startsWith('%PDF-')).toBe(true);
+    expect(pdfText).not.toContain('SYNTHETIC EXCLUDED NOTE');
+    expect(pdfText).not.toContain('2026-12-08');
+    await expect(preview.getByRole('button',{name:'PNG',exact:true})).toBeEnabled();
+    await preview.getByRole('button',{name:'PNG',exact:true}).click();
+    const png=preview.getByRole('link',{name:'Download Balance-appointment-report.png'});
+    await expect(png).toBeVisible();
+    const pngHeader=await png.evaluate(async a=>[...new Uint8Array(await (await fetch(a.href)).arrayBuffer()).slice(0,8)]);
+    expect(pngHeader).toEqual([137,80,78,71,13,10,26,10]);
+    await preview.getByRole('button',{name:'Edit selection',exact:true}).click();
+    await expect(preview).toHaveCount(0);
+    await expect(frame.locator('#reportSetup')).toBeVisible();
+    await expect(frame.locator('#preview')).toBeFocused();
+    await expect(frame.locator('#reportSelectionSummary')).toContainText('1 check-ins selected');
+    await frame.locator('#preview').click();
+    await expect(preview).toBeVisible();
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    await expect(preview).toHaveCount(0);
+    await expect(outer.locator('iframe')).toHaveCount(0);
+    expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
+  });
   test('focused report returns to the clinician agenda and never borrows another clinician’s dates',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await boot(page,'light',false,true);
@@ -454,8 +508,8 @@ module.exports=(test,expect,boot)=>{
     await expect(frame.getByLabel('Report start date')).toHaveValue('2026-12-01');
     await expect(frame.locator('#returnAgenda')).toBeVisible();
     await frame.locator('#preview').click();
-    await expect(frame.locator('#sheet')).toBeVisible();
-    await frame.getByRole('button',{name:'Edit selection',exact:true}).click();
+    await expect(page.locator('#balance-report-preview')).toBeVisible();
+    await page.locator('#balance-report-preview').getByRole('button',{name:'Edit selection',exact:true}).click();
     await expect(frame.locator('#reportSetup')).toBeVisible();
     await frame.locator('#returnAgenda').click();
     await expect(frame.locator('#clinical')).toBeVisible();
