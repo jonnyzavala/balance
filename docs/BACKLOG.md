@@ -2,6 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.45 candidate: native report preparation and preview with one existing selection engine; persistent Prepare report footer, compact controls. Stacked on corrected #83; require both release gates and merge predecessor first. Physical device and independent hosting verification remain open.
+
 - v0.13.44 verification repair: inspect the generated Blob in tests rather than fetch a blob URL blocked by CSP; verify real Chromium download and cleanup. Both browser gates require rerun; visual passed on initial head.
 - v0.13.44 candidate: top-level ordinary report preview with persistent export controls and same selected model. Full gates pending. Native report selection editor, real device share/print and hosting verification remain open.
 - v0.13.43 merged in #82 (`97333a7`); both release gates passed on the head prior to retarget to the merged predecessor.
