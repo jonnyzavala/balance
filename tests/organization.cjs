@@ -196,7 +196,7 @@ module.exports=(test,expect,boot)=>{
     await studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true}).click();
     await expect(editor.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
     await editor.getByRole('button',{name:'Custom',exact:true}).click();
-    await editor.getByLabel('Activity date').fill('2026-12-08');
+    await editor.getByLabel('Activity date',{exact:true}).fill('2026-12-08');
     await editor.locator('[data-intention-pick="5"]').click();
     await editor.getByRole('button',{name:'Log action'}).click();
     await expect(editor).toBeHidden();

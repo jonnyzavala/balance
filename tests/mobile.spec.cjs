@@ -457,6 +457,7 @@ test('new Balance manages rituals without rewriting their past activity',async({
   const card=studio.locator('.ritual-item').filter({hasText:'Fictional tea ritual'});
   await expect(card).toContainText('Never logged');
   await card.getByRole('button',{name:'Did this: Fictional tea ritual'}).click();
+  await editor.getByRole('button',{name:'Log action',exact:true}).click();
   const id=await page.evaluate(()=>state.rituals.find(r=>r.name==='Fictional tea ritual').id);
   await card.getByRole('button',{name:'Edit Fictional tea ritual'}).click();
   await editor.getByText('Linked activity & snooze',{exact:true}).click();

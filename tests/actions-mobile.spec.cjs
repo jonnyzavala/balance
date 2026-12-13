@@ -75,7 +75,9 @@ test('next intention requires an explicit choice and preserves zero and saved de
   const heights=await ticks.evaluateAll(items=>items.map(el=>el.getBoundingClientRect().height));
   expect(heights[5]).toBeGreaterThan(heights[4]);
   await studio.getByRole('button',{name:'Complete Fresh groceries',exact:true}).click();
+  await studio.getByRole('dialog',{name:'Log action'}).getByRole('button',{name:'Log action',exact:true}).click();
   await studio.getByRole('button',{name:'Complete Open the blinds',exact:true}).click();
+  await studio.getByRole('dialog',{name:'Log action'}).getByRole('button',{name:'Log action',exact:true}).click();
   const missingToggle=studio.getByRole('button',{name:'Adjust next intention for Read a chapter',exact:true});
   await expect(missingToggle.locator('[data-next-value]')).toHaveText('Choose');
   await studio.getByRole('button',{name:'Complete Read a chapter',exact:true}).click();
@@ -85,6 +87,7 @@ test('next intention requires an explicit choice and preserves zero and saved de
   await studio.getByRole('button',{name:'Set next intention for Read a chapter to Us',exact:true}).click();
   await expect(missingToggle.locator('[data-next-value]')).toHaveText('Us');
   await studio.getByRole('button',{name:'Complete Read a chapter',exact:true}).click();
+  await studio.getByRole('dialog',{name:'Log action'}).getByRole('button',{name:'Log action',exact:true}).click();
   const saved=await snapshot();
   expect(saved.log.find(x=>x.source==='home:missing').intention).toBe(5);
   expect(saved.responsibilities.find(x=>x.id==='missing').intention).toBeUndefined();
