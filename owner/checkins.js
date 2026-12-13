@@ -3,16 +3,19 @@
   const q=id=>document.getElementById(id);
   const status=message=>{q('status').textContent=message};
   const production='https://balance-one-key.wintry-orbit-6576.chatgpt.site';
-  if(location.origin!==production&&!['127.0.0.1','localhost'].includes(location.hostname)){
+  const ordinary=new URLSearchParams(location.search).get('mode')==='ordinary';
+  const supported=location.origin===production||['127.0.0.1','localhost'].includes(location.hostname)||(ordinary&&location.origin==='https://jonnyzavala.github.io'&&location.pathname.startsWith('/balance/'));
+  if(!supported){
     status('Open this private view from the Balance app.');return;
   }
   const requested=['check-in','trends','report'].includes(location.hash.slice(1))?location.hash.slice(1):'check-in';
   if(window.parent===window){
+    if(ordinary){status('Open check-ins inside Balance.');return;}
     location.replace('/?'+(location.origin===production?'':'owner=1&')+'private='+requested);return;
   }
   let bridge;
   try{if(window.parent.location.origin===location.origin)bridge=window.parent.BalanceOwnerBridge;}catch{}
-  if(!bridge?.enabled||typeof bridge.rpc!=='function'||typeof bridge.getWorkspace!=='function'){
+  if(ordinary?(!bridge?.ordinaryEnabled||!bridge.ordinaryOpen()):(!bridge?.enabled||typeof bridge.rpc!=='function'||typeof bridge.getWorkspace!=='function')){
     status('Return to Balance to open your private space.');return;
   }
   const parentRoot=window.parent.document.documentElement;
@@ -124,6 +127,7 @@
     return {...data,contexts:data.version>=3?data.contexts:[]};
   }
   async function gate(){
+    if(ordinary)return;
     const epoch=generation,connected=bridge.connected();
     q('gateTitle').textContent='Your private space';
     q('connectBalance').hidden=connected;q('unlock').hidden=!connected;q('setupStart').hidden=true;
@@ -152,15 +156,16 @@
     adopt(decoded);secret=true;clearSetup();q('unlock').reset();
     q('gate').hidden=true;q('content').hidden=q('lock').hidden=q('syncNow').hidden=q('ownerToolbar').hidden=false;
     q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();
+    if(ordinary){q('lock').hidden=true;q('recovery').hidden=true;}
     render();renderClinical();renderSync(client.getSnapshot());activity();
     if(!openRequestedSection())q('editor').focus({preventScroll:true});
     return true;
   }
   function renderSync(snapshot){
     const labels={locked:'Locked',local:'Saved copy · not synced',syncing:'Syncing',synced:'Private records synced',pending:'Saved on this device',offline:'Offline · saved here',conflict:'Two copies need review',error:'Sync needs attention'};
-    q('syncStatus').textContent=labels[snapshot.status]||'Locked';q('syncStatus').dataset.state=snapshot.status;
+    q('syncStatus').textContent=ordinary?({local:'On this device',synced:'Balance synced',pending:'Saved · sync pending',offline:'Offline · saved here',conflict:'Review sync in Balance'}[snapshot.status]||'Sync needs attention'):(labels[snapshot.status]||'Locked');q('syncStatus').dataset.state=snapshot.status;
     q('syncNow').disabled=snapshot.busy||snapshot.locked;
-    const conflict=!!snapshot.conflict&&!snapshot.locked;
+    const conflict=!ordinary&&!!snapshot.conflict&&!snapshot.locked;
     q('conflictPanel').hidden=!conflict;
     const changed=conflict&&snapshot.conflict.keyEpoch!==snapshot.keyEpoch;
     q('conflictText').textContent=changed?'Your Balance key changed on another device. Save a backup of this copy before opening the cloud copy with the current key.':'This device and another device both changed private records. Neither copy has replaced the other.';
@@ -186,13 +191,13 @@
     editingId=null;historyRows=[];q('rating').reset();q('noteDetails').open=false;q('scales').replaceChildren();q('from').value=q('through').value='';q('content').hidden=q('lock').hidden=q('syncNow').hidden=q('ownerToolbar').hidden=true;q('gate').hidden=false;q('recovery').open=q('importDetails').open=q('keySettings').open=q('gateRecovery').open=false;status('');
     if(client)gate().catch(()=>status('Private access is currently unavailable.'));
   }
-  const activity=()=>{clearTimeout(idle);if(secret)idle=setTimeout(lock,5*60*1000)};
+  const activity=()=>{clearTimeout(idle);if(secret&&!ordinary)idle=setTimeout(lock,5*60*1000)};
   document.addEventListener('pointerdown',activity);document.addEventListener('keydown',activity);
   window.addEventListener('pagehide',lock);
   let printing=false, reportFile=null, images=null, exportRows=[], exportOptions=null;
   const excludedRatings=new Set(),includedTopics=new Set();
   const downloadUrls=[];
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!printing)lock()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!printing&&!ordinary)lock()});
   q('lock').onclick=lock;
   function setupScales(row=null){
     editingId=row?.id??null;q('editorTitle').textContent=row?'Edit check-in':'New check-in';
@@ -306,8 +311,8 @@
       decode(JSON.stringify(payload));
       const snapshot=await client.save(JSON.stringify(payload));if(epoch!==generation)return false;
       records=next;topics=nextTopics;appointments=nextAppointments;contexts=nextContexts;vaultVersion=version;render();renderClinical();
-      status(message+(snapshot.pending?' Saved encrypted on this device; cloud sync is pending.':snapshot.status==='synced'?' Synced privately.':''));return true;
-    }catch{if(epoch===generation)status('Could not save this change. Your saved copies remain intact. Resolve any sync conflict or lock and reopen after another tab changes records.');return false;}
+      status(message+(snapshot.pending?(ordinary?' Saved on this device; Balance sync is pending.':' Saved encrypted on this device; cloud sync is pending.'):snapshot.status==='synced'?' Synced privately.':''));return true;
+    }catch{if(epoch===generation)status(ordinary?'Could not save this change. Your previous records are retained. Review sync in Balance or reopen wellbeing.':'Could not save this change. Your saved copies remain intact. Resolve any sync conflict or lock and reopen after another tab changes records.');return false;}
     finally{busy=false;q('saveRating').disabled=false;q('preview').disabled=!secret||!bounds();}
   }
   function resetContextUI(){
@@ -344,7 +349,7 @@
     if(!validContexts(next)){q('contextReview').textContent='Too many or invalid summaries. Existing records were not changed.';return;}
     const version=candidate.format==='balance-lifestyle-summary-v2'&&candidate.groups.includes('activity')?4:3;
     if(await saveVault(records,topics,appointments,'Lifestyle summaries imported.',version,next)){
-      pendingContext=null;q('contextFile').value='';q('contextReview').textContent='Imported into the encrypted vault. Remove the unencrypted transfer file.';q('contextImport').hidden=true;
+      pendingContext=null;q('contextFile').value='';q('contextReview').textContent=ordinary?'Imported into Balance. Remove the transfer file.':'Imported into the encrypted vault. Remove the unencrypted transfer file.';q('contextImport').hidden=true;
     }
   };
   q('contextClear').onclick=async()=>{
@@ -729,6 +734,7 @@
   q('adoptCloudForm').onsubmit=event=>{event.preventDefault();const key=q('currentMaster').value.trim();q('currentMaster').value='';return adoptCloud(key);};
   q('syncNow').onclick=async()=>{
     if(!secret||busy)return;
+    if(ordinary){if(hasDrafts()&&!window.confirm('Leave this view and discard unsaved edits to open Balance sync?'))return;bridge.openSync();return;}
     if(hasDrafts()&&!window.confirm('Sync and refresh private records? Unsaved edits in the open forms will be discarded.'))return;
     busy=true;const epoch=generation;
     try{
@@ -861,6 +867,14 @@
     }catch{if(epoch===generation&&token===contextFileToken)q('contextReview').textContent='The selected Balance summaries could not be prepared. Existing private records were not changed.';}
   };
   try{
+    if(ordinary){
+      let observed='';
+      client={read:async()=>{observed=bridge.ordinaryRead();return observed;},save:async text=>{const result=bridge.ordinarySave(observed,text);observed=text;return result;},getSnapshot:()=>bridge.ordinaryStatus(),lock:()=>{observed='';}};
+      q('storageNotice').hidden=false;q('noteStorage').textContent='Saved with your regular Balance data and excluded from reports.';
+      q('clinicalStorage').textContent='Saved with your regular Balance data. Only selected topics can be included in reports; appointment narratives stay out.';
+      await showUnlocked(generation);
+      return;
+    }
     client=BalanceOwnerVaultClient.create({rpc:(action,payload)=>bridge.rpc(action,payload),workspace:()=>bridge.getWorkspace(),crypto:API,validateJson:decode});
     client.subscribe(renderSync);
     let handoffKey=bridge.takeKey?.()||'';

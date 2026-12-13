@@ -1,5 +1,10 @@
 # Balance — living product specification
 
+## Current owner decision · one workspace, ordinary wellbeing sync
+
+This supersedes mandatory separate encrypted wellbeing access. On the existing trusted app, check-ins, trends and appointment reports open internally without another key or workspace. Save optional validated wellbeing data in the ordinary owner snapshot using existing revision/conflict checks; do not alter older empty snapshots. Owner devices have equivalent access; ordinary data and backups are not application-encrypted, and the shared Pages origin carries its existing same-origin risk. Make this clear before entering ratings. Keep earlier encrypted vault access on its dedicated origin and never decrypt or migrate it automatically. Explicit report selection and note/narrative exclusion remain. Default pairing to Join existing workspace; creation of a separate workspace must be explicit and confirmed. Do not add public data access or partner-sharing features. Existing data and device credentials remain unchanged.
+
+
 ## Daily navigation continuity
 
 Remember primary tab scroll positions during the current app session, including when entering and closing Settings. Tapping the active tab again returns to the top; direct drill-downs intentionally start at the relevant screen top. Preserve the selected expanded next-intention control through repaint and return to Actions, keeping at most one open. These are transient view states, not synchronized data or saved action intentions.
