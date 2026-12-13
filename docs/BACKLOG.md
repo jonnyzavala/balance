@@ -2,6 +2,10 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.46 candidate: subsection scroll continuity and persistent-header/dock clearance. Full browser and snapshot gates pending. Final hosted deployment and physical iPhone acceptance remain open.
+- v0.13.45 merged in #84 (`6129312`); exact head passed both gates before retargeting to its merged predecessor. Native ordinary report preparation and preview now integrated.
+- v0.13.44 merged in #83 (`053c5a8`); corrected export tests and both release gates passed.
+
 - v0.13.45 candidate: native report preparation and preview with one existing selection engine; persistent Prepare report footer, compact controls. Stacked on corrected #83; require both release gates and merge predecessor first. Physical device and independent hosting verification remain open.
 
 - v0.13.44 verification repair: inspect the generated Blob in tests rather than fetch a blob URL blocked by CSP; verify real Chromium download and cleanup. Both browser gates require rerun; visual passed on initial head.

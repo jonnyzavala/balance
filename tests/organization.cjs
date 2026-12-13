@@ -42,6 +42,41 @@ module.exports=(test,expect,boot)=>{
     expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBe(2);
   });
 
+  test('subsections restore independent scroll positions and retain the persistent header',async({page})=>{
+    await page.setViewportSize({width:390,height:700});
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await page.evaluate(()=>commit(()=>{
+      state.responsibilities.push(...Array.from({length:24},(_,i)=>({id:'section-scroll-'+i,name:'Fictional task '+i,stage:2,repeat:7,intention:5})));
+      state.wellbeing={version:4,records:Array.from({length:18},(_,i)=>({id:'section-mood-'+i,when:'2026-12-09T'+String(i).padStart(2,'0')+':00',mood:6,energy:4,anxiety:2})),topics:[],appointments:[],contexts:[]};
+    }));
+    await page.reload();
+    const move=top=>studio.evaluate((el,y)=>{el.scrollTop=y;return el.scrollTop;},top);
+    const position=()=>studio.evaluate(el=>el.scrollTop);
+    // Dispatch the same click handler without scrolling the offscreen selector into view.
+    const select=name=>studio.getByRole('button',{name,exact:true}).evaluate(el=>el.click());
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    const taskTop=await move(240);expect(taskTop).toBeGreaterThan(100);
+    await select('Little Rituals');await expect.poll(position).toBe(0);
+    await select('Tasks');await expect.poll(position).toBe(taskTop);
+    const header=studio.locator('.masthead');
+    const box=await header.boundingBox();expect(box.y).toBeGreaterThanOrEqual(-1);expect(box.y).toBeLessThan(10);
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await select('Mood');
+    const moodTop=await move(220);expect(moodTop).toBeGreaterThan(100);
+    await select('Intention');await expect.poll(position).toBe(0);
+    await select('Mood');await expect.poll(position).toBe(moodTop);
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await expect.poll(position).toBe(taskTop);
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await expect.poll(position).toBe(moodTop);
+    await select('Mood');await expect.poll(position).toBe(0);
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    const padding=await studio.evaluate(el=>parseFloat(getComputedStyle(el).scrollPaddingBottom));
+    expect(padding).toBeGreaterThanOrEqual(144);
+  });
+
   test('Today action shortcuts select the intended list instead of a previous Actions subview',async({page})=>{
     await boot(page,'light',false,true);
     const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
