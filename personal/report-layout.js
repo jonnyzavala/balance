@@ -90,6 +90,21 @@ const BalanceReportLayout=(()=>{
     }
     return [...groups.values()];
   }
+  // One observed-date axis for personal preview, PDF and PNG. Include both
+  // endpoints; short ranges mark every day and longer ranges bound the density.
+  function personalDayAxis(startDay,endDay){
+    const first=Date.parse(startDay),last=Date.parse(endDay),dayMs=86400000;
+    const count=Math.round((last-first)/dayMs)+1;
+    if(!Number.isFinite(count)||count<1)return {ticks:[],labels:[]};
+    const segments=Math.min(6,count-1);
+    const labelIndices=segments?Array.from({length:segments+1},(_,i)=>Math.round(i*(count-1)/segments)):[0];
+    const indices=new Set(labelIndices),stride=Math.max(1,Math.ceil(count/90));
+    for(let i=0;i<count;i+=stride)indices.add(i);
+    const iso=i=>new Date(first+i*dayMs).toISOString().slice(0,10);
+    return {ticks:[...indices].sort((a,b)=>a-b).map(iso),labels:labelIndices.map(i=>({
+      day:iso(i),weekday:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(first+i*dayMs).getUTCDay()],date:iso(i).slice(5).replace('-','/')
+    }))};
+  }
   // All selected ordinary report modules use a common page width. Short modules
   // pack together; long lists split into continued cards at the page boundary.
   function buildModular(rows,cfg){
@@ -197,7 +212,11 @@ const BalanceReportLayout=(()=>{
           for(const day of days){const vals=rows.filter(row=>row.when.slice(0,10)===day&&row[key]!==null).map(row=>row[key]);if(!vals.length){prev=null;continue;}
             const x=pos(day),v=yy(mean(vals));if(prev&&Date.parse(day)-Date.parse(prev.day)===86400000)curve(page,prev.x,prev.y,x,v,colors[k]);dot(page,x,v,2.6,colors[k]);prev={day,x,y:v};}
         });
-        if(cfg.personal){const count=Math.round((last-first)/86400000)+1,stride=Math.max(1,Math.ceil(count/7));for(let i=0;i<count;i+=stride){const day=new Date(first+i*86400000),iso=day.toISOString().slice(0,10),x=Math.min(r-15,Math.max(l+15,pos(iso)));text(page,x-12,b+12,8,['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getUTCDay()],muted);text(page,x-12,b+22,8,iso.slice(5).replace('-','/'),muted);}}else{text(page,l,b+13,9,days[0],muted);if(days.length>1)text(page,r-60,b+13,9,days.at(-1),muted);}
+        if(cfg.personal){
+          const axis=personalDayAxis(days[0],days.at(-1));
+          for(const day of axis.ticks)line(page,pos(day),b,pos(day),b+3,muted,.6);
+          for(const mark of axis.labels){const x=Math.min(r-15,Math.max(l+15,pos(mark.day)));text(page,x-12,b+12,8,mark.weekday,muted);text(page,x-12,b+22,8,mark.date,muted);}
+        }else{text(page,l,b+13,9,days[0],muted);if(days.length>1)text(page,r-60,b+13,9,days.at(-1),muted);}
         keys.forEach((key,k)=>{dot(page,left+18+k*145,b+40,3,colors[k]);text(page,left+26+k*145,b+43,10,title(key),colors[k]);});
       });
     }
@@ -421,6 +440,6 @@ const BalanceReportLayout=(()=>{
     }
     return canvas;
   }
-  return {width,height,build,canvasFor,pageSize,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding,supportedComparison,supportedGroups,groupedComparisons};
+  return {width,height,build,canvasFor,pageSize,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding,supportedComparison,supportedGroups,groupedComparisons,personalDayAxis};
 })();
 if(typeof module!=='undefined')module.exports=BalanceReportLayout;

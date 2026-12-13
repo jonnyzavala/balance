@@ -655,6 +655,7 @@ module.exports=(test,expect,boot)=>{
     await expect(preview).toBeFocused();
     await expect(outer.locator('iframe')).toBeHidden();
     await expect(preview).toContainText('Mood: 8.0 / 10');
+    await expect(preview.locator('.report-axis-label')).toHaveCount(0);
     await expect(preview).not.toContainText('SYNTHETIC EXCLUDED NOTE');
     await expect(preview).toContainText('2026-12-08 · Exception day');
     await expect(preview.locator('.personal-report-grid')).toBeVisible();
@@ -698,6 +699,36 @@ module.exports=(test,expect,boot)=>{
     await expect(prep).toHaveCount(0);
     expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
   });
+  for(const theme of ['light','dark'])test('personal report preview marks both endpoints and calendar days in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
+      {id:'first-axis',when:'2026-11-27T12:00',mood:0,energy:null,anxiety:2},
+      {id:'last-axis',when:'2026-12-10T12:00',mood:8,energy:5,anxiety:null}
+    ],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('link',{name:/Personal report/}).click();
+    const prep=page.locator('#balance-report-preparation');
+    await prep.getByRole('button',{name:'Custom',exact:true}).click();
+    await prep.getByLabel('Report start date').fill('2026-11-27');
+    await prep.getByLabel('Report end date').fill('2026-12-10');
+    await prep.locator('#preview').click();
+    const preview=page.locator('#balance-report-preview'),chart=preview.getByRole('img',{name:'Daily mood, energy and anxiety ratings'});
+    await expect(chart).toBeVisible();
+    await expect(chart.locator('.report-day-mark')).toHaveCount(14);
+    await expect(chart.locator('.report-axis-label')).toHaveCount(7);
+    await expect(chart.locator('[data-chart-day="2026-11-27"]')).toContainText('Fri');
+    await expect(chart.locator('[data-chart-day="2026-11-27"] .chart-date')).toHaveText('11/27');
+    await expect(chart.locator('[data-chart-day="2026-12-10"]')).toContainText('Thu');
+    await expect(chart.locator('[data-chart-day="2026-12-10"] .chart-date')).toHaveText('12/10');
+    await expect(chart.locator('.trace')).toHaveCount(0);
+    expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await page.locator('#balance-private-dialog').getByRole('button',{name:'Close private check-ins'}).click();
+    expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
+  });
+
   test('unified ordinary agenda opens the same personal report with latest appointment dates and all saved topics',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await boot(page,'light',false,true);

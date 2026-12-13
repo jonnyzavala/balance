@@ -137,3 +137,25 @@ test('supported report comparisons group all valid metrics under one factor',()=
   const headings=pages.flat().filter(o=>o.type==='text'&&o.value==='Work & wellbeing');
   assert.equal(headings.length,1);
 });
+
+test('personal report axes mark calendar dates, retain both endpoints and limit label density',()=>{
+  const L=require(path.join(root,dir,'personal/report-layout.js'));
+  const short=L.personalDayAxis('2026-12-04','2026-12-10');
+  assert.equal(short.ticks.length,7);assert.equal(short.labels.length,7);
+  assert.deepEqual(short.labels[0],{day:'2026-12-04',weekday:'Fri',date:'12/04'});
+  assert.deepEqual(short.labels.at(-1),{day:'2026-12-10',weekday:'Thu',date:'12/10'});
+  const long=L.personalDayAxis('2026-11-27','2026-12-10');
+  assert.equal(long.ticks.length,14);assert.equal(long.labels.length,7);
+  assert.equal(long.labels[0].date,'11/27');assert.equal(long.labels.at(-1).date,'12/10');
+  assert.equal(new Set(long.labels.map(x=>x.day)).size,7);
+  const ninety=L.personalDayAxis('2026-09-12','2026-12-10');
+  assert.equal(ninety.ticks.length,90);assert.equal(ninety.labels.length,7);
+  assert.deepEqual(L.personalDayAxis('2028-02-28','2028-03-01').ticks,['2028-02-28','2028-02-29','2028-03-01']);
+  assert.deepEqual(L.personalDayAxis('2026-12-10','2026-12-09'),{ticks:[],labels:[]});
+  const rows=[{when:'2026-11-27T12:00',mood:0,energy:null,anxiety:2},{when:'2026-12-10T12:00',mood:8,energy:5,anxiety:null}];
+  const ops=L.build(rows,{personal:true,modular:true,summary:false,table:false}).flat();
+  const axisText=ops.filter(x=>x.type==='text'&&x.size===8).map(x=>x.value);
+  for(const mark of long.labels){assert.ok(axisText.includes(mark.weekday));assert.ok(axisText.includes(mark.date));}
+  assert.ok(ops.some(x=>x.type==='text'&&x.value==='Daily wellbeing trends'));
+  assert.equal(ops.filter(x=>x.type==='curve').length,0,'Missing days must not be joined');
+});

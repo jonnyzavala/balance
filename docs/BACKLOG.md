@@ -2,6 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.54 candidate: close remaining report-axis inconsistency in ordinary preview/PDF/PNG, preserve both endpoints and compact weekday/date labels, and verify the new synthetic tests plus existing full gates. No new feature expansion.
+
 - Review the installed iPhone release, native sheet sizing and real report readability. Report export audit measured three pages with fourteen synthetic topics. The v0.13.53 correction adds clearance above summary values.
 
 ### Prior release checkpoints

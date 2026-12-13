@@ -1,5 +1,9 @@
 # Balance — living product specification
 
+## Shared calendar marks on ordinary review surfaces
+
+All calendar-day charts and matrices show weekday plus date for displayed day labels. Seven-day ranges label each day; longer continuous charts can use adaptive, non-overlapping labels with intermediate ticks and both endpoints. The ordinary personal report preview and PDF/PNG share date marks across the observed rating span. Missing observations remain gaps, and a single recorded day does not produce an ordinary report trend. Insufficient lifestyle comparisons are omitted, not exposed through collapsible sections. Preserve legacy encrypted report behavior.
+
 ## Approved integration roadmap · one editor, contextual entry points
 
 Default new moment and action logging to Today, with Yesterday and Custom selectable without switching tabs. Preserve existing dates when editing; reject future activity dates. Backdated recurring completions use their actual date and source, never falsely complete today's task or rewind a later completion. A selected historical date may prefill a contextual edit or log. Use the same compact shared editor and tab accent across entry points.
