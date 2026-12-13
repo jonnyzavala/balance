@@ -1,5 +1,10 @@
 # Balance — living product specification
 
+## Workday-aware Today
+
+A scheduled workday replaces the regular reading with shift progress within the same environmental landscape; never stack another landscape. Keep the actual atmospheric palette, clock-out/flex times, and a compact daylight/sunrise/sunset summary. Date-only workdays show that hours are unset. Known standard schedules include lunch in the scheduled elapsed time; do not fabricate lunch timing. Pause unsolicited adventures, upcoming opening suggestions and pending intention prompts for the whole marked workday, including overlapping exception days. Retain completed actions, saved plans, quick logging and direct access to Actions/Plans. Hide home-before-dark suggestions on workdays. Red remains the workday date marker, not a pink/red card or day settings control. Returning to a regular day restores the usual suggestions and home-by context.
+
+
 ## Current owner decision · one workspace, ordinary wellbeing sync
 
 This supersedes mandatory separate encrypted wellbeing access. On the existing trusted app, check-ins, trends and appointment reports open internally without another key or workspace. Save optional validated wellbeing data in the ordinary owner snapshot using existing revision/conflict checks; do not alter older empty snapshots. Owner devices have equivalent access; ordinary data and backups are not application-encrypted, and the shared Pages origin carries its existing same-origin risk. Make this clear before entering ratings. Keep earlier encrypted vault access on its dedicated origin and never decrypt or migrate it automatically. Explicit report selection and note/narrative exclusion remain. Default pairing to Join existing workspace; creation of a separate workspace must be explicit and confirmed. Do not add public data access or partner-sharing features. Existing data and device credentials remain unchanged.
