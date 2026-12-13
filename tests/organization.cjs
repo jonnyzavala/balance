@@ -42,6 +42,44 @@ module.exports=(test,expect,boot)=>{
     expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBe(2);
   });
 
+  test('Today action shortcuts select the intended list instead of a previous Actions subview',async({page})=>{
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await studio.getByRole('button',{name:'Adventures',exact:true}).click();
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Adventures',exact:true})).toHaveAttribute('aria-pressed','true');
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await studio.getByRole('button',{name:'All actions',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Tasks',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(studio.getByRole('button',{name:'All',exact:true})).toHaveAttribute('aria-pressed','true');
+    await studio.getByRole('button',{name:'Little Rituals',exact:true}).click();
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await studio.getByRole('button',{name:'All actions',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Tasks',exact:true})).toHaveAttribute('aria-pressed','true');
+  });
+
+  test('History shows a newly saved moment even when the old search and date would hide it',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'History',exact:true}).click();
+    await studio.getByLabel('Search moments').fill('no matching records');
+    await studio.getByRole('button',{name:'Apply filters'}).click();
+    await studio.getByRole('button',{name:'Log past',exact:true}).click();
+    const editor=studio.getByRole('dialog');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await editor.getByLabel('Name',{exact:true}).fill('Fictional visible new moment');
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Save moment'}).click();
+    await expect(editor).toBeHidden();
+    await expect(studio.getByRole('button',{name:'Edit Fictional visible new moment'})).toBeVisible();
+    await expect(studio.getByLabel('Search moments')).toHaveValue('');
+    await expect(studio.getByLabel('Specific day')).toHaveValue('2026-12-09');
+  });
+
   test('solar atmosphere changes without changing real daylight or shift timing',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,7,30));
     await page.setViewportSize({width:390,height:844});

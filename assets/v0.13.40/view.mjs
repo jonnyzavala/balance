@@ -130,11 +130,13 @@ function today(d,ideaIndex,greetingSettled=false,undo=false) {
   const limit=working?0:3;
   // Keep completed rows visible while bounding pending suggestions.
   const next=[...available.filter(x=>!x.done).slice(0,limit),...available.filter(x=>x.done)];
-  const done=available.filter(x=>x.done).length, remaining=available.length-next.length;
-  const checklist='<section class="opportunities today-intentions"><div class="section-heading"><h2>Today’s intentions</h2><button type="button" class="bare" data-tab="Actions">All actions '+svg('next')+'</button></div>'+
+  const done=available.filter(x=>x.done).length, remaining=available.filter(x=>!x.done).slice(limit);
+  const moreTasks=remaining.filter(x=>x.type!=='ritual').length,moreRituals=remaining.length-moreTasks;
+  const checklist='<section class="opportunities today-intentions"><div class="section-heading"><h2>Today’s intentions</h2><button type="button" class="bare" data-tab="Actions" data-action-destination="all">All actions '+svg('next')+'</button></div>'+
     (available.length?'<div class="intention-tally"><strong>'+done+' of '+available.length+'</strong><progress aria-label="Today’s intentions" value="'+done+'" max="'+available.length+'"></progress></div>':'')+
     actionCards(next,d.partner,working?'Workday · suggestions paused.':d.dayType==='Exception day'?'Normal reminders are paused.':'Nothing pressing right now.')+
-    (remaining?'<button type="button" class="bare more-intentions" data-tab="Actions">'+remaining+' more ready '+(remaining===1?'action':'actions')+'</button>':'')+'</section>';
+    (moreTasks?'<button type="button" class="bare more-intentions" data-tab="Actions" data-action-destination="ready">'+moreTasks+' more ready '+(moreTasks===1?'task':'tasks')+'</button>':'')+
+    (moreRituals?'<button type="button" class="bare more-intentions" data-tab="Actions" data-action-destination="rituals">'+moreRituals+' more ready '+(moreRituals===1?'ritual':'rituals')+'</button>':'')+'</section>';
   const greeting=(d.hour<12?'Good morning':d.hour<18?'Good afternoon':'Good evening')+(d.name?', '+d.name:'')+'.';
   const heading='<header class="chapter today-chapter"><div><p class="eyebrow">'+svg('sun')+'Here &amp; now</p><h1 class="today-title" data-settled="'+greetingSettled+'" aria-label="'+html(greetingSettled?'Today':greeting)+'"><span class="welcome-greeting" aria-hidden="true">'+html(greeting)+'</span><span class="welcome-today" aria-hidden="true">Today</span></h1><p>A little care, one moment at a time.</p></div></header>';
   const context='<div class="day-context"><time datetime="'+d.day+'">'+html(d.dateLabel)+'</time><button type="button" class="bare day-type" data-work="'+working+'" data-open="day" data-id="'+d.day+'" aria-label="Day settings">'+svg('plans')+html(d.dayType)+svg('next')+'</button></div>';
@@ -802,6 +804,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       }
       if(kind==='plan'||kind==='planIdea'){selected=values.day;month=selected.slice(0,7);planner='calendar';host.scrollTop=0;}
       if(kind==='action'&&!id)filter='All';
+      if(historyShortcut)Object.assign(filters,{text:'',day:values.day,period:'all',page:1,pending:false});
       saved=true;d.close();
     });
     d.showModal();
@@ -940,7 +943,9 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       const fromNav=b.closest('nav');
       if(tab!==data.tab||inSettings)feedback?.('nav');
       const same=tab===data.tab&&!inSettings;
-      rememberScroll();tab=data.tab;inSettings=false;paint();
+      rememberScroll();tab=data.tab;inSettings=false;
+      if(data.actionDestination){rituals=data.actionDestination==='rituals';filter=data.actionDestination==='all'?'All':'Ready';}
+      paint();
       if(!fromNav||same)resetScroll();else restoreScroll();
       (fromNav?shell.querySelector('nav [aria-current]'):shell.querySelector('h1'))?.setAttribute('tabindex','0');
       (fromNav?shell.querySelector('nav [aria-current]'):shell.querySelector('h1'))?.focus({preventScroll:true});
