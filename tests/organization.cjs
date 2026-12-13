@@ -349,6 +349,36 @@ module.exports=(test,expect,boot)=>{
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
   });
 
+  test('focused report returns to the clinician agenda and never borrows another clinician’s dates',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[{id:'report-reading',when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0}],topics:[],appointments:[{id:'therapist-visit',clinician:'therapist',day:'2026-12-01',takeaways:'',recommendations:''}],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
+    const frame=page.frameLocator('#balance-private-dialog iframe');
+    await frame.locator('#sinceVisit').click();
+    await expect(frame.locator('#reportClinician')).toHaveValue('therapist');
+    await expect(frame.getByLabel('Report start date')).toHaveValue('2026-12-01');
+    await expect(frame.locator('#returnAgenda')).toBeVisible();
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#sheet')).toBeVisible();
+    await frame.getByRole('button',{name:'Edit selection',exact:true}).click();
+    await expect(frame.locator('#reportSetup')).toBeVisible();
+    await frame.locator('#returnAgenda').click();
+    await expect(frame.locator('#clinical')).toBeVisible();
+    await expect(frame.locator('#sinceVisit')).toBeFocused();
+    await frame.getByRole('button',{name:'Psychiatrist',exact:true}).click();
+    await frame.locator('#sinceVisit').click();
+    await expect(frame.locator('#reportClinician')).toHaveValue('psychiatrist');
+    await expect(frame.getByLabel('Report start date')).toHaveValue('');
+    await expect(frame.locator('#reportSinceHint')).toContainText('No previous appointment');
+    await expect(frame.locator('#preview')).toBeDisabled();
+    await frame.getByLabel('Report start date').fill('2026-12-08');
+    await expect(frame.locator('#preview')).toBeEnabled();
+  });
+
   for(const theme of ['light','dark'])test('shared date and slider controls preserve context at narrow widths in '+theme,async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await page.setViewportSize({width:320,height:568});
