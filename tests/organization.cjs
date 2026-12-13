@@ -440,12 +440,16 @@ module.exports=(test,expect,boot)=>{
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
   });
 
-  for(const theme of ['light','dark'])test('native report preview exports only the selected model and restores editing in '+theme,async({page})=>{
+  for(const theme of ['light','dark'])test('native report preview exports only the selected model and restores editing in '+theme,async({page,browserName})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await page.setViewportSize({width:320,height:568});
     await page.addInitScript(()=>{
       Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
       window.print=()=>{window.__nativeReportPrint=true;};
+      const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
+      window.__nativeReportBlobs=new Map();
+      URL.createObjectURL=blob=>{const url=create(blob);window.__nativeReportBlobs.set(url,blob);return url;};
+      URL.revokeObjectURL=url=>{window.__nativeReportBlobs.delete(url);revoke(url);};
     });
     await boot(page,theme,false,true);
     await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
@@ -472,18 +476,24 @@ module.exports=(test,expect,boot)=>{
     await preview.getByRole('button',{name:'PDF',exact:true}).click();
     const pdf=preview.getByRole('link',{name:'Download Balance-appointment-report.pdf'});
     await expect(pdf).toBeVisible();
-    const pdfText=await pdf.evaluate(async a=>await (await fetch(a.href)).text());
+    const pdfText=await pdf.evaluate(a=>window.__nativeReportBlobs.get(a.href).text());
     expect(pdfText.startsWith('%PDF-')).toBe(true);
     expect(pdfText).not.toContain('SYNTHETIC EXCLUDED NOTE');
     expect(pdfText).not.toContain('2026-12-08');
+    if(browserName==='chromium'){
+      const pending=page.waitForEvent('download');await pdf.click();const download=await pending;
+      expect(download.suggestedFilename()).toBe('Balance-appointment-report.pdf');
+      expect(require('node:fs').readFileSync(await download.path(),'utf8')).toBe(pdfText);
+    }
     await expect(preview.getByRole('button',{name:'PNG',exact:true})).toBeEnabled();
     await preview.getByRole('button',{name:'PNG',exact:true}).click();
     const png=preview.getByRole('link',{name:'Download Balance-appointment-report.png'});
     await expect(png).toBeVisible();
-    const pngHeader=await png.evaluate(async a=>[...new Uint8Array(await (await fetch(a.href)).arrayBuffer()).slice(0,8)]);
+    const pngHeader=await png.evaluate(async a=>[...new Uint8Array(await window.__nativeReportBlobs.get(a.href).arrayBuffer()).slice(0,8)]);
     expect(pngHeader).toEqual([137,80,78,71,13,10,26,10]);
     await preview.getByRole('button',{name:'Edit selection',exact:true}).click();
     await expect(preview).toHaveCount(0);
+    expect(await page.evaluate(()=>window.__nativeReportBlobs.size)).toBe(0);
     await expect(frame.locator('#reportSetup')).toBeVisible();
     await expect(frame.locator('#preview')).toBeFocused();
     await expect(frame.locator('#reportSelectionSummary')).toContainText('1 check-ins selected');
