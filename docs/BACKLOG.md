@@ -2,6 +2,10 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- Review the installed iPhone release, native sheet sizing and real report readability. Report export audit measured three pages with fourteen synthetic topics. The v0.13.53 correction adds clearance above summary values.
+
+### Prior release checkpoints
+
 - v0.13.52 candidate: report visual hierarchy, grouped supported factors and compact continuous agenda, no single-day trend or caveat-only page. Verify actual page count and visual/phone acceptance. Merge #90 and #91 before this candidate.
 
 - v0.13.51: shared weekday/date axes and metric identities; sleep duration labels; grouped lifestyle comparison cards with a shared conservative display threshold; unsupported comparisons fully hidden in Patterns and personal reports. Full release gates pending; depends on v0.13.50.

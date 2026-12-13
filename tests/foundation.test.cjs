@@ -107,6 +107,22 @@ test('sparse personal report omits unsupported comparisons and packs every agend
   const schedule={regular:6,work:6,exception:2,excludedRatings:1,excluded:Array.from({length:8},(_,i)=>({day:'2026-11-'+String(14+i),reason:i<6?'Workday':'Exception day'}))};
   const activity=['Outdoor time','Morning routine','Reading','Art','Gaming','Connection'].map(name=>({name,logged:1,observed:6}));
   const pages=L.build(rows,{personal:true,modular:true,topics,comparisons,sleep,schedule,activity,intention:{mean:4.9,count:37}});
+  // Keep a visible gap above the first value in each compact summary card.
+  const firstPage = pages[0];
+  const firstValues = [
+    ['Day coverage', '6 recorded regular days'],
+    ['Intention', '4.9 / 10'],
+    ['Sleep patterns', '7h 15m average'],
+    ['Activity patterns', 'Outdoor time']
+  ];
+  for (const [heading, value] of firstValues) {
+    const title = firstPage.find(op => op.type === 'text' && op.value === heading);
+    const first = firstPage.find(op => op.type === 'text' && op.value === value);
+    assert.ok(first.y - first.size >= title.y + 5, heading + ' needs clearance above its first value');
+  }
+  const averageTitle = firstPage.find(op => op.type === 'text' && op.value === 'Average per check-in');
+  const moodBand = firstPage.find(op => op.type === 'rect' && op.color === '#e9f4ec');
+  assert.ok(moodBand.y >= averageTitle.y + 5, 'Mood band needs clearance below its heading');
   const values=pages.flat().filter(o=>o.type==='text').map(o=>o.value).join('\n');
   assert.doesNotMatch(values,/Fictional sparse factor|Daily wellbeing trends|Not enough recorded days/);
   for(let i=1;i<=14;i++)assert.ok(values.includes('Fictional agenda item '+i+':'));
