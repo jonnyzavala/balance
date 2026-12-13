@@ -2,6 +2,11 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.48 refinement: two-column compact export modules with full-width charts/tables, shared pagination, geometry coverage and explicit shared script foundation invariant. Await fresh release checks.
+
+- v0.13.48 candidate: live same-workspace lifestyle data, native comparison cards, optional independent Sleep report, modular PDF/PNG pagination and descriptive findings, local clinician topic paste. Full gates pending. Next: direct schedule/activity/intention modules, visual parity and page-by-page preview, final actual export review. Personal topics must be saved locally, not committed to public source.
+- v0.13.47 merged in #87 (`160f943`); both release gates passed.
+
 - v0.13.47 candidate: owner-requested intention display clarification (one decimal, bold headline, directional subtitle, counts and weighting labels). No calculation or record changes. Full release gates pending.
 
 - **Implementation roadmap complete.** v0.13.46 merged in #85 (`5e44433`); corrected head passed full browser and snapshot gates (49092063059 / 49092063065). Main manifest confirms 0.13.46.

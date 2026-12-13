@@ -509,12 +509,59 @@ module.exports=(test,expect,boot)=>{
     await expect(frame.locator('#editor')).toBeHidden();
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
     await studio.getByRole('button',{name:'Patterns',exact:true}).click();
-    await studio.getByRole('link',{name:/Lifestyle comparisons/}).click();
-    await expect(frame.locator('#lifestyle')).toBeVisible();
-    await expect(frame.locator('#reportDatePreset')).toBeVisible();
-    await expect(frame.locator('#ratings')).toBeHidden();
-    await expect(frame.locator('#reportSetup')).toBeHidden();
+    await expect(studio.locator('.lifestyle-native')).toBeVisible();
+    await expect(studio.getByRole('link',{name:/Lifestyle comparisons/})).toHaveCount(0);
+    await expect(outer).toBeHidden();
+  });
+
+  test('live lifestyle matches existing records and reports sleep without importing summaries',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:390,height:844});
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{
+      state.sleep=[{day:'2026-12-07',onset:'23:00',wake:'05:00'},{day:'2026-12-08',onset:'22:00',wake:'06:00'}];
+      state.workDays=['2026-12-08'];
+      state.wellbeing={version:4,records:[
+        {id:'fictional-a',when:'2026-12-08T10:00',mood:3,energy:4,anxiety:8,note:'Fictional excluded note'},
+        {id:'fictional-b',when:'2026-12-09T10:00',mood:7,energy:8,anxiety:2}
+      ],topics:[],appointments:[],contexts:[]};
+    }));
+    const studio=page.locator('#balance-studio'),outer=page.locator('#balance-private-dialog');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+    const live=studio.locator('.lifestyle-native');
+    await expect(live).toContainText('Automatically compares');
+    await expect(live).toContainText('Prior-night duration');
+    await expect(live).toContainText('Mood averaged 7.0/10');
+    await expect(outer).toBeHidden();
+    await studio.getByRole('link',{name:/Appointment report/}).click();
+    const prep=page.locator('#balance-report-preparation');
+    await expect(prep.locator('#includeSleep')).toBeEnabled();
+    await expect(prep.locator('#includeContext')).toBeEnabled();
+    await prep.locator('#includeSleep').check();
+    await prep.locator('#includeContext').check();
+    await expect(prep.locator('#reportMetric')).toHaveValue('all');
+    await expect(prep.locator('#reportFactors input[value=sleep]')).toBeChecked();
+    await prep.locator('#preview').click();
+    const report=page.locator('#balance-report-preview');
+    await expect(report.getByRole('heading',{name:'Sleep patterns'})).toBeVisible();
+    await expect(report).toContainText('7h 0m average');
+    await expect(report).toContainText('Mood averaged 7.0/10');
+    await expect(report).not.toContainText('Fictional excluded note');
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    expect(await page.evaluate(()=>state.wellbeing.contexts)).toEqual([]);
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
+    const frame=page.frameLocator('#balance-private-dialog iframe');
+    await frame.getByText('Paste discussion topics',{exact:true}).click();
+    await frame.locator('#bulkTopicText').fill('Both: Fictional topic A\nTherapist: Fictional topic B');
+    await frame.getByRole('button',{name:'Save pasted topics'}).click();
+    await expect(frame.locator('#bulkTopicStatus')).toContainText('2 topic changes saved');
+    await expect(frame.locator('#topicList')).toContainText('Fictional topic A');
+    await frame.locator('#bulkTopicText').fill('Both: Fictional topic A');
+    await frame.getByRole('button',{name:'Save pasted topics'}).click();
+    await expect(frame.locator('#bulkTopicStatus')).toContainText('already saved');
+    expect(await page.evaluate(()=>state.wellbeing.topics.length)).toBe(2);
   });
 
   for(const theme of ['light','dark'])test('native report preview exports only the selected model and restores editing in '+theme,async({page,browserName})=>{

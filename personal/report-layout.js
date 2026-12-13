@@ -24,7 +24,215 @@ const BalanceReportLayout=(()=>{
     }
     return out;
   }
+  const metrics=['mood','energy','anxiety'],outdoorTimingKeys=['outdoorMinutes','outdoorTimedEntries','outdoorUntimedEntries'];
+  const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+  const factorLabels={sleep:'Prior-night duration',bedtime:'Prior-night bedtime',workMarked:'Workday flag',exception:'Exception flag',outdoor:'Outdoor activity logged',outdoorMinutes:'Recorded outdoor time',morning:'Morning routine',reading:'Reading',art:'Art',gaming:'Intentional gaming',connection:'Connection activity',loggedMoments:'Recorded activity count',intention:'Daily intention'};
+  const factorKey=factor=>factor==='sleep'?'sleepMinutes':factor;
+  function outdoorTimingStatus(row){
+    if(!row||row.outdoor==null)return 'missing';
+    if(row.outdoor===false)return 'notLogged';
+    if(!outdoorTimingKeys.every(key=>Object.hasOwn(row,key)))return 'missing';
+    if(row.outdoorTimedEntries===0)return 'untimed';
+    return row.outdoorUntimedEntries>0?'partial':'complete';
+  }
+  function compareRows(rows,metric,factor,contexts){
+    const key=factorKey(factor),daily=new Map(),byDay=new Map(contexts.map(r=>[r.day,r]));
+    if(!metrics.includes(metric)||!Object.hasOwn(factorLabels,factor))return null;
+    for(const r of rows){
+      if(r[metric]===null)continue;const day=r.when.slice(0,10);
+      if(!daily.has(day))daily.set(day,[]);daily.get(day).push(r[metric]);
+    }
+    const matched=[...daily].map(([day,values])=>({day,rating:mean(values),context:byDay.get(day)}));
+    const pairs=matched.filter(p=>p.context&&p.context[key]!=null&&(factor!=='outdoorMinutes'||outdoorTimingStatus(p.context)==='complete'));
+    const groups=comparisonGroups(pairs,factor).map(g=>({name:g.name,count:g.values.length,mean:mean(g.values)}));
+    let note='';
+    if(factor==='outdoorMinutes'){
+      const excluded=[['partial','partially timed'],['untimed','untimed'],['notLogged','without an outdoor entry'],['missing','without outdoor timing data']].map(([key,name])=>{
+        const count=matched.filter(p=>outdoorTimingStatus(p.context)===key).length;return count?count+' '+(count===1?'day':'days')+' '+name:'';
+      }).filter(Boolean);
+      note='Includes only days with a duration for every recorded outdoor entry.'+(excluded.length?' Excluded: '+excluded.join('; ')+'.':'')+' Recorded minutes are self-reported outdoor activity, not measured daylight exposure.';
+    }
+    return {factor:factorLabels[factor],metric,ratedDays:daily.size,pairedDays:groups.reduce((n,g)=>n+g.count,0),groups,pairs,note};
+  }
+  function comparisonGroups(pairs,factor){
+    const definitions={
+      sleep:[['Under 7 hours',r=>r.sleepMinutes<420],['7 hours or more',r=>r.sleepMinutes>=420]],
+      outdoorMinutes:[['1-29 min recorded',r=>r.outdoorMinutes<30],['30+ min recorded',r=>r.outdoorMinutes>=30]],
+      bedtime:[['6 PM–midnight',r=>r.bedtime>=1080],['Midnight–noon',r=>r.bedtime<720]],
+      loggedMoments:[['1–2 recorded moments',r=>r.loggedMoments<=2],['3+ recorded moments',r=>r.loggedMoments>=3]],
+      intention:[['Toward me',r=>r.intention<5],['Shared (5)',r=>r.intention===5],['Toward partner',r=>r.intention>5]],
+      workMarked:[['Marked workday',r=>r.workMarked===true],['Not marked workday',r=>r.workMarked===false]],
+      exception:[['Marked exception',r=>r.exception===true],['Not marked exception',r=>r.exception===false]]
+    };
+    const defs=definitions[factor]??[['Activity logged',r=>r[factor]===true],['No matching entry',r=>r[factor]===false]];
+    return defs.map(([name,test])=>({name,values:pairs.filter(p=>test(p.context)).map(p=>p.rating)}));
+  }
+  function finding(s){
+    const groups=s.groups.filter(g=>g.mean!==null&&g.count>0);
+    if(groups.length<2)return 'Not enough recorded days in both groups for a comparison.';
+    const sorted=[...groups].sort((a,b)=>a.mean-b.mean),low=sorted[0],high=sorted.at(-1);
+    const metric=title(s.metric),small=low.count<3||high.count<3?' Small sample; interpret cautiously.':'';
+    if(high.mean-low.mean<0.05)return metric+' averages were similar in the recorded groups.'+small;
+    return metric+' averaged '+high.mean.toFixed(1)+'/10 on '+high.name.toLowerCase()+' ('+high.count+' days) versus '+low.mean.toFixed(1)+'/10 on '+low.name.toLowerCase()+' ('+low.count+' days).'+small;
+  }
+  // All selected ordinary report modules use a common page width. Short modules
+  // pack together; long lists split into continued cards at the page boundary.
+  function buildModular(rows,cfg){
+    rows=[...rows].sort((a,b)=>b.when.localeCompare(a.when));
+    const pages=[],left=42,right=570,cardWidth=528,top=122,bottom=732;
+    const gutter=12,halfWidth=(cardWidth-gutter)/2;
+    let p=null,y=top,column=0,rowHeight=0;
+    const from=cfg.from||'All recorded dates',through=cfg.through||'Not specified';
+    function newPage(){
+      p=makePage();pages.push(p);y=top;column=0;rowHeight=0;
+      rect(p,0,0,width,height,paper);rect(p,0,0,width,7,'#386c68');
+      text(p,left,50,23,'Appointment report',ink,true);
+      text(p,left,74,11,(cfg.clinician?title(cfg.clinician)+' | ':'')+from+' through '+through,muted);
+      text(p,left,95,10,'Balance | Selected self-reported observations',muted);
+      line(p,left,109,right,109);
+    }
+    function flushRow(){
+      if(column){y+=rowHeight+10;column=0;rowHeight=0;}
+    }
+    function compactCard(name,bodyHeight,draw,tone='#386c68'){
+      const titles=wrap(name,30),h=bodyHeight+42+14*(titles.length-1);
+      if(h>bottom-top)throw new RangeError('Compact module exceeds one page');
+      if(!p)newPage();
+      if(column&&y+Math.max(rowHeight,h)>bottom)flushRow();
+      if(y+h>bottom)newPage();
+      const x=left+column*(halfWidth+gutter);
+      rect(p,x,y,halfWidth,h,'#e4e9e5');rect(p,x+1,y+1,halfWidth-2,h-2,'#ffffff');
+      rect(p,x+1,y+1,4,h-2,tone);
+      titles.forEach((v,i)=>text(p,x+16,y+23+14*i,12,v,tone,true));
+      draw(p,y+42+14*(titles.length-1),x,halfWidth);
+      rowHeight=Math.max(rowHeight,h);column++;
+      if(column===2){y+=rowHeight+10;column=0;rowHeight=0;}
+    }
+    function card(name,h,draw,tone='#386c68'){
+      flushRow();
+      if(!p||y+h>bottom)newPage();
+      if(h>bottom-top)throw new RangeError('Report module exceeds one page');
+      rect(p,left,y,cardWidth,h,'#e4e9e5');rect(p,left+1,y+1,cardWidth-2,h-2,'#ffffff');
+      rect(p,left+1,y+1,4,h-2,tone);text(p,left+16,y+23,13,name,tone,true);
+      draw(p,y+42);y+=h+10;
+    }
+    function tableCards(name,items,headers,drawRow,tone='#386c68'){
+      flushRow();
+      let at=0;
+      while(at<items.length){
+        if(!p||bottom-y<82)newPage();
+        const take=Math.max(1,Math.min(items.length-at,Math.floor((bottom-y-62)/17)));
+        const chunk=items.slice(at,at+take);
+        card(name+(at?' (continued)':''),62+chunk.length*17,(page,base)=>{
+          headers.forEach(([x,label])=>text(page,x,base,10,label,muted,true));
+          line(page,left+16,base+6,right-16,base+6);
+          chunk.forEach((r,i)=>drawRow(page,base+19+i*17,r));
+        },tone);at+=take;
+      }
+    }
+    const duration=n=>Math.floor(n/60)+'h '+n%60+'m';
+    const nights=cfg.sleep||[];
+    if(rows.length&&cfg.summary!==false){
+      compactCard('Average per check-in',105,(page,base,x,w)=>{
+        keys.forEach((key,k)=>{
+          const values=rows.filter(r=>r[key]!==null).map(r=>r[key]),yy=base+k*31;
+          rect(page,x+16,yy-7,w-32,27,['#e9f4ec','#f8efd8','#fae9e2'][k]);
+          text(page,x+22,yy+4,10,title(key),colors[k],true);
+          text(page,x+w-91,yy+4,12,values.length?mean(values).toFixed(1)+' / 10':'Unrated',colors[k],true);
+          text(page,x+22,yy+15,9,values.length+' rated',muted);
+        });
+      });
+    }
+    if(nights.length){
+      const values=nights.map(r=>r.minutes),avg=Math.round(mean(values));
+      compactCard('Sleep patterns',105,(page,base,x,w)=>{
+        text(page,x+16,base+4,17,duration(avg)+' average','#254c96',true);
+        text(page,x+16,base+25,10,nights.length+' recorded nights',muted);
+        text(page,x+16,base+42,10,'Missing nights excluded.',muted);
+        wrap('Estimated prior-night duration, assigned to the following day.',40).forEach((v,i)=>text(page,x+16,base+60+13*i,9,v,muted));
+      },'#254c96');
+    }
+    if(rows.length&&cfg.chart!==false){
+      card('Daily wellbeing trends',178,(page,base)=>{
+        const days=[...new Set(rows.map(r=>r.when.slice(0,10)))].sort(),first=Date.parse(days[0]),last=Date.parse(days.at(-1));
+        const l=left+40,r=right-18,t=base+2,b=base+88;
+        const pos=d=>first===last?(l+r)/2:l+(r-l)*(Date.parse(d)-first)/(last-first),yy=n=>b-(b-t)*n/10;
+        for(const n of [0,5,10]){line(page,l,yy(n),r,yy(n));text(page,left+16,yy(n)+3,9,String(n),muted);}
+        keys.forEach((key,k)=>{
+          let prev=null;
+          for(const day of days){const vals=rows.filter(row=>row.when.slice(0,10)===day&&row[key]!==null).map(row=>row[key]);if(!vals.length){prev=null;continue;}
+            const x=pos(day),v=yy(mean(vals));if(prev&&Date.parse(day)-Date.parse(prev.day)===86400000)curve(page,prev.x,prev.y,x,v,colors[k]);dot(page,x,v,2.6,colors[k]);prev={day,x,y:v};}
+        });
+        text(page,l,b+13,9,days[0],muted);if(days.length>1)text(page,r-60,b+13,9,days.at(-1),muted);
+        keys.forEach((key,k)=>{dot(page,left+18+k*160,b+28,3,colors[k]);text(page,left+26+k*160,b+31,10,title(key),colors[k]);});
+      });
+    }
+    for(const s of cfg.comparisons||[]){
+      const tone=colors[keys.indexOf(s.metric)]||ink,notes=wrap(s.finding||finding(s),88),extra=s.note?wrap(s.note,88):[];
+      const lines=[...notes,...extra];
+      const narrowLines=[...wrap(s.finding||finding(s),40),...(s.note?wrap(s.note,40):[])];
+      const groupLines=s.groups.map(g=>wrap(g.name,30));
+      const narrowHeight=34+groupLines.reduce((sum,v)=>sum+42+12*(v.length-1),0)+13*narrowLines.length;
+      const name=s.factor+' | '+title(s.metric);
+      if(narrowHeight+42+14*(wrap(name,30).length-1)<=bottom-top){
+        compactCard(name,narrowHeight,(page,base,x,w)=>{
+          text(page,x+16,base,10,s.pairedDays+' of '+s.ratedDays+' rated days included',muted);
+          let yy=base+18;
+          s.groups.forEach((g,i)=>{
+            groupLines[i].forEach((v,j)=>text(page,x+16,yy+j*12,10,v,ink,true));
+            yy+=12*groupLines[i].length;
+            text(page,x+16,yy,9,g.count+' paired days',muted);
+            text(page,x+w-84,yy,11,g.mean===null?'Unrated':g.mean.toFixed(1)+' / 10',tone,true);
+            rect(page,x+16,yy+7,w-32,5,rule);
+            if(g.mean!==null)rect(page,x+16,yy+7,(w-32)*g.mean/10,5,tone);
+            yy+=30;
+          });
+          narrowLines.forEach((v,i)=>text(page,x+16,yy+i*13,9,v,muted));
+        },tone);
+        continue;
+      }
+      const h=70+35*s.groups.length+13*lines.length;
+      if(h>bottom-top){
+        card(s.factor+' | '+title(s.metric),70+35*s.groups.length,(page,base)=>drawComparison(page,base,s,tone),tone);
+        for(let i=0;i<lines.length;i+=30)card('Comparison notes',52+13*Math.min(30,lines.length-i),(page,base)=>lines.slice(i,i+30).forEach((v,j)=>text(page,left+16,base+j*13,10,v,muted)),tone);
+      }else card(s.factor+' | '+title(s.metric),h,(page,base)=>{
+        const end=drawComparison(page,base,s,tone);
+        lines.forEach((v,i)=>text(page,left+16,end+13*i,10,v,muted));
+      },tone);
+    }
+    function drawComparison(page,base,s,tone){
+      text(page,left+16,base,10,s.pairedDays+' of '+s.ratedDays+' rated days included',muted);
+      let yy=base+16;
+      for(const g of s.groups){
+        text(page,left+16,yy,10,g.name,ink,true);text(page,right-104,yy,11,g.mean===null?'Unrated':g.mean.toFixed(1)+' / 10',tone,true);
+        text(page,left+16,yy+12,9,g.count+' paired days',muted);
+        rect(page,left+16,yy+17,cardWidth-32,5,rule);if(g.mean!==null)rect(page,left+16,yy+17,(cardWidth-32)*g.mean/10,5,tone);
+        yy+=35;
+      }
+      return yy;
+    }
+    if(nights.length)tableCards('Recorded sleep',nights,[[left+16,'Following day'],[left+330,'Duration']],(page,base,r)=>{text(page,left+16,base,10,r.day);text(page,left+330,base,10,duration(r.minutes));},'#254c96');
+    if(rows.length&&cfg.table!==false)tableCards('Individual readings',rows,[[left+16,'Local date and time'],[left+250,'Mood'],[left+333,'Energy'],[left+416,'Anxiety']],(page,base,r)=>{
+      text(page,left+16,base,10,date(r.when));keys.forEach((key,k)=>text(page,left+250+k*83,base,10,r[key]??'-'));
+    });
+    for(const topic of cfg.topics||[]){
+      const lines=wrap(topic.text,78);
+      for(let i=0;i<lines.length;i+=35){const chunk=lines.slice(i,i+35);
+        card('Discussion topic'+(i?' (continued)':'')+' | '+(topic.discussed?'Discussed':'Open'),52+chunk.length*14,(page,base)=>chunk.forEach((v,j)=>text(page,left+16,base+j*14,11,v)), '#8a335f');
+      }
+    }
+    if(!pages.length)throw new RangeError('No selected entries');
+    card('How to read this report',99,(page,base)=>{
+      ['Self-reported observations; not a diagnostic screen or causal conclusion.',
+       'Comparisons use one average rating per local day; missing values are excluded.',
+       'Unmarked workdays are not confirmed days off. No entry does not establish absence.',
+       'Sleep duration is an estimate. Small samples may not reflect a reliable pattern.'].forEach((v,i)=>text(page,left+16,base+i*13,9,v,muted));
+    });
+    pages.forEach((page,i)=>{line(page,left,751,right,751);text(page,left,769,9,'Balance | Private report',muted);text(page,501,769,9,'Page '+(i+1)+' of '+pages.length,muted);});
+    return pages;
+  }
   function build(rows,opts={}){
+    if(opts.modular)return buildModular(rows,opts);
     rows=[...rows].sort((a,b)=>b.when.localeCompare(a.when));
     const cfg={summary:true,chart:true,table:true,topics:[],comparisons:[],...opts},pages=[];
     const from=cfg.from===''?'All recorded dates':cfg.from||rows.at(-1)?.when.slice(0,10)||'All recorded dates',through=cfg.through||rows[0]?.when.slice(0,10)||'Not specified';
@@ -129,6 +337,6 @@ const BalanceReportLayout=(()=>{
     }
     return canvas;
   }
-  return {width,height,build,canvasFor};
+  return {width,height,build,canvasFor,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding};
 })();
 if(typeof module!=='undefined')module.exports=BalanceReportLayout;
