@@ -154,8 +154,10 @@ for (const theme of ['light','dark']) test('clean studio works without legacy st
   await nav.getByRole('button',{name:'Actions',exact:true}).click();
   const care=studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true});
   await expect(care).toBeVisible();await care.click();
-  await studio.getByRole('button',{name:'Set next intention for Fictional responsibility to Us'}).click();
-  await care.click();await studio.getByRole('dialog',{name:'Log action'}).getByRole('button',{name:'Log action'}).click();await expect(care).toHaveCount(0);
+  const actionEditor=studio.getByRole('dialog',{name:'Log action'});
+  await expect(actionEditor).toBeVisible();
+  await actionEditor.locator('[data-intention-pick="5"]').click();
+  await actionEditor.getByRole('button',{name:'Log action'}).click();await expect(care).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')).log.some(x=>x.source==='home:home'))).toBe(true);
   await nav.getByRole('button',{name:'Plans',exact:true}).click();
   await expect(studio.getByRole('heading',{name:'December 2026'})).toBeVisible();
@@ -276,11 +278,14 @@ for(const theme of ['light','dark'])test('studio history keeps backdated edits, 
   await editor.getByRole('button',{name:'Save moment'}).click();
   await expect(editor).toBeHidden();
   expect((await snapshot()).log.find(x=>x.name==='Fictional earlier walk')).toMatchObject({day:'2026-12-06',intention:5});
-  await studio.getByText('Filter by date',{exact:true}).click();
-  await studio.getByLabel('Specific day').fill('2026-12-06');
-  await studio.getByRole('button',{name:'Apply filters'}).click();
+  await expect(studio.getByLabel('Specific day')).toBeVisible();
+  await expect(studio.getByLabel('Specific day')).toHaveValue('2026-12-06');
   await expect(studio.getByText('Fictional earlier walk',{exact:true})).toBeVisible();
   await expect(opener).toHaveCount(0);
+  await studio.getByLabel('Specific day').fill('2026-12-08');
+  await studio.getByRole('button',{name:'Apply filters'}).click();
+  await expect(opener).toBeVisible();
+  await expect(studio.getByText('Fictional earlier walk',{exact:true})).toHaveCount(0);
 });
 
 test('studio reuses flex clock-out and exception range rules',async({page})=>{
