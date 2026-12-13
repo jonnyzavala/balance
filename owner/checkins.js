@@ -636,6 +636,8 @@
     q('reportClinicianLabel').hidden=q('reportClinician').hidden=q('reportSections').hidden=automatic;
     q('reportIntro').textContent=automatic?'Choose dates. All available personal report modules are included automatically.':'Choose dates and what to share, then review your report before printing or exporting as PDF or PNG.';
     q('reportReviewTitle').textContent=automatic?'Report coverage':'Review selection';
+    q('reportReviewTitle').closest('.report-review').hidden=automatic;
+    q('reportIntro').hidden=automatic;
     q('reportTitle').textContent=automatic?'Personal Balance report':'Appointment report';
     q('reportRange').textContent=b?(b.start||'All recorded dates')+' through '+b.end:'';
     q('reportFrom').value=b?(b.start||records.map(r=>r.when.slice(0,10)).sort()[0]||today()):q('from').value;
