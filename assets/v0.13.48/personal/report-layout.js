@@ -80,17 +80,36 @@ const BalanceReportLayout=(()=>{
   function buildModular(rows,cfg){
     rows=[...rows].sort((a,b)=>b.when.localeCompare(a.when));
     const pages=[],left=42,right=570,cardWidth=528,top=122,bottom=732;
-    let p=null,y=top;
+    const gutter=12,halfWidth=(cardWidth-gutter)/2;
+    let p=null,y=top,column=0,rowHeight=0;
     const from=cfg.from||'All recorded dates',through=cfg.through||'Not specified';
     function newPage(){
-      p=makePage();pages.push(p);y=top;
+      p=makePage();pages.push(p);y=top;column=0;rowHeight=0;
       rect(p,0,0,width,height,paper);rect(p,0,0,width,7,'#386c68');
       text(p,left,50,23,'Appointment report',ink,true);
       text(p,left,74,11,(cfg.clinician?title(cfg.clinician)+' | ':'')+from+' through '+through,muted);
       text(p,left,95,10,'Balance | Selected self-reported observations',muted);
       line(p,left,109,right,109);
     }
+    function flushRow(){
+      if(column){y+=rowHeight+10;column=0;rowHeight=0;}
+    }
+    function compactCard(name,bodyHeight,draw,tone='#386c68'){
+      const titles=wrap(name,30),h=bodyHeight+42+14*(titles.length-1);
+      if(h>bottom-top)throw new RangeError('Compact module exceeds one page');
+      if(!p)newPage();
+      if(column&&y+Math.max(rowHeight,h)>bottom)flushRow();
+      if(y+h>bottom)newPage();
+      const x=left+column*(halfWidth+gutter);
+      rect(p,x,y,halfWidth,h,'#e4e9e5');rect(p,x+1,y+1,halfWidth-2,h-2,'#ffffff');
+      rect(p,x+1,y+1,4,h-2,tone);
+      titles.forEach((v,i)=>text(p,x+16,y+23+14*i,12,v,tone,true));
+      draw(p,y+42+14*(titles.length-1),x,halfWidth);
+      rowHeight=Math.max(rowHeight,h);column++;
+      if(column===2){y+=rowHeight+10;column=0;rowHeight=0;}
+    }
     function card(name,h,draw,tone='#386c68'){
+      flushRow();
       if(!p||y+h>bottom)newPage();
       if(h>bottom-top)throw new RangeError('Report module exceeds one page');
       rect(p,left,y,cardWidth,h,'#e4e9e5');rect(p,left+1,y+1,cardWidth-2,h-2,'#ffffff');
@@ -98,6 +117,7 @@ const BalanceReportLayout=(()=>{
       draw(p,y+42);y+=h+10;
     }
     function tableCards(name,items,headers,drawRow,tone='#386c68'){
+      flushRow();
       let at=0;
       while(at<items.length){
         if(!p||bottom-y<82)newPage();
@@ -111,16 +131,26 @@ const BalanceReportLayout=(()=>{
       }
     }
     const duration=n=>Math.floor(n/60)+'h '+n%60+'m';
+    const nights=cfg.sleep||[];
     if(rows.length&&cfg.summary!==false){
-      card('Average per check-in',104,(page,base)=>{
+      compactCard('Average per check-in',105,(page,base,x,w)=>{
         keys.forEach((key,k)=>{
-          const values=rows.filter(r=>r[key]!==null).map(r=>r[key]),x=left+16+k*170;
-          rect(page,x,base-6,158,43,['#e9f4ec','#f8efd8','#fae9e2'][k]);
-          text(page,x+8,base+8,10,title(key),colors[k],true);
-          text(page,x+8,base+25,16,values.length?mean(values).toFixed(1)+' / 10':'Unrated',colors[k],true);
-          text(page,x+8,base+46,9,values.length+' rated',muted);
+          const values=rows.filter(r=>r[key]!==null).map(r=>r[key]),yy=base+k*31;
+          rect(page,x+16,yy-7,w-32,27,['#e9f4ec','#f8efd8','#fae9e2'][k]);
+          text(page,x+22,yy+4,10,title(key),colors[k],true);
+          text(page,x+w-91,yy+4,12,values.length?mean(values).toFixed(1)+' / 10':'Unrated',colors[k],true);
+          text(page,x+22,yy+15,9,values.length+' rated',muted);
         });
       });
+    }
+    if(nights.length){
+      const values=nights.map(r=>r.minutes),avg=Math.round(mean(values));
+      compactCard('Sleep patterns',105,(page,base,x,w)=>{
+        text(page,x+16,base+4,17,duration(avg)+' average','#254c96',true);
+        text(page,x+16,base+25,10,nights.length+' recorded nights',muted);
+        text(page,x+16,base+42,10,'Missing nights excluded.',muted);
+        wrap('Estimated prior-night duration, assigned to the following day.',40).forEach((v,i)=>text(page,x+16,base+60+13*i,9,v,muted));
+      },'#254c96');
     }
     if(rows.length&&cfg.chart!==false){
       card('Daily wellbeing trends',178,(page,base)=>{
@@ -137,19 +167,30 @@ const BalanceReportLayout=(()=>{
         keys.forEach((key,k)=>{dot(page,left+18+k*160,b+28,3,colors[k]);text(page,left+26+k*160,b+31,10,title(key),colors[k]);});
       });
     }
-    const nights=cfg.sleep||[];
-    if(nights.length){
-      const values=nights.map(r=>r.minutes),avg=Math.round(mean(values));
-      card('Sleep patterns',92,(page,base)=>{
-        text(page,left+16,base+3,17,duration(avg)+' average', '#254c96',true);
-        text(page,left+16,base+19,10,nights.length+' recorded nights | missing nights excluded',muted);
-        text(page,left+16,base+33,9,'Estimated prior-night duration, assigned to the following day.',muted);
-      },'#254c96');
-      tableCards('Recorded sleep',nights,[[left+16,'Following day'],[left+330,'Duration']],(page,base,r)=>{text(page,left+16,base,10,r.day);text(page,left+330,base,10,duration(r.minutes));},'#254c96');
-    }
     for(const s of cfg.comparisons||[]){
       const tone=colors[keys.indexOf(s.metric)]||ink,notes=wrap(s.finding||finding(s),88),extra=s.note?wrap(s.note,88):[];
       const lines=[...notes,...extra];
+      const narrowLines=[...wrap(s.finding||finding(s),40),...(s.note?wrap(s.note,40):[])];
+      const groupLines=s.groups.map(g=>wrap(g.name,30));
+      const narrowHeight=34+groupLines.reduce((sum,v)=>sum+42+12*(v.length-1),0)+13*narrowLines.length;
+      const name=s.factor+' | '+title(s.metric);
+      if(narrowHeight+42+14*(wrap(name,30).length-1)<=bottom-top){
+        compactCard(name,narrowHeight,(page,base,x,w)=>{
+          text(page,x+16,base,10,s.pairedDays+' of '+s.ratedDays+' rated days included',muted);
+          let yy=base+18;
+          s.groups.forEach((g,i)=>{
+            groupLines[i].forEach((v,j)=>text(page,x+16,yy+j*12,10,v,ink,true));
+            yy+=12*groupLines[i].length;
+            text(page,x+16,yy,9,g.count+' paired days',muted);
+            text(page,x+w-84,yy,11,g.mean===null?'Unrated':g.mean.toFixed(1)+' / 10',tone,true);
+            rect(page,x+16,yy+7,w-32,5,rule);
+            if(g.mean!==null)rect(page,x+16,yy+7,(w-32)*g.mean/10,5,tone);
+            yy+=30;
+          });
+          narrowLines.forEach((v,i)=>text(page,x+16,yy+i*13,9,v,muted));
+        },tone);
+        continue;
+      }
       const h=70+35*s.groups.length+13*lines.length;
       if(h>bottom-top){
         card(s.factor+' | '+title(s.metric),70+35*s.groups.length,(page,base)=>drawComparison(page,base,s,tone),tone);
@@ -170,6 +211,7 @@ const BalanceReportLayout=(()=>{
       }
       return yy;
     }
+    if(nights.length)tableCards('Recorded sleep',nights,[[left+16,'Following day'],[left+330,'Duration']],(page,base,r)=>{text(page,left+16,base,10,r.day);text(page,left+330,base,10,duration(r.minutes));},'#254c96');
     if(rows.length&&cfg.table!==false)tableCards('Individual readings',rows,[[left+16,'Local date and time'],[left+250,'Mood'],[left+333,'Energy'],[left+416,'Anxiety']],(page,base,r)=>{
       text(page,left+16,base,10,date(r.when));keys.forEach((key,k)=>text(page,left+250+k*83,base,10,r[key]??'-'));
     });
