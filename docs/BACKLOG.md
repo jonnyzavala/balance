@@ -2,6 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.39 staged after #76: native Balance mood trends, metric toggles, compact dated history and native edits; focused report, clinician/lifestyle views and date-range improvements implemented; native report form and cross-tab audit remain. Do not merge before unified logging. Initial snapshots passed; repeat browser verification pending after inherited ritual fix.
+
 - Approved next: native check-in and shared date controls, then date-aware action completion, Balance-native mood/report review, common sliders/date range sizing, then cross-tab workflow reconciliation and full density audit. See current product specification for acceptance criteria. Preserve contextual shortcuts; one editor/data path per record type.
 
 - v0.13.38 candidate: native shared check-in and Today-default date presets for new moments/actions/plan completions; Repeat CI pending after remaining ritual completion and focus restoration corrections. Next: native Balance mood trends and report review; shared controls and density audit.

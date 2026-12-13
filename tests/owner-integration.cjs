@@ -533,9 +533,9 @@ module.exports=(test,expect)=>{
     await expect.poll(()=>page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
     await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
-    await studio.getByRole('link',{name:/View trends/}).click();
-    const frame=page.frameLocator('#balance-private-dialog iframe');
-    await expect(frame.locator('#history tbody tr')).toHaveCount(2);
+    await expect(studio.locator('.mood-history li')).toHaveCount(2);
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('4.0');
+    await expect(page.locator('#balance-private-dialog')).toHaveCount(0);
     expect(backend.requests.every(r=>!r.path.endsWith('/balance_vault_rpc')&&!['create','join'].includes(r.body.action))).toBe(true);
     expect(backend.vault).toBeNull();
   });
