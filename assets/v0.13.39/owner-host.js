@@ -38,9 +38,10 @@
     previous=null;return {status:cloudMeta?'pending':'local',pending:!!cloudMeta,locked:false};
   }
   function ordinaryStatus(){return {status:cloudConflict?'conflict':!cloudMeta?'local':cloudDisplayStatus()==='synced'?'synced':cloudDisplayStatus()==='offline'?'offline':'pending',pending:!!cloudMeta&&cloudDisplayStatus()!=='synced',locked:false};}
+  function setOrdinaryTitle(section){if(!ordinaryActive||!dialog?.open)return;const title=({report:'Appointment report',clinical:'Discussion topics & appointments',lifestyle:'Lifestyle comparisons'})[section];if(title){dialog.querySelector('.private-shell-bar strong').textContent=title;dialog.setAttribute('aria-label',title);if(frame)frame.title=title;}}
   function open(section='check-in',ordinary=false){
     if(!ordinary&&!enabled)return;
-    if(!['check-in','trends','report'].includes(section))section='check-in';
+    if(!(ordinary?['check-in','trends','report','clinical','lifestyle']:['check-in','trends','report']).includes(section))section='check-in';
     if(!state.profile||localLoadError){openCloud();return;}
     ordinaryActive=ordinary;
     if(!dialog){
@@ -54,13 +55,16 @@
       dialog.querySelector('button').onclick=close;
       dialog.addEventListener('close',()=>{clearKey();const wasOrdinary=ordinaryActive;ordinaryActive=false;frame?.remove();frame=null;returnFocus?.focus?.({preventScroll:true});if(wasOrdinary&&cloudMeta&&!cloudConflict)queueSync();});
     }
+    const title=ordinary?({report:'Appointment report',clinical:'Discussion topics & appointments',lifestyle:'Lifestyle comparisons'}[section]||'Wellbeing'):'Balance';
+    dialog.querySelector('.private-shell-bar strong').textContent=title;
+    dialog.setAttribute('aria-label',ordinary?title:'Private check-ins and appointment reports');
     returnFocus=document.getElementById('balance-studio')?.shadowRoot?.activeElement||document.activeElement;
     if(frame)frame.remove();
-    frame=document.createElement('iframe');frame.title='Your private check-ins';frame.setAttribute('allow','web-share');
+    frame=document.createElement('iframe');frame.title=ordinary?title:'Your private check-ins';frame.setAttribute('allow','web-share');
     const url=new URL('./owner/index.html',source);if(ordinary)url.searchParams.set('mode','ordinary');url.hash=section;frame.src=url.href;
     dialog.append(frame);if(!dialog.open)dialog.showModal();dialog.querySelector('button').focus({preventScroll:true});
   }
-  const bridge={enabled,ordinaryEnabled,origin,ordinaryOpen:()=>ordinaryActive&&!!dialog?.open,ordinaryRead,ordinarySave,ordinaryStatus,openOrdinary:section=>open(section,true),getWorkspace:()=>cloudMeta?.workspace||null,
+  const bridge={enabled,ordinaryEnabled,origin,ordinaryOpen:()=>ordinaryActive&&!!dialog?.open,ordinaryRead,ordinarySave,ordinaryStatus,setOrdinaryTitle,openOrdinary:section=>open(section,true),getWorkspace:()=>cloudMeta?.workspace||null,
     connected:()=>!!(cloudMeta&&cloudSession&&!localLoadError&&!cloudOtherTab),
     rpc:vaultRpc,rememberForUnlock,takeKey:()=>{const value=pendingKey;clearKey();return value||null;},
     open,close,openSync:()=>{close();openCloud();},

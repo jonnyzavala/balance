@@ -8,7 +8,8 @@
   if(!supported){
     status('Open this private view from the Balance app.');return;
   }
-  const requested=['check-in','trends','report'].includes(location.hash.slice(1))?location.hash.slice(1):'check-in';
+  const sections=ordinary?['check-in','trends','report','clinical','lifestyle']:['check-in','trends','report'];
+  const requested=sections.includes(location.hash.slice(1))?location.hash.slice(1):'check-in';
   if(window.parent===window){
     if(ordinary){status('Open check-ins inside Balance.');return;}
     location.replace('/?'+(location.origin===production?'':'owner=1&')+'private='+requested);return;
@@ -45,7 +46,9 @@
   let contexts=[],pendingContext=null,contextFileToken=0;
   let topics=[],appointments=[],vaultVersion=1,clinician='therapist',topicEditing=null,visibleTopics=[],visibleVisits=[];
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  const sectionTargets={'check-in':'editor',trends:'ratings',report:'reportSetup'};
+  const sectionTargets={'check-in':'editor',trends:'ratings',report:'reportSetup',...(ordinary?{clinical:'clinical',lifestyle:'lifestyle'}:{})};
+  const focusedWellbeing=ordinary&&['report','clinical','lifestyle'].includes(requested);
+  if(focusedWellbeing)document.documentElement.dataset.focusedWellbeing='true';
   let activeSection=requested;
   function openRequestedSection(){
     const section=location.hash.slice(1);
@@ -57,6 +60,17 @@
     if(!secret)return false;
     if(!q('sheet').hidden)closeReport(false);
     q('content').hidden=false;
+    if(focusedWellbeing){
+      bridge.setOrdinaryTitle?.(activeSection);
+      const targetId=sectionTargets[activeSection];
+      for(const id of ['editor','ratings','lifestyle','clinical','reportSetup','recovery'])q(id).hidden=id!==targetId;
+      const dateControls=q('reportDateControls');
+      if(activeSection==='lifestyle')q('lifestyle').querySelector('h2').after(dateControls);
+      else q('reportClinician').after(dateControls);
+      dateControls.hidden=!['report','lifestyle'].includes(activeSection);
+      q('reportSince').hidden=activeSection!=='report'||!clinicians.includes(q('reportClinician').value);
+      if(activeSection==='clinical')q('clinicalDetails').open=true;
+    }
     const target=q(sectionTargets[activeSection]);
     target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
     return true;
@@ -157,6 +171,7 @@
     q('gate').hidden=true;q('content').hidden=q('lock').hidden=q('syncNow').hidden=q('ownerToolbar').hidden=false;
     q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();
     if(ordinary){q('lock').hidden=true;q('recovery').hidden=true;}
+    if(focusedWellbeing){q('ownerToolbar').hidden=true;document.querySelector('.chapter').hidden=true;document.querySelector('.section-switch').hidden=true;for(const [id,title,detail] of [['includeSummary','Average ratings','Mean mood, energy and anxiety.'],['includeChart','Trend graph','How recorded ratings change over time.'],['includeTable','Individual readings','Dated numerical check-ins.'],['includeTopics','Discussion topics','Only the topics you explicitly select.'],['includeContext','Lifestyle comparisons','Selected sleep, schedule and activity factors.']]){const input=q(id),label=input.closest('label'),text=document.createElement('span'),small=document.createElement('small');text.textContent=title;small.textContent=detail;text.append(small);label.replaceChildren(input,text);}q('sinceVisit').textContent='Prepare report since last appointment';}
     render();renderClinical();renderSync(client.getSnapshot());activity();
     if(!openRequestedSection())q('editor').focus({preventScroll:true});
     return true;
@@ -277,6 +292,12 @@
     q('chart').innerHTML=b?chart(rows,keys,q('chartMode').value,true,b):'';q('history').innerHTML=rows.length?table(rows,true):'';
     renderReportSetup();renderContext();
   }
+  const datePresets=['7','14','30','90','all','custom'];
+  function syncReportPreset(){if(!focusedWellbeing)return;const k=q('period').value,index=datePresets.indexOf(k);q('reportDatePreset').hidden=false;q('reportPeriod').value=String(Math.max(0,index));const label=k==='all'?'All dates':k==='custom'?'Custom dates':k+' days';q('reportPeriodValue').textContent=label;q('reportPeriod').setAttribute('aria-valuetext',label);q('reportCustomDates').hidden=k!=='custom';q('reportDatePreset').querySelectorAll('[data-report-range]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reportRange===k)));}
+  function chooseReportRange(k){if(!secret||!datePresets.includes(k))return;q('period').value=k;q('period').onchange();}
+  q('reportPeriod').oninput=()=>{const k=datePresets[Number(q('reportPeriod').value)];q('reportPeriodValue').textContent=k==='all'?'All dates':k==='custom'?'Custom dates':k+' days';};
+  q('reportPeriod').onchange=()=>chooseReportRange(datePresets[Number(q('reportPeriod').value)]);
+  q('reportDatePreset').onclick=event=>{const button=event.target.closest('[data-report-range]');if(button)chooseReportRange(button.dataset.reportRange);};
   q('period').onchange=()=>{
     const custom=q('period').value==='custom';q('customDates').hidden=!custom;
     if(custom&&!q('from').value){const d=new Date();d.setDate(d.getDate()-13);q('from').value=localStamp(d).slice(0,10);q('through').value=localStamp(new Date()).slice(0,10);}
@@ -495,6 +516,7 @@
   };
   q('sinceVisit').onclick=()=>{
     if(!secret)return;
+    if(focusedWellbeing&&activeSection==='clinical'){q('reportClinician').value=clinician;q('reportClinician').onchange();history.replaceState(null,'','#report');openRequestedSection();q('reportSince').onclick();return;}
     const last=appointments.filter(v=>v.clinician===clinician&&v.day<=today()).map(v=>v.day).sort().at(-1);
     if(!last){q('sinceHint').textContent='No previous '+clinician+' appointment. Choose explicit report dates instead.';q('period').value='custom';q('period').onchange();return;}
     q('period').value='custom';q('period').onchange();q('from').value=last;q('through').value=today();render();
@@ -558,7 +580,7 @@
     q('reportThrough').value=b?b.end:q('through').value;
     q('reportFrom').max=q('reportThrough').max=today();
     q('reportRangeError').hidden=!!b;q('reportRangeError').textContent=b?'':'Choose a start and end date in order, through today.';
-    q('reportSince').hidden=!validClinician;q('includeTopics').disabled=!validClinician;
+    syncReportPreset();q('reportSince').hidden=!validClinician||(focusedWellbeing&&activeSection!=='report');q('includeTopics').disabled=!validClinician;
     if(!validClinician)q('includeTopics').checked=false;
     q('includeContext').disabled=!contexts.length;
     if(!contexts.length)resetContextReport();
