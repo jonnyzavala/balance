@@ -67,6 +67,10 @@ const BalanceReportLayout=(()=>{
     const defs=definitions[factor]??[['Activity logged',r=>r[factor]===true],['No matching entry',r=>r[factor]===false]];
     return defs.map(([name,test])=>({name,values:pairs.filter(p=>test(p.context)).map(p=>p.rating)}));
   }
+  // Display threshold, not a statistical significance test. Require observations
+  // on at least three distinct local days in each of two or more groups.
+  function supportedComparison(s){return !!s&&s.groups.filter(g=>Number.isFinite(g.mean)&&g.count>=3).length>=2;}
+  function supportedGroups(s){const groups=s.groups.filter(g=>Number.isFinite(g.mean)&&g.count>=3);return {...s,groups,pairedDays:groups.reduce((n,g)=>n+g.count,0)};}
   function finding(s){
     const groups=s.groups.filter(g=>g.mean!==null&&g.count>0);
     if(groups.length<2)return 'Not enough recorded days in both groups for a comparison.';
@@ -360,6 +364,6 @@ const BalanceReportLayout=(()=>{
     }
     return canvas;
   }
-  return {width,height,build,canvasFor,pageSize,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding};
+  return {width,height,build,canvasFor,pageSize,factorLabels,factorKey,outdoorTimingStatus,compareRows,finding,supportedComparison,supportedGroups};
 })();
 if(typeof module!=='undefined')module.exports=BalanceReportLayout;

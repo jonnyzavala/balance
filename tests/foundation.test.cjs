@@ -86,3 +86,14 @@ test('personal report uses narrow portrait geometry without changing legacy lett
   for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){const a=cards[i],b=cards[j];if(a.page===b.page)assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,'Overlapping cards');}
   return Promise.all([PDF(rows,opts).text(),PDF(rows,{summary:true,chart:false,table:false}).text()]).then(([personal,legacy])=>{assert.ok(personal.includes('/MediaBox [0 0 540 900]'));assert.ok(legacy.includes('/MediaBox [0 0 612 792]'));});
 });
+
+test('comparison display threshold counts distinct days and drops undersampled groups',()=>{
+  const L=require(path.join(root,dir,'personal/report-layout.js'));
+  const contexts=Array.from({length:7},(_,i)=>({day:'2026-12-0'+(i+1),intention:i<3?3:i<6?7:5}));
+  const rows=contexts.flatMap((r,i)=>Array.from({length:5},(_,j)=>({when:r.day+'T0'+j+':00',mood:i<3?4:8,energy:null,anxiety:null})));
+  const sparse=L.compareRows(rows.filter(r=>r.when.startsWith('2026-12-01')||r.when.startsWith('2026-12-04')),'mood','intention',contexts);
+  assert.equal(L.supportedComparison(sparse),false);
+  const result=L.compareRows(rows,'mood','intention',contexts);
+  assert.equal(L.supportedComparison(result),true);
+  const supported=L.supportedGroups(result);assert.equal(supported.groups.length,2);assert.equal(supported.pairedDays,6);assert.ok(supported.groups.every(g=>g.count===3));
+});

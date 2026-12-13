@@ -414,7 +414,7 @@
     const nonException=source.filter(r=>!r.exception),comparisonRows=rows.filter(r=>{const d=byDay.get(r.when.slice(0,10));return d&&!d.exception;});
     const comparisons=Object.keys(factorLabels).filter(f=>f!=='exception').flatMap(f=>{
       const crossWork=f==='workMarked',context=crossWork?nonException:regular,rated=crossWork?comparisonRows:routineRows;
-      return metrics.map(m=>compareRows(rated,m,f,context)).filter(r=>r&&r.pairedDays>0).map(({pairs,...r})=>({...r,finding:BalanceReportLayout.finding(r)}));
+      return metrics.map(m=>compareRows(rated,m,f,context)).filter(BalanceReportLayout.supportedComparison).map(result=>{const {pairs,...r}=BalanceReportLayout.supportedGroups(result);return {...r,finding:BalanceReportLayout.finding(r)};});
     });
     const sleep=regular.filter(r=>Number.isInteger(r.sleepMinutes)&&r.sleepMinutes>0).map(r=>({day:r.day,minutes:r.sleepMinutes}));
     const activityKeys=[['outdoor','Outdoor time'],['morning','Morning routine'],['reading','Reading'],['art','Art'],['gaming','Intentional gaming'],['connection','Connection']];

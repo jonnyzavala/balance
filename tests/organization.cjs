@@ -400,6 +400,9 @@ module.exports=(test,expect,boot)=>{
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
     await expect(page.locator('#balance-private-dialog')).toHaveCount(0);
     const chart=studio.getByRole('img',{name:'Daily wellbeing averages'});
+    await expect(chart.locator('.chart-day-label')).toHaveCount(7);
+    await expect(chart.locator('[data-chart-day="2026-12-04"]')).toContainText('Fri');
+    await expect(chart.locator('[data-chart-day="2026-12-04"] .chart-date')).toHaveText('12/04');
     await expect(chart.locator('.mood-point[data-series=mood]')).toHaveCount(3);
     await expect(chart.locator('.mood-trace[data-series=mood]')).toHaveCount(1);
     await expect(studio.locator('[data-mood-metric=mood]')).toContainText('4.0');
@@ -546,6 +549,29 @@ module.exports=(test,expect,boot)=>{
     await expect(outer).toBeHidden();
   });
 
+  test('supported lifestyle groups appear once per factor and exclude exception days',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{
+      const days=['04','05','06','07','08','09','10'];
+      state.workDays=days.slice(0,3).map(x=>'2026-12-'+x);
+      state.exceptionDays=['2026-12-10'];
+      state.wellbeing={version:4,records:days.map((x,i)=>({id:'supported-'+i,when:'2026-12-'+x+'T10:00',mood:i<3?4:i===6?10:7,energy:i<3?3:8,anxiety:i<3?6:2})),topics:[],appointments:[],contexts:[]};
+    }));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+    const live=studio.locator('.lifestyle-native'),card=live.locator('.lifestyle-factor-card').filter({hasText:'Work & wellbeing'});
+    await expect(card).toHaveCount(1);
+    await expect(card.locator('.lifestyle-metric')).toHaveCount(3);
+    await expect(card.locator('[data-series=mood] .lifestyle-group strong')).toHaveText(['4.0','7.0']);
+    await expect(live.locator('details')).toHaveCount(0);
+    await studio.getByRole('link',{name:/Personal report/}).click();
+    await page.locator('#balance-report-preparation #preview').click();
+    await expect(page.locator('#balance-report-preview')).toContainText('Mood averaged 7.0/10');
+    await expect(page.locator('#balance-report-preview')).not.toContainText('Not enough recorded days in both groups');
+  });
+
   test('live lifestyle matches existing records and reports sleep without importing summaries',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await page.setViewportSize({width:390,height:844});
@@ -562,9 +588,9 @@ module.exports=(test,expect,boot)=>{
     await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
     await studio.getByRole('button',{name:'Patterns',exact:true}).click();
     const live=studio.locator('.lifestyle-native');
-    await expect(live).toContainText('Automatically compares');
-    await expect(live).toContainText('Prior-night duration');
-    await expect(live).toContainText('Mood averaged 7.0/10');
+    await expect(live).toContainText('at least 3 rated days');
+    await expect(live.locator('.lifestyle-factor-card')).toHaveCount(0);
+    await expect(live.locator('details')).toHaveCount(0);
     await expect(outer).toBeHidden();
     await studio.getByRole('link',{name:/Personal report/}).click();
     const prep=page.locator('#balance-report-preparation');
@@ -578,7 +604,8 @@ module.exports=(test,expect,boot)=>{
     await expect(report).toContainText('8h 0m average');
     await expect(report).toContainText('2026-12-08 · Workday');
     await expect(report).toContainText('1 check-ins outside routine averages');
-    await expect(report).toContainText('Mood averaged 7.0/10');
+    await expect(report).not.toContainText('Lifestyle comparisons');
+    await expect(report).not.toContainText('Not enough recorded days in both groups');
     await expect(report).not.toContainText('Fictional excluded note');
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
     expect(await page.evaluate(()=>state.wellbeing.contexts)).toEqual([]);
@@ -774,6 +801,8 @@ module.exports=(test,expect,boot)=>{
       await nav.getByRole('button',{name:'Balance',exact:true}).click();
       await studio.getByRole('button',{name:'Patterns',exact:true}).click();
       const matrix=studio.locator('.pattern-grid'),reading=matrix.locator('.pattern-row').filter({hasText:'Reading'});
+      await expect(matrix.locator('.week-days small')).toHaveCount(7);
+      await expect(matrix.locator('.week-days small').last()).toHaveText('12/10');
       await expect(matrix.locator('.pattern-row')).toHaveCount(6);
       await expect(reading).toContainText('1 / 7 days');
       await expect(reading.locator('[data-logged=true]')).toHaveCount(1);
@@ -801,6 +830,11 @@ module.exports=(test,expect,boot)=>{
       await studio.getByRole('button',{name:'Sleep',exact:true}).click();
       await expect(studio.getByRole('img',{name:/Sleep schedule/})).toBeVisible();
       await expect(studio.getByText('7h 00m average')).toBeVisible();
+      await expect(studio.locator('[data-night] .sleep-total')).toHaveCount(7);
+      await expect(studio.locator('[data-night="2026-12-08"] .sleep-total')).toHaveText('8h00');
+      await expect(studio.locator('[data-night="2026-12-09"] .sleep-total')).toHaveText('—');
+      await expect(studio.locator('[data-night="2026-12-08"] .chart-day-label')).toContainText('Tue');
+      await expect(studio.locator('[data-night="2026-12-08"] .chart-date')).toHaveText('12/08');
       await expect(studio.locator('[data-night] .sleep-band')).toHaveCount(3);
       await expect(studio.locator('[data-night="2026-12-09"] .sleep-band')).toHaveCount(0);
       const fills=await studio.locator('.schedule-chart').evaluate(el=>{
