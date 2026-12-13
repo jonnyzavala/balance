@@ -1,5 +1,20 @@
 # Balance — active handoff
 
+## Current verified release · v0.13.46 · Implementation roadmap complete
+
+Merged PR #85 as `5e4443393319e8069570b5d5bb70d75f2881a57d` on December 13, 2026. Corrected candidate `62b6c77778e3c3cbdc26dd9f8bd8b82425ea1af3` passed Chromium and WebKit regression (49092063059) and visual snapshots (49092063065). Main release manifest is 0.13.46. The prior five-stage implementation roadmap is closed: unified logging; native Balance wellbeing/report presentation; shared controls; cross-tab reconciliation; compact layout and subsection scroll continuity. This is automated acceptance, not a claim of physical-device acceptance or deployment. Ordinary report selection and export continue using one same-origin embedded engine behind the top-level native presentation. Legacy encrypted mode remains separate; ordinary synced wellbeing is not application-encrypted.
+
+### Remaining acceptance (no new feature work)
+
+- [ ] Confirm the installed app's actual origin and release marker agree with its hosted release.json, versioned assets and service worker. Public manifest checks of GitHub Pages and the dedicated site were inaccessible to the web reader; no outage or deployment conclusion follows.
+- [ ] On the existing iPhone installation, verify cold launch, update/resume, safe areas, theme and keyboard/date/time controls without deleting app data or unpairing.
+- [ ] Exercise Today/Actions/Plans/Balance navigation, remembered subsection positions, sticky masthead/dock and one temporary fictional entry. Check sync status truthfully; use isolated synthetic accounts/devices for conflict and recovery tests.
+- [ ] Check appointment report selection/preview, PDF and PNG through the actual iOS share/save sheet, and printing if desired. Export only fictional or explicitly chosen records; no automatic sharing.
+- [ ] Record any concrete defect and its reproduction; do not extend the roadmap with new features simply to continue development.
+
+Historical candidate notes below are retained as evidence and do not supersede this current status. See `docs/RELEASE_GATES.md` for full device acceptance and privacy restrictions.
+
+
 ## v0.13.46 candidate · Final navigation and scroll audit
 
 Initial visual gate passed (49090987473); full browser gate (49090987496) failed two navigation checks per engine (Chromium 90 passed, WebKit 89 passed plus one existing skip). The host-level top scroll padding interfered with sticky Settings navigation, and the :host(:has(...)) selector cannot match shadow-internal Today content. Move top clearance to content targets and reflect the active chapter on the host for dock padding. Keep the original scroll restoration and Today clearance assertions unchanged; fresh gates required.

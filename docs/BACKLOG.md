@@ -2,6 +2,10 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- **Implementation roadmap complete.** v0.13.46 merged in #85 (`5e44433`); corrected head passed full browser and snapshot gates (49092063059 / 49092063065). Main manifest confirms 0.13.46.
+- Outstanding acceptance only: verify hosted version/installed origin and physical iPhone usability, offline/sync behavior, and report share/save/print. Public manifest retrieval unsuccessful; do not claim deployment, outage, or native device acceptance. See active handoff and release gates. Reopen development for concrete defects, not additional features.
+
+
 - v0.13.46 verification repair: correct sticky Settings scroll clearance and explicit host chapter matching for Today dock. Initial visual gate passed; both browser suites require rerun without relaxing assertions.
 - v0.13.46 candidate: subsection scroll continuity and persistent-header/dock clearance. Full browser and snapshot gates pending. Final hosted deployment and physical iPhone acceptance remain open.
 - v0.13.45 merged in #84 (`6129312`); exact head passed both gates before retargeting to its merged predecessor. Native ordinary report preparation and preview now integrated.
