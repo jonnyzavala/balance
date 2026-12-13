@@ -2,6 +2,8 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.43 candidate: native Mood report date handoff, single report editor, explicit content selection. Stacked on #81; merge/retarget in order. Fully native report presentation and actual iPhone acceptance remain open.
+
 - v0.13.42 candidate: native Mood date continuity and focus correction, secondary controls. Full release gates pending; native report presentation and installed-device acceptance remain open.
 - v0.13.41 merged in #80 (`c8568ed`); required browser and visual gates passed. Compact four-tab density pass landed.
 

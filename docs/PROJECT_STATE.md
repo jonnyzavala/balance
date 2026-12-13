@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.43 candidate · Native Mood to report continuity
+
+Stacked on v0.13.42 PR #81 pending its full release gates. The native Mood report shortcut shows the viewed dates and passes a validated one-use range through the same-origin bridge, not a URL, storage or network. Preserve the existing report engine as the sole content/exclusion editor; no implicit clinician, topic, notes or metric-sharing selection. Reports opened elsewhere retain the original default. Add synthetic tests for custom and preset handoff and reset. Keep canonical owner source identical to release. Native report form/preview migration remains unfinished, as do full device and independent hosting verification. Merge #81 first and retarget this candidate to main before considering release.
+
+
 ## v0.13.42 candidate · Mood date continuity
 
 v0.13.41 merged as `c8568ed` (#80), Chromium/WebKit and visual gates passed (49084034419 / 49084034413). Complete a secondary-control correction: when saving from native Mood, preserve current range, chart mode and metrics if the saved reading is included; otherwise switch to its exact saved day. Ensure the saved reading belongs to the rendered history page, without changing the record or its timestamp. Preserve focus on the custom date field across a local re-render. Synthetic regression covers new and edited readings, cancellation, retained chart mode/metric selection and date field focus. Full release gates required. Native report presentation, physical iPhone acceptance and independent hosting verification remain open.

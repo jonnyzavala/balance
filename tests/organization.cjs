@@ -361,6 +361,42 @@ module.exports=(test,expect,boot)=>{
     await expect(studio.locator('.mood-history li')).toHaveCount(1);
     expect(await page.evaluate(()=>state.wellbeing.records.map(({when,mood})=>({when,mood})))).toEqual([{when:'2026-12-09T12:00',mood:8}]);
   });
+  test('reports inherit native Mood dates without inheriting hidden metric or recipient choices',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:390,height:844});
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
+      {id:'older',when:'2026-11-28T10:00',mood:2,energy:6,anxiety:0,note:'Fictional excluded note'},
+      {id:'recent',when:'2026-12-09T10:00',mood:8,energy:4,anxiety:3}
+    ],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.locator('[data-mood-metric=energy]').click();
+    await studio.getByRole('button',{name:'Custom',exact:true}).click();
+    await studio.getByLabel('From',{exact:true}).fill('2026-11-28');
+    await studio.getByLabel('Through',{exact:true}).fill('2026-11-28');
+    const shortcut=studio.getByRole('link',{name:/Appointment report/}),outer=page.locator('#balance-private-dialog'),frame=page.frameLocator('#balance-private-dialog iframe');
+    await expect(shortcut).toContainText('Use viewed dates');
+    await shortcut.click();
+    await expect(frame.getByLabel('Report start date')).toHaveValue('2026-11-28');
+    await expect(frame.getByLabel('Report end date')).toHaveValue('2026-11-28');
+    await expect(frame.locator('#reportClinician')).toHaveValue('');
+    await expect(frame.locator('#includeTopics')).not.toBeChecked();
+    expect(await outer.locator('iframe').getAttribute('src')).not.toContain('2026-11-28');
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#report')).toContainText('Energy: 6.0 / 10');
+    await expect(frame.locator('#report')).not.toContainText('Fictional excluded note');
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    await studio.locator('[data-mood-range="30"]').click();
+    await shortcut.click();
+    await expect(frame.locator('#reportPeriod')).toHaveValue('2');
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    await studio.getByRole('button',{name:'Intention',exact:true}).click();
+    await shortcut.click();
+    await expect(frame.locator('#reportPeriod')).toHaveValue('0');
+    await expect(frame.locator('#reportCustomDates')).toBeHidden();
+  });
   for(const theme of ['light','dark'])test('ordinary appointment preparation opens focused sections with safe custom dates in '+theme,async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await page.setViewportSize({width:320,height:568});

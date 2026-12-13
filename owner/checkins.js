@@ -174,6 +174,14 @@
     q('period').value='7';q('customDates').hidden=true;resetReportSetup();setupScales();resetTopic();q('visitForm').reset();q('visitDate').value=today();
     if(ordinary){q('lock').hidden=true;q('recovery').hidden=true;}
     if(focusedWellbeing){q('ownerToolbar').hidden=true;document.querySelector('.chapter').hidden=true;document.querySelector('.section-switch').hidden=true;for(const [id,title,detail] of [['includeSummary','Average ratings','Mean mood, energy and anxiety.'],['includeChart','Trend graph','How recorded ratings change over time.'],['includeTable','Individual readings','Dated numerical check-ins.'],['includeTopics','Discussion topics','Only the topics you explicitly select.'],['includeContext','Lifestyle comparisons','Selected sleep, schedule and activity factors.']]){const input=q(id),label=input.closest('label'),text=document.createElement('span'),small=document.createElement('small');text.textContent=title;small.textContent=detail;text.append(small);label.replaceChildren(input,text);}q('sinceVisit').textContent='Prepare report since last appointment';}
+    if(ordinary&&requested==='report'){
+      const range=bridge.takeReportRange?.();
+      if(range&&datePresets.includes(range.range)&&dayValid(range.from)&&dayValid(range.through)&&range.from<=range.through&&range.through<=today()){
+        q('period').value=range.range;
+        q('customDates').hidden=range.range!=='custom';
+        if(range.range==='custom'){q('from').value=range.from;q('through').value=range.through;}
+      }
+    }
     render();renderClinical();renderSync(client.getSnapshot());activity();
     if(!openRequestedSection())q('editor').focus({preventScroll:true});
     return true;
