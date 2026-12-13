@@ -346,7 +346,7 @@ module.exports=(test,expect,boot)=>{
     await studio.getByRole('link',{name:'Check in',exact:false}).click();
     await expect(editor).toHaveAttribute('data-origin-tab','Balance');
     await editor.getByRole('button',{name:'Cancel'}).click();
-    await studio.getByRole('link',{name:/Appointment report/}).click();
+    await studio.getByRole('link',{name:/Personal report/}).click();
     const prep=page.locator('#balance-report-preparation');
     await expect(prep).toBeVisible();
     await prep.locator('#preview').click();
@@ -450,13 +450,14 @@ module.exports=(test,expect,boot)=>{
     await studio.getByRole('button',{name:'Custom',exact:true}).click();
     await studio.getByLabel('From',{exact:true}).fill('2026-11-28');
     await studio.getByLabel('Through',{exact:true}).fill('2026-11-28');
-    const shortcut=studio.getByRole('link',{name:/Appointment report/}),outer=page.locator('#balance-private-dialog'),prep=page.locator('#balance-report-preparation');
+    const shortcut=studio.getByRole('link',{name:/Personal report/}),outer=page.locator('#balance-private-dialog'),prep=page.locator('#balance-report-preparation');
     await expect(shortcut).toContainText('Use viewed dates');
     await shortcut.click();
     await expect(prep.getByLabel('Report start date')).toHaveValue('2026-11-28');
     await expect(prep.getByLabel('Report end date')).toHaveValue('2026-11-28');
-    await expect(prep.locator('#reportClinician')).toHaveValue('');
-    await expect(prep.locator('#includeTopics')).not.toBeChecked();
+    await expect(prep.locator('#reportClinician')).toBeHidden();
+    await expect(prep.locator('#reportSections')).toBeHidden();
+    await expect(prep.locator('#reportEntries')).toBeHidden();
     expect(await outer.locator('iframe').getAttribute('src')).not.toContain('2026-11-28');
     await prep.locator('#preview').click();
     await expect(page.locator('#balance-report-preview .native-report-content')).toContainText('Energy: 6.0 / 10');
@@ -478,10 +479,10 @@ module.exports=(test,expect,boot)=>{
     await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[{id:'focused-mood',when:'2026-12-09T12:00',mood:8,energy:5,anxiety:0,note:'Fictional excluded note'}],topics:[],appointments:[],contexts:[]};}));
     const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
     await nav.getByRole('button',{name:'Balance',exact:true}).click();
-    await studio.getByRole('link',{name:/Appointment report/}).click();
+    await studio.getByRole('link',{name:/Personal report/}).click();
     const outer=page.locator('#balance-private-dialog'),frame=page.frameLocator('#balance-private-dialog iframe');
     const prep=page.locator('#balance-report-preparation');
-    await expect(outer).toHaveAttribute('aria-label','Appointment report');
+    await expect(outer).toHaveAttribute('aria-label','Personal report');
     await expect(prep.locator('#reportSetup')).toBeVisible();
     await expect(outer.locator('iframe')).toBeHidden();
     await expect(prep.locator('#preview')).toBeVisible();
@@ -495,11 +496,11 @@ module.exports=(test,expect,boot)=>{
     await prep.getByLabel('Report end date').fill('2026-12-09');
     const bounds=await prep.locator('#reportCustomDates').evaluate(el=>{const p=el.getBoundingClientRect(),inputs=[...el.querySelectorAll('input')].map(x=>x.getBoundingClientRect());return {inside:inputs.every(x=>x.left>=p.left-1&&x.right<=p.right+1),separate:inputs[0].bottom<=inputs[1].top+1||inputs[0].right<=inputs[1].left+1};});
     expect(bounds).toEqual({inside:true,separate:true});
-    await expect(prep.locator('#reportSelectionSummary')).toContainText('1 check-ins selected');
+    await expect(prep.locator('#reportSelectionSummary')).toContainText('1 regular-day check-ins');
     await prep.locator('#preview').click();
     await expect(page.locator('#balance-report-preview .native-report-content')).toContainText('Mood: 8.0 / 10');
     await expect(page.locator('#balance-report-preview .native-report-content')).not.toContainText('Fictional excluded note');
-    await page.locator('#balance-report-preview').getByRole('button',{name:'Edit selection',exact:true}).click();
+    await page.locator('#balance-report-preview').getByRole('button',{name:'Change dates',exact:true}).click();
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
     await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
@@ -534,18 +535,18 @@ module.exports=(test,expect,boot)=>{
     await expect(live).toContainText('Prior-night duration');
     await expect(live).toContainText('Mood averaged 7.0/10');
     await expect(outer).toBeHidden();
-    await studio.getByRole('link',{name:/Appointment report/}).click();
+    await studio.getByRole('link',{name:/Personal report/}).click();
     const prep=page.locator('#balance-report-preparation');
-    await expect(prep.locator('#includeSleep')).toBeEnabled();
-    await expect(prep.locator('#includeContext')).toBeEnabled();
-    await prep.locator('#includeSleep').check();
-    await prep.locator('#includeContext').check();
-    await expect(prep.locator('#reportMetric')).toHaveValue('all');
-    await expect(prep.locator('#reportFactors input[value=sleep]')).toBeChecked();
+    await expect(prep.locator('#reportSections')).toBeHidden();
+    await expect(prep.locator('#reportContext')).toBeHidden();
+    await expect(prep.locator('#reportSelectionSummary')).toContainText('1 regular-day check-ins');
+    await expect(prep.locator('#reportSelectionSummary')).toContainText('1 nights');
     await prep.locator('#preview').click();
     const report=page.locator('#balance-report-preview');
     await expect(report.getByRole('heading',{name:'Sleep patterns'})).toBeVisible();
-    await expect(report).toContainText('7h 0m average');
+    await expect(report).toContainText('8h 0m average');
+    await expect(report).toContainText('2026-12-08 · Workday');
+    await expect(report).toContainText('1 check-ins outside routine averages');
     await expect(report).toContainText('Mood averaged 7.0/10');
     await expect(report).not.toContainText('Fictional excluded note');
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
@@ -554,17 +555,17 @@ module.exports=(test,expect,boot)=>{
     await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
     const frame=page.frameLocator('#balance-private-dialog iframe');
     await frame.getByText('Paste discussion topics',{exact:true}).click();
-    await frame.locator('#bulkTopicText').fill('Both: Fictional topic A\nTherapist: Fictional topic B');
+    await frame.locator('#bulkTopicText').fill('Fictional topic A\nFictional topic B');
     await frame.getByRole('button',{name:'Save pasted topics'}).click();
     await expect(frame.locator('#bulkTopicStatus')).toContainText('2 topic changes saved');
     await expect(frame.locator('#topicList')).toContainText('Fictional topic A');
-    await frame.locator('#bulkTopicText').fill('Both: Fictional topic A');
+    await frame.locator('#bulkTopicText').fill('Fictional topic A');
     await frame.getByRole('button',{name:'Save pasted topics'}).click();
     await expect(frame.locator('#bulkTopicStatus')).toContainText('already saved');
     expect(await page.evaluate(()=>state.wellbeing.topics.length)).toBe(2);
   });
 
-  for(const theme of ['light','dark'])test('native report preview exports only the selected model and restores editing in '+theme,async({page,browserName})=>{
+  for(const theme of ['light','dark'])test('automatic personal report preview excludes exception days from routine and restores dates in '+theme,async({page,browserName})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await page.setViewportSize({width:320,height:568});
     await page.addInitScript(()=>{
@@ -576,15 +577,15 @@ module.exports=(test,expect,boot)=>{
       URL.revokeObjectURL=url=>{window.__nativeReportBlobs.delete(url);revoke(url);};
     });
     await boot(page,theme,false,true);
-    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
+    await page.evaluate(()=>commit(()=>{state.exceptionDays=['2026-12-08'];state.wellbeing={version:4,records:[
       {id:'include-reading',when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0,note:'SYNTHETIC EXCLUDED NOTE'},
       {id:'omit-reading',when:'2026-12-08T12:00',mood:2,energy:4,anxiety:9}
     ],topics:[],appointments:[],contexts:[]};}));
     const studio=page.locator('#balance-studio'),outer=page.locator('#balance-private-dialog'),prep=page.locator('#balance-report-preparation');
     await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
-    await studio.getByRole('link',{name:/Appointment report/}).click();
-    await prep.locator('#reportEntries summary').click();
-    await prep.locator('#reportEntryList label').filter({hasText:'Mood 2'}).locator('input').uncheck();
+    await studio.getByRole('link',{name:/Personal report/}).click();
+    await expect(prep.locator('#reportEntries')).toBeHidden();
+    await expect(prep.locator('#reportSections')).toBeHidden();
     await prep.locator('#preview').click();
     const preview=page.locator('#balance-report-preview');
     await expect(preview).toBeVisible();
@@ -592,7 +593,12 @@ module.exports=(test,expect,boot)=>{
     await expect(outer.locator('iframe')).toBeHidden();
     await expect(preview).toContainText('Mood: 8.0 / 10');
     await expect(preview).not.toContainText('SYNTHETIC EXCLUDED NOTE');
-    await expect(preview).not.toContainText('2026-12-08');
+    await expect(preview).toContainText('2026-12-08 · Exception day');
+    await expect(preview.locator('.personal-report-grid')).toBeVisible();
+    const boxes=await preview.locator('.personal-report-grid > .personal-card').evaluateAll(nodes=>nodes.slice(0,2).map(n=>{const r=n.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width};}));
+    expect(Math.abs(boxes[0].top-boxes[1].top)).toBeLessThan(1);
+    expect(boxes[1].left).toBeGreaterThan(boxes[0].left);
+    expect(Math.abs(boxes[0].width-boxes[1].width)).toBeLessThan(1);
     expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     await preview.getByRole('button',{name:'Print',exact:true}).click();
     expect(await page.evaluate(()=>window.__nativeReportPrint)).toBe(true);
@@ -603,7 +609,7 @@ module.exports=(test,expect,boot)=>{
     const pdfText=await pdf.evaluate(a=>window.__nativeReportBlobs.get(a.href).text());
     expect(pdfText.startsWith('%PDF-')).toBe(true);
     expect(pdfText).not.toContain('SYNTHETIC EXCLUDED NOTE');
-    expect(pdfText).not.toContain('2026-12-08');
+    expect(pdfText).toContain('/MediaBox [0 0 540 900]');
     if(browserName==='chromium'){
       const pending=page.waitForEvent('download');await pdf.click();const download=await pending;
       expect(download.suggestedFilename()).toBe('Balance-appointment-report.pdf');
@@ -611,16 +617,16 @@ module.exports=(test,expect,boot)=>{
     }
     await expect(preview.getByRole('button',{name:'PNG',exact:true})).toBeEnabled();
     await preview.getByRole('button',{name:'PNG',exact:true}).click();
-    const png=preview.getByRole('link',{name:'Download Balance-appointment-report.png'});
+    const png=preview.getByRole('link',{name:/Download Balance-appointment-report(?:-\d+)?\.png/}).first();
     await expect(png).toBeVisible();
     const pngHeader=await png.evaluate(async a=>[...new Uint8Array(await window.__nativeReportBlobs.get(a.href).arrayBuffer()).slice(0,8)]);
     expect(pngHeader).toEqual([137,80,78,71,13,10,26,10]);
-    await preview.getByRole('button',{name:'Edit selection',exact:true}).click();
+    await preview.getByRole('button',{name:'Change dates',exact:true}).click();
     await expect(preview).toHaveCount(0);
     expect(await page.evaluate(()=>window.__nativeReportBlobs.size)).toBe(0);
     await expect(prep.locator('#reportSetup')).toBeVisible();
     await expect(prep.locator('#preview')).toBeFocused();
-    await expect(prep.locator('#reportSelectionSummary')).toContainText('1 check-ins selected');
+    await expect(prep.locator('#reportSelectionSummary')).toContainText('1 regular-day check-ins');
     await prep.locator('#preview').click();
     await expect(preview).toBeVisible();
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
@@ -629,35 +635,37 @@ module.exports=(test,expect,boot)=>{
     await expect(prep).toHaveCount(0);
     expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
   });
-  test('focused report returns to the clinician agenda and never borrows another clinician’s dates',async({page})=>{
+  test('unified ordinary agenda opens the same personal report with latest appointment dates and all saved topics',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await boot(page,'light',false,true);
-    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[{id:'report-reading',when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0}],topics:[],appointments:[{id:'therapist-visit',clinician:'therapist',day:'2026-12-01',takeaways:'',recommendations:''}],contexts:[]};}));
-    const studio=page.locator('#balance-studio');
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[{id:'report-reading',when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0}],topics:[
+      {id:'topic-a',text:'Fictional older topic A',created:'2026-10-01',recipients:['therapist'],discussed:{therapist:false,psychiatrist:false}},
+      {id:'topic-b',text:'Fictional older topic B',created:'2026-10-02',recipients:['psychiatrist'],discussed:{therapist:false,psychiatrist:false}}
+    ],appointments:[{id:'visit-a',clinician:'therapist',day:'2026-12-01',takeaways:'Fictional excluded appointment note',recommendations:''},{id:'visit-b',clinician:'psychiatrist',day:'2026-12-07',takeaways:'',recommendations:''}],contexts:[]};}));
+    const studio=page.locator('#balance-studio'),frame=page.frameLocator('#balance-private-dialog iframe'),prep=page.locator('#balance-report-preparation');
     await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
     await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
-    const frame=page.frameLocator('#balance-private-dialog iframe');
-    const prep=page.locator('#balance-report-preparation');
+    await expect(frame.locator('.clinician-switch')).toBeHidden();
+    await expect(frame.locator('#topicList')).toContainText('Fictional older topic A');
+    await expect(frame.locator('#topicList')).toContainText('Fictional older topic B');
     await frame.locator('#sinceVisit').click();
-    await expect(prep.locator('#reportClinician')).toHaveValue('therapist');
-    await expect(prep.getByLabel('Report start date')).toHaveValue('2026-12-01');
+    await expect(prep.locator('#reportClinician')).toBeHidden();
+    await expect(prep.locator('#reportSections')).toBeHidden();
+    await expect(prep.getByLabel('Report start date')).toHaveValue('2026-12-07');
     await expect(prep.locator('#returnAgenda')).toBeVisible();
     await prep.locator('#preview').click();
-    await expect(page.locator('#balance-report-preview')).toBeVisible();
-    await page.locator('#balance-report-preview').getByRole('button',{name:'Edit selection',exact:true}).click();
-    await expect(prep.locator('#reportSetup')).toBeVisible();
+    const report=page.locator('#balance-report-preview');
+    await expect(report).toContainText('Fictional older topic A');
+    await expect(report).toContainText('Fictional older topic B');
+    await expect(report).not.toContainText('Fictional excluded appointment note');
+    await report.getByRole('button',{name:'Change dates',exact:true}).click();
     await prep.locator('#returnAgenda').click();
     await expect(frame.locator('#clinical')).toBeVisible();
     await expect(frame.locator('#sinceVisit')).toBeFocused();
-    await frame.getByRole('button',{name:'Psychiatrist',exact:true}).click();
-    await frame.locator('#sinceVisit').click();
-    await expect(prep.locator('#reportClinician')).toHaveValue('psychiatrist');
-    await expect(prep.getByLabel('Report start date')).toHaveValue('');
-    await expect(prep.locator('#reportSinceHint')).toContainText('No previous appointment');
-    await expect(prep.locator('#preview')).toBeDisabled();
-    await prep.getByLabel('Report start date').fill('2026-12-08');
-    await expect(prep.locator('#preview')).toBeEnabled();
+    await frame.getByRole('checkbox',{name:'Discussed: Fictional older topic B'}).check();
+    await expect.poll(()=>page.evaluate(()=>state.wellbeing.topics.find(t=>t.id==='topic-b').discussed.psychiatrist)).toBe(true);
+    expect(await page.evaluate(()=>state.wellbeing.topics.find(t=>t.id==='topic-b').recipients)).toEqual(['psychiatrist']);
   });
 
   for(const theme of ['light','dark'])test('shared date and slider controls preserve context at narrow widths in '+theme,async({page})=>{
@@ -861,7 +869,7 @@ module.exports=(test,expect,boot)=>{
       const tabs=studio.getByRole('group',{name:'Balance views'});
       const widths=await tabs.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().width));
       expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(1);
-      await expect(studio.getByRole('link',{name:/Appointment report/})).toHaveAttribute('href','#private-report');
+      await expect(studio.getByRole('link',{name:/Personal report/})).toHaveAttribute('href','#private-report');
       await studio.getByRole('button',{name:'Intention',exact:true}).click();
       await studio.getByRole('slider',{name:'Date range',exact:true}).fill('2');
       await expect(studio.getByRole('slider',{name:'Date range',exact:true})).toHaveAttribute('aria-valuetext','90 days');

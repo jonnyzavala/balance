@@ -2,6 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.49 candidate: one automatic personal report, unified discussion agenda, compact two-column phone preview and 3:5 portrait exports. Work/exception day treatment and old record compatibility. Full gates pending.
+- v0.13.48 merged in #88 (`c331cbe`); both release gates passed.
+
 - v0.13.48 refinement: two-column compact export modules with full-width charts/tables, shared pagination, geometry coverage and explicit shared script foundation invariant. Await fresh release checks.
 
 - v0.13.48 candidate: live same-workspace lifestyle data, native comparison cards, optional independent Sleep report, modular PDF/PNG pagination and descriptive findings, local clinician topic paste. Full gates pending. Next: direct schedule/activity/intention modules, visual parity and page-by-page preview, final actual export review. Personal topics must be saved locally, not committed to public source.

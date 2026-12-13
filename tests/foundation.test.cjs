@@ -73,3 +73,16 @@ test('ordinary modular report packs compact cards into two columns and preserves
   assert.ok(strings.includes('Sleep patterns'));assert.ok(strings.includes('Individual readings'));assert.equal(strings.filter(s=>/^2026-11-\d\d 0[12]:00$/.test(s)).length,45);
   assert.ok(pages.length>1);
 });
+
+test('personal report uses narrow portrait geometry without changing legacy letter exports',()=>{
+  const L=require(path.join(root,dir,'personal/report-layout.js')),PDF=require(path.join(root,dir,'personal/report-pdf.js'));
+  const rows=[{when:'2026-11-01T10:00',mood:6,energy:5,anxiety:3}];
+  const opts={modular:true,personal:true,sleep:[{day:'2026-11-01',minutes:420}],intention:{mean:4.5,count:3},activity:[{name:'Reading',logged:1,observed:2}],schedule:{regular:1,work:1,exception:0,excludedRatings:1,excluded:[{day:'2026-11-02',reason:'Workday'}]},topics:[{text:'Fictional topic',discussed:false}],comparisons:[]};
+  const pages=L.build(rows,opts),cards=pages.flatMap((p,i)=>p.filter(o=>o.type==='rect'&&o.color==='#e4e9e5').map(o=>({...o,page:i})));
+  assert.ok(pages.every(p=>L.pageSize(p).width===540&&L.pageSize(p).height===900));
+  assert.ok(cards.some(c=>c.x===30&&c.w===234));assert.ok(cards.some(c=>c.x===276&&c.w===234));
+  assert.ok(cards.some(c=>c.w===480));
+  for(const c of cards)assert.ok(c.x>=30&&c.x+c.w<=510&&c.y>=122&&c.y+c.h<=840);
+  for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){const a=cards[i],b=cards[j];if(a.page===b.page)assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,'Overlapping cards');}
+  return Promise.all([PDF(rows,opts).text(),PDF(rows,{summary:true,chart:false,table:false}).text()]).then(([personal,legacy])=>{assert.ok(personal.includes('/MediaBox [0 0 540 900]'));assert.ok(legacy.includes('/MediaBox [0 0 612 792]'));});
+});
