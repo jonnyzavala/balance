@@ -663,10 +663,12 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     d.showModal();
     d.querySelector('#preferences-title').focus({preventScroll:true});
   }
-  function open(kind, id, draft) {
+  function open(kind, id, draft, originControl=null) {
     const historyShortcut=kind==='past';if(historyShortcut){kind='moment';draft={day:filters.day||read().day,...draft};}
-    const opener=root.activeElement;
+    const opener=originControl||root.activeElement;
     const outdoorOpener=opener?.hasAttribute?.('data-outdoor-log');
+    const planOrigin=['plan','planIdea','completion'].includes(kind)&&opener?.matches?.('button[data-open],button[data-plan-outing],button[data-open-day]')?opener:null;
+    const findPlanOrigin=()=>planOrigin&&(planOrigin.isConnected?planOrigin:[...shell.querySelectorAll('button[data-open],button[data-plan-outing],button[data-open-day]')].find(el=>['open','id','planOuting','openDay'].every(key=>el.dataset[key]===planOrigin.dataset[key])));
     const current=read(),now=current.day,partner=current.partner||'Partner';
     const previous=new Date(now+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-1);
     const row=kind==='moment'?{day:now}:kind==='exceptions'?inputs.exceptions(id||selected):kind==='sleep'?inputs.sleep(id||iso(previous)):kind==='day'?inputs.day(id||selected):inputs[kind](id);
@@ -768,7 +770,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       saved=true;saveMessage='Reminder updated.';
     }));
     d.querySelector('[data-complete-plan]')?.addEventListener('click',()=>{
-      d.addEventListener('close',()=>open('completion',id),{once:true});d.close();
+      d.addEventListener('close',()=>open('completion',id,undefined,planOrigin),{once:true});d.close();
     });
     d.querySelector('[data-export-plan]')?.addEventListener('click',()=>{
       if(!actions.exportPlan(id))fail('The saved plan could not be exported.');
@@ -778,7 +780,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       d.remove();dialog=null;
       if(saved)paint();
       const actionTrigger=kind==='actionRating'?([...shell.querySelectorAll('[data-action-key]')].find(el=>el.dataset.actionKey===id)?.querySelector('button.task-row:not(:disabled),button[data-open=action]')||[...shell.querySelectorAll('[data-open=ritual]')].find(el=>'ritual:'+el.dataset.id===id)):null;
-      const trigger=actionTrigger||(historyShortcut?shell.querySelector('[data-open=past]'):kind==='checkin'?(id?[...shell.querySelectorAll('[data-open=checkin]')].find(b=>b.dataset.id===id):shell.querySelector('[data-private-section="check-in"]')):outdoorOpener?shell.querySelector('[data-outdoor-log]'):[...shell.querySelectorAll('[data-open]')].find(x=>x.dataset.open===kind&&(x.dataset.id||'')===(id||'')));
+      const trigger=actionTrigger||findPlanOrigin()||(historyShortcut?shell.querySelector('[data-open=past]'):kind==='checkin'?(id?[...shell.querySelectorAll('[data-open=checkin]')].find(b=>b.dataset.id===id):shell.querySelector('[data-private-section="check-in"]')):outdoorOpener?shell.querySelector('[data-outdoor-log]'):[...shell.querySelectorAll('[data-open]')].find(x=>x.dataset.open===kind&&(x.dataset.id||'')===(id||'')));
       const fallback=shell.querySelector('h1');
       if(!trigger)fallback?.setAttribute('tabindex','-1');
       (trigger||fallback)?.focus({preventScroll:true});
@@ -802,7 +804,12 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
         fail(hints[kind]||'The entry was not saved. Check the fields and try again.');
         return;
       }
-      if(kind==='plan'||kind==='planIdea'){selected=values.day;month=selected.slice(0,7);planner='calendar';host.scrollTop=0;}
+      if(kind==='plan'||kind==='planIdea'){
+        selected=values.day;month=selected.slice(0,7);planner='calendar';
+        scrollPositions.set('Plans',0);
+        if(tab==='Plans')host.scrollTop=0;
+        saveMessage='Plan saved for '+dayLabel(selected)+'.';
+      }
       if(kind==='action'&&!id)filter='All';
       if(historyShortcut)Object.assign(filters,{text:'',day:values.day,period:'all',page:1,pending:false});
       saved=true;d.close();
@@ -892,9 +899,9 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     if(b.hasAttribute('data-next-idea')){ideaIndex++;paint();shell.querySelector('[data-next-idea]')?.focus();return;}
     if(b.hasAttribute('data-plan-outing')||b.dataset.openDay){
       const d=read(period),pick=d.adventures[ideaIndex % d.adventures.length];
-      open('plan',null,{name:pick?.[0]||'',day:b.dataset.openDay||d.day});return;
+      open('plan',null,{name:pick?.[0]||'',day:b.dataset.openDay||d.day},b);return;
     }
-    if(b.hasAttribute('data-adventures')){rememberScroll();tab='Actions';rituals='adventure';paint();resetScroll();return;}
+    if(b.hasAttribute('data-adventures')){rememberScroll();tab='Actions';rituals='adventure';paint();resetScroll();shell.querySelector('[data-actions-mode="adventure"]')?.focus({preventScroll:true});return;}
     const data=b.dataset;
     if('settings' in data){rememberScroll();inSettings=!inSettings;paint();restoreScroll();shell.querySelector('[data-settings]')?.focus({preventScroll:true});return;}
     if(data.themeChoice){theme(data.themeChoice);paint();shell.querySelector('[aria-pressed=true][data-theme-choice]')?.focus({preventScroll:true});return;}
@@ -923,7 +930,7 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     }
     if(data.weight){weight=data.weight==='minutes'?'minutes':'moments';paint();shell.querySelector('[data-weight="'+weight+'"]')?.focus({preventScroll:true});return;}
     if(b.hasAttribute('data-outdoor-log')){open('moment',null,{name:'Outdoor time'});return;}
-    if(data.open){open(data.open,data.id);return;}
+    if(data.open){open(data.open,data.id,undefined,b);return;}
     if('pendingHistory' in data||data.historyScope){
       filters.pending='pendingHistory' in data||data.historyScope==='pending';
       if('pendingHistory' in data)Object.assign(filters,{text:'',day:'',period:'all'});

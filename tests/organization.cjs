@@ -80,6 +80,50 @@ module.exports=(test,expect,boot)=>{
     await expect(studio.getByLabel('Specific day')).toHaveValue('2026-12-09');
   });
 
+  test('adventure planning preserves its originating view and selects the saved date in Plans',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:390,height:700});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'}),editor=studio.getByRole('dialog');
+    await nav.getByRole('button',{name:'Plans',exact:true}).click();
+    await studio.getByRole('button',{name:'Saved ideas',exact:true}).click();
+    await studio.getByRole('button',{name:'Find an outing'}).click();
+    await expect(studio.getByRole('button',{name:'Adventures',exact:true})).toBeFocused();
+    const trigger=studio.getByRole('button',{name:'Plan this',exact:true});
+    const name=await studio.locator('.outing-idea h3').textContent();
+    await trigger.click();
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await editor.getByLabel('Date',{exact:true}).fill('2026-12-15');
+    await editor.getByRole('button',{name:'Save plan',exact:true}).click();
+    await expect(editor).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(nav.getByRole('button',{name:'Actions',exact:true})).toHaveAttribute('aria-current','page');
+    await nav.getByRole('button',{name:'Plans',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Calendar',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(studio.locator('[data-date="2026-12-15"]')).toHaveAttribute('aria-pressed','true');
+    await expect(studio.getByRole('button',{name:'Edit '+name,exact:true})).toBeVisible();
+    expect(await page.evaluate(name=>state.plans.filter(x=>x.name===name&&x.day==='2026-12-15').length,name)).toBe(1);
+  });
+
+  test('cancelling completion returns to the original calendar plan without changing records',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>state.plans=[{id:'cancel-completion',name:'Fictional scheduled outing',day:date(),time:'12:00'}]));
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'}),editor=studio.getByRole('dialog');
+    const before=await page.evaluate(()=>state.log.length);
+    await nav.getByRole('button',{name:'Plans',exact:true}).click();
+    const trigger=studio.getByRole('button',{name:'Edit Fictional scheduled outing',exact:true});
+    await trigger.click();
+    await editor.getByRole('button',{name:'Complete and log activity'}).click();
+    await expect(editor.getByRole('heading',{name:'Complete plan'})).toBeVisible();
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(()=>state.plans.some(x=>x.id==='cancel-completion'))).toBe(true);
+    expect(await page.evaluate(()=>state.log.length)).toBe(before);
+  });
+
   test('solar atmosphere changes without changing real daylight or shift timing',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,7,30));
     await page.setViewportSize({width:390,height:844});
