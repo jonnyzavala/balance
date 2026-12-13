@@ -53,3 +53,5 @@ test('sample report ranges handle no prior visit and enforce valid custom bounds
   data.end='2026-12-07';
   assert.ok(sampleReport.collect(data).r.error);
 });
+
+test('ordinary wellbeing is additive and validates ratings without changing old snapshot defaults',()=>{const {run}=isolatedApp();assert.equal(run("Object.hasOwn(fresh(),'wellbeing')"),false);assert.equal(run("validSnapshot({...fresh(),wellbeing:{version:4,records:[{id:'fictional',when:'2026-12-10T12:00',mood:8,energy:null,anxiety:0}],topics:[],appointments:[],contexts:[]}})"),true);assert.equal(run("validSnapshot({...fresh(),wellbeing:{version:4,records:[{id:'fictional',when:'2026-12-10T12:00',mood:11,energy:null,anxiety:0}],topics:[],appointments:[],contexts:[]}})"),false);assert.equal(run("validSnapshot({...fresh(),wellbeing:{version:4,records:[],topics:[],appointments:[],contexts:[]}})"),true)});

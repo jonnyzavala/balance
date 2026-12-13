@@ -2,7 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.35 candidate: environmental palettes, cozy rain artwork, stars and reduced-motion checks; corrected release marker and added session-only tab scroll and expanded slider restoration. CI and dedicated-origin publication pending.
+- v0.13.36 candidate: single-workspace wellbeing using existing owner sync; no second key, no automatic legacy migration. Join-first onboarding. Both release gates and native acceptance pending.
+- v0.13.35 merged in #72 (911a949); browser and snapshot gates passed.
+- PR #73 interaction feedback is unmerged and superseded for this version; revisit after wellbeing acceptance.
 - v0.13.34 merged in #71 (662f543); required browser and snapshot gates passed. Dedicated-origin publication unverified.
 
 - v0.13.33 merged in #70 (1ba0b03); Chromium, WebKit and snapshot gates passed after phone-width select sizing fixes. Dedicated-origin publication unverified. Native packaging/haptics remain separate.

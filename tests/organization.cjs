@@ -80,35 +80,56 @@ module.exports=(test,expect,boot)=>{
     expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   });
 
-  test('older Balance installation never silently navigates to a login site from wellbeing shortcuts',async({page})=>{
-    await page.setViewportSize({width:320,height:568});
-    const outgoing=[];
-    await page.route('https://**.chatgpt.site/**',route=>{outgoing.push(route.request().url());return route.abort();});
+  test('ordinary wellbeing stays in the existing installation and saves without another key',async({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    const outgoing=[];page.on('request',r=>{if(r.url().includes('chatgpt.site')||r.url().includes('balance_vault_rpc'))outgoing.push(r.url());});
     await boot(page,'light',false,true);
     const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
     const original=page.url();
-    async function transition(link,section){
+    async function open(link,section){
       await link.click();
-      const dialog=studio.getByRole('dialog',{name:'Wellbeing is now inside Balance'});
+      const dialog=page.locator('#balance-private-dialog');
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByRole('heading',{name:'Wellbeing is now inside Balance'})).toBeFocused();
-      await expect(dialog.getByRole('link',{name:/Open integrated Balance/})).toHaveAttribute('href','https://balance-one-key.wintry-orbit-6576.chatgpt.site/?private='+section);
-      await expect(dialog.getByRole('link',{name:/Open integrated Balance/})).toHaveAttribute('rel','noopener noreferrer');
-      await expect(page).toHaveURL(original);
-      await dialog.getByRole('button',{name:'Stay here'}).click();
-      await expect(dialog).toHaveCount(0);
-      await expect(link).toBeFocused();
+      const src=await dialog.locator('iframe').getAttribute('src');
+      expect(new URL(src).origin).toBe(new URL(original).origin);
+      expect(new URL(src).searchParams.get('mode')).toBe('ordinary');
+      expect(new URL(src).hash).toBe('#'+section);
+      const frame=page.frameLocator('#balance-private-dialog iframe');
+      await expect(frame.locator('#content')).toBeVisible();
+      await expect(frame.locator('#gate')).toBeHidden();
+      await expect(frame.locator('#storageNotice')).toContainText('not separately encrypted');
+      return frame;
     }
-    await transition(studio.getByRole('link',{name:'Check in',exact:true}),'check-in');
+    const close=async()=>{await page.locator('#balance-private-dialog').getByRole('button',{name:'Close private check-ins'}).click();await expect(page.locator('#balance-private-dialog')).not.toBeVisible();};
+    const originalData=await page.evaluate(()=>JSON.parse(JSON.stringify(state)));
+    let frame=await open(studio.getByRole('link',{name:'Check in',exact:true}),'check-in');
+    await frame.locator('.scale.mood input[type=checkbox]').check();
+    await frame.getByRole('slider',{name:'Mood rating'}).fill('8');
+    await frame.locator('.scale.anxiety input[type=checkbox]').check();
+    await frame.getByRole('slider',{name:'Anxiety rating'}).fill('0');
+    await frame.locator('#saveRating').click();
+    await expect(frame.locator('#status')).toContainText('Check-in saved on this device');
+    const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('balance-local-v01')));
+    expect(after.wellbeing.records).toHaveLength(1);
+    expect(after.wellbeing.records[0]).toMatchObject({mood:8,energy:null,anxiety:0});
+    const {wellbeing,...ordinary}=after;expect(ordinary).toEqual(originalData);
+    await close();
+    await page.reload();
     await nav.getByRole('button',{name:'Balance',exact:true}).click();
-    await transition(studio.getByRole('link',{name:/Appointment report/}),'report');
+    frame=await open(studio.getByRole('link',{name:/Appointment report/}),'report');
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#report')).toContainText('Mood: 8.0 / 10');
+    await close();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
-    await transition(studio.getByRole('link',{name:'Open my check-ins'}),'check-in');
-    await transition(studio.getByRole('link',{name:/View trends/}),'trends');
+    frame=await open(studio.getByRole('link',{name:/View trends/}),'trends');
+    await expect(frame.locator('#history')).toContainText('8');
+    await close();
     await studio.getByRole('button',{name:'Patterns',exact:true}).click();
-    await transition(studio.getByRole('link',{name:/Open private check-ins/}),'check-in');
+    await open(studio.getByRole('link',{name:/Open private check-ins/}),'check-in');
+    await close();
     expect(outgoing).toEqual([]);
-    expect(await studio.locator('a[href*="balance-personal-checkins"]').count()).toBe(0);
+    await expect(page).toHaveURL(original);
   });
 
   for(const theme of ['light','dark']){
