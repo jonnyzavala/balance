@@ -409,7 +409,8 @@ test('new Balance restores real sleep charts, weekly segments and ritual progres
   await page.reload();
   const studio=page.locator('#balance-studio'), nav=studio.getByRole('navigation',{name:'Balance screens'});
   await expect(studio.getByRole('img',{name:'Shift progress'})).toBeVisible();
-  await expect(studio.getByRole('img',{name:'Daylight progress'})).toBeVisible();
+  await expect(studio.locator('.landscape')).toHaveCount(1);
+  await expect(studio.locator('.shift-daylight')).toContainText('Daylight remaining');
   await nav.getByRole('button',{name:'Actions',exact:true}).click();
   await studio.getByRole('button',{name:'Little Rituals',exact:true}).click();
   const ritual=studio.getByRole('progressbar',{name:/Fictional ritual/});
