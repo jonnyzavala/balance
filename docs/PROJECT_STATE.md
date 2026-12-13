@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.45 candidate · Native report preparation
+
+Stacked on the corrected v0.13.44 PR #83. Ordinary focused report preparation now renders in the top-level Balance dialog, with compact native date, recipient and inclusion controls, and a persistent Prepare report footer. The existing focused report engine remains the sole selection authority: mirror only its report setup controls and relay user input to the original handlers; no duplicate selection model, persistence or new privacy boundary. Return to selection or clinician agenda preserves exclusions and recipient-specific date rules. Encrypted reports and clinical/lifestyle sections remain on their existing paths. Synthetic tests use the visible native controls, exercise export and exclusions, confirm hidden engine, focus, and cleanup. Full browser and visual gates required. Physical iPhone acceptance, independent hosting verification and final visual/scroll review remain open. The same-origin engine remains embedded internally, not a new standalone report implementation.
+
+
 ## v0.13.44 candidate · Native report preview
 
 Initial visual gate passed (49089441803); both browser engines reached 2 failed export tests (Chromium 89 passed, WebKit 88 passed plus one existing skip). Tests attempted fetch() of blob download URLs, blocked by the unchanged page CSP. Inspect the actual generated Blob objects in synthetic browser tests, exercise Chromium's real download and verify cleanup; do not weaken CSP. Fresh full gates required.

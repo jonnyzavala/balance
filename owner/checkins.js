@@ -74,6 +74,7 @@
       if(activeSection==='clinical')q('clinicalDetails').open=true;
     }
     const target=q(sectionTargets[activeSection]);
+    if(focusedWellbeing&&activeSection==='report'&&bridge.presentOrdinarySetup?.(target,q('status')))return true;
     target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
     return true;
   }
@@ -530,7 +531,7 @@
       if(busy)return;
       reportFromAgenda=true;
       q('reportClinician').value=clinician;q('reportClinician').onchange();
-      history.replaceState(null,'','#report');openRequestedSection();q('reportSince').onclick();return;
+      history.replaceState(null,'','#report');openRequestedSection();q('reportSince').onclick();bridge.refreshOrdinarySetup?.();return;
     }
     const last=appointments.filter(v=>v.clinician===clinician&&v.day<=today()).map(v=>v.day).sort().at(-1);
     if(!last){q('sinceHint').textContent='No previous '+clinician+' appointment. Choose explicit report dates instead.';q('period').value='custom';q('period').onchange();return;}
@@ -731,7 +732,7 @@
   function closeReport(returnToRatings){
     clearExport();
     printing=false;q('sheet').hidden=true;q('report').replaceChildren();
-    if(returnToRatings&&secret){q('content').hidden=false;q('preview').focus();}
+    if(returnToRatings&&secret){q('content').hidden=false;if(focusedWellbeing&&activeSection==='report'&&bridge.presentOrdinarySetup?.(q('reportSetup'),q('status'),true))return;q('preview').focus();}
   }
   q('close').onclick=()=>closeReport(true);
   q('setupStart').onclick=()=>{
