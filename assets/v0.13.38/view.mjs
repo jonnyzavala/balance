@@ -726,7 +726,8 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
     d.addEventListener('close',()=>{
       d.remove();dialog=null;
       if(saved)paint();
-      const trigger=kind==='checkin'?shell.querySelector('[data-private-section="check-in"]'):outdoorOpener?shell.querySelector('[data-outdoor-log]'):[...shell.querySelectorAll('[data-open]')].find(x=>x.dataset.open===kind&&(x.dataset.id||'')===(id||''));
+      const actionTrigger=kind==='actionRating'?([...shell.querySelectorAll('[data-action-key]')].find(el=>el.dataset.actionKey===id)?.querySelector('button.task-row:not(:disabled),button[data-open=action]')||[...shell.querySelectorAll('[data-open=ritual]')].find(el=>'ritual:'+el.dataset.id===id)):null;
+      const trigger=actionTrigger|| (kind==='checkin'?shell.querySelector('[data-private-section="check-in"]'):outdoorOpener?shell.querySelector('[data-outdoor-log]'):[...shell.querySelectorAll('[data-open]')].find(x=>x.dataset.open===kind&&(x.dataset.id||'')===(id||'')));
       const fallback=shell.querySelector('h1');
       if(!trigger)fallback?.setAttribute('tabindex','-1');
       (trigger||fallback)?.focus({preventScroll:true});

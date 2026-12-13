@@ -26,6 +26,7 @@ module.exports=(test,expect,boot)=>{
     await editor.getByRole('button',{name:'Save changes',exact:true}).click();
     expect(await page.evaluate(()=>state.rituals.find(r=>r.id==='direction'))).toMatchObject({intention:5,audience:'us'});
     await studio.getByRole('button',{name:'Did this: Fictional tea gesture',exact:true}).click();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
     await expect(studio.getByRole('button',{name:'Edit Fictional tea gesture',exact:true})).toBeFocused();
     expect(await page.evaluate(()=>state.log.find(r=>r.source==='ritual:direction'&&r.day===date()))).toMatchObject({intention:5,audience:'us'});
     expect(await page.evaluate(()=>state.log.find(r=>r.id==='prior-ritual-log'))).toMatchObject({intention:8,audience:'her'});
@@ -39,6 +40,7 @@ module.exports=(test,expect,boot)=>{
     await editor.locator('[data-intention-pick="0"]').click();
     await editor.getByRole('button',{name:'Save changes',exact:true}).click();
     await studio.getByRole('button',{name:'Did this: Fictional pending gesture',exact:true}).click();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
     expect(await page.evaluate(()=>state.log.find(r=>r.source==='ritual:pending-ritual'))).toMatchObject({intention:0,audience:'me'});
   });
 };
