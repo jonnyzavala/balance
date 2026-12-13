@@ -97,7 +97,8 @@ const BalanceReportLayout=(()=>{
     const width=cfg.personal?540:612,height=cfg.personal?900:792;
     const pages=[],left=cfg.personal?30:42,right=width-left,cardWidth=right-left,top=122,bottom=height-60;
     const gutter=12,halfWidth=(cardWidth-gutter)/2;
-    const cardTop=cfg.personal?32:42;
+    // Reserve room for the title and the ascent of the first value or metric band.
+    const cardTop=cfg.personal?46:42;
     let p=null,y=top,column=0,rowHeight=0;
     const from=cfg.from||'All recorded dates',through=cfg.through||'Not specified';
     function newPage(){
@@ -154,7 +155,7 @@ const BalanceReportLayout=(()=>{
       compactCard('Day coverage',94,(page,base,x)=>{
         text(page,x+16,base,14,s.regular+' recorded regular days','#386c68',true);
         text(page,x+16,base+20,10,s.work+' workdays | '+s.exception+' exception days',muted);
-        text(page,x+16,base+37,10,s.excludedRatings+' check-ins excluded from routine',muted);
+        text(page,x+16,base+37,10,s.excludedRatings+(s.excludedRatings===1?' check-in':' check-ins')+' excluded from routine',muted);
         wrap('Workday comparisons retain non-exception workdays.',40).forEach((v,i)=>text(page,x+16,base+56+i*13,9,v,muted));
       });
     }

@@ -1,5 +1,9 @@
 # Balance — active handoff
 
+## v0.13.53 · Personal report export spacing
+
+Releases v0.13.50, .51 and .52 merged in order through #90, #91 and #92, each with passing browser and visual checks. The compact date sheet passed its original height regression. The v0.13.52 synthetic report rendered to three PDF pages, retained all fourteen discussion topics and omitted thirty unsupported comparisons. A page-by-page review showed compact card titles touching the first value. Increased title clearance in the shared PDF and PNG layout and covered the first values and metric band with regression assertions. Rendered the corrected synthetic PDF again and checked all three pages. Physical iPhone acceptance and the owner's actual export length still require observation.
+
 ## v0.13.52 candidate · Personal report visual hierarchy and page reduction
 
 Stacked on #91 (v0.13.51), which is stacked on #90 (v0.13.50). Ordinary personal preview uses category-colored outlines, icons, stronger primary values and equal-height compact summary rows. Shared supported-comparison grouping also drives the PDF/PNG layout: one factor section with its supported metrics, no undersampled cards, no single-day trend chart. Grouped continuous agenda with explicit topic status and pagination instead of repeating individual card headings. Compact page-footer caveats replace separate caveat-only page. Export trend labels include weekday and date. All stored data, work/exception day handling, selected dates, privacy boundaries, and legacy encrypted report behavior preserved. Synthetic sparse-data case targets substantial page reduction and retention of every topic. This is implementation, not proof of actual device readability. Outstanding: complete full release checks and merge predecessors in order; actual exported visual review and remaining report parity/phone audit. Never include actual owner data in fixtures or repo.
