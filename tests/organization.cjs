@@ -518,6 +518,28 @@ module.exports=(test,expect,boot)=>{
     expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBeUndefined();
   });
 
+  test('Tasks uses the same one-step completion editor as Today for unrated actions',async({page})=>{
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio');
+    const before=await page.evaluate(()=>state.log.length);
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Actions',exact:true}).click();
+    const complete=studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true});
+    await complete.click();
+    const editor=studio.getByRole('dialog',{name:'Log action'});
+    await expect(editor).toBeVisible();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
+    await expect(editor.getByRole('alert')).toContainText('Choose who this was for');
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    expect(await page.evaluate(()=>state.log.length)).toBe(before);
+    await complete.click();
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
+    await expect(editor).toHaveCount(0);
+    expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);
+    expect(await page.evaluate(()=>state.log.find(x=>x.source==='home:home').intention)).toBe(5);
+    expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBeUndefined();
+  });
+
   test('sleep edits preserve unknown sharing and distinguish explicit separate and together',async({page})=>{
     await boot(page,'light',false,true);
     const night=await page.evaluate(()=>{const day=addDateDays(date(),-1);commit(()=>state.sleep=[{day,onset:'23:00',wake:'07:00',rise:'07:20'}]);return day;});

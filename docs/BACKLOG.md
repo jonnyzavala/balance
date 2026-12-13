@@ -2,7 +2,7 @@
 
 ## Active queue (supersedes historical checkpoints)
 
-- v0.13.40 staged: shared notched controls, narrow date/time layouts, reduced spacing and canonical History moment logging. Stage 03/04 partial; require verified #78 first. Remaining cross-tab review and density audit next.
+- v0.13.40 staged: shared notched controls, narrow date/time layouts, reduced spacing and canonical History moment logging, and direct shared completion editor for unrated Tasks (optional inline intention remains). Stage 03/04 partial; require verified #78 first. Remaining cross-tab review and density audit next.
 - v0.13.39 passed both gates on #77; identical release tree submitted as #78 against main after retarget failure. Repeat verification pending.
 - v0.13.38 merged in #76 (12770be), both gates passed.
 

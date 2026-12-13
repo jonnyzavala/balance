@@ -918,15 +918,6 @@ export function mount(host,{read,readHistory,inputs,actions,emblem,openSync,open
       else paint();
       return;
     }
-    if(data.complete){
-      const row=b.closest('li'),panel=row?.querySelector('.next-rating');
-      if(panel?.dataset.unrated==='true'){
-        expandedAction=row.querySelector('[data-next-toggle]').dataset.nextToggle;
-        showExpandedAction();
-        panel.querySelector('[data-next-rating]').focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
-        status('Choose who this completion is for, then mark it complete.');return;
-      }
-    }
     if(data.weight){weight=data.weight==='minutes'?'minutes':'moments';paint();shell.querySelector('[data-weight="'+weight+'"]')?.focus({preventScroll:true});return;}
     if(b.hasAttribute('data-outdoor-log')){open('moment',null,{name:'Outdoor time'});return;}
     if(data.open){open(data.open,data.id);return;}
