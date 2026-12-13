@@ -259,7 +259,7 @@
     return '<table><thead><tr><th>Local date &amp; time</th>'+metrics.map(k=>'<th>'+label(k)+'</th>').join('')+(editable?'<th>Manage</th>':'')+'</tr></thead><tbody>'+
       rows.map((r,i)=>'<tr><td>'+dateLabel(r.when)+(editable&&r.note?'<small class="record-note">'+esc(r.note)+'</small>':'')+'</td>'+metrics.map(k=>'<td>'+(r[k]??'—')+'</td>').join('')+(editable?'<td><button class="record-edit" data-edit="'+i+'" aria-label="Edit check-in '+dateLabel(r.when)+'">Edit</button><button class="record-remove" data-remove="'+i+'" aria-label="Remove check-in '+dateLabel(r.when)+'">Remove</button></td>':'')+'</tr>').join('')+'</tbody></table>';
   }
-  function chart(rows,keys=metrics,mode='daily',showSummary=true,range=null){
+  function chart(rows,keys=metrics,mode='daily',showSummary=true,range=null,personalAxis=false){
     if(!rows.length)return '<p>No check-ins in this period.</p>';
     if(!keys.length)return '<p>Select a metric to display.</p>';
     const buckets=new Map();
@@ -291,10 +291,15 @@
       const avg=values.length?(values.reduce((s,r)=>s+r[k],0)/values.length).toFixed(1):null;
       return '<span class="metric-card '+k+'"><strong>'+label(k)+'</strong><b>'+(avg===null?'—':avg+'<small> / 10</small>')+'</b><small>'+values.length+' rated</small></span>';
     }).join('');
-    const ticks=startDay===endDay?'<text x="170" y="146" text-anchor="middle">'+startDay+'</text>':'<text x="22" y="146">'+startDay+'</text><text x="316" y="146" text-anchor="end">'+endDay+'</text>';
+    let ticks=startDay===endDay?'<text x="170" y="146" text-anchor="middle">'+startDay+'</text>':'<text x="22" y="146">'+startDay+'</text><text x="316" y="146" text-anchor="end">'+endDay+'</text>';
+    if(personalAxis){
+      const axis=BalanceReportLayout.personalDayAxis(startDay,endDay);
+      ticks=axis.ticks.map(day=>'<path class="report-day-mark" d="M'+x(Date.parse(day))+' 122v4" stroke="currentColor" opacity=".45"/>').join('')+
+        axis.labels.map(mark=>{const px=Math.max(20,Math.min(310,x(Date.parse(mark.day))));return '<g class="report-axis-label" data-chart-day="'+mark.day+'"><text x="'+px+'" y="141" text-anchor="middle" style="font-size:9px">'+mark.weekday+'</text><text class="chart-date" x="'+px+'" y="152" text-anchor="middle" style="font-size:9px">'+mark.date+'</text></g>';}).join('');
+    }
     const description=individual?'Individual readings':'Daily averages';
     return (showSummary?'<p class="chart-caption">Average per recorded check-in</p><div class="metric-summary">'+summary+'</div><p class="chart-caption">'+description+' · 0–10</p>':'<p>'+description+' · 0–10</p><div class="legend">'+summary+'</div>')+
-      '<svg viewBox="0 0 330 150" role="img" aria-label="'+(individual?'Individual':'Daily')+' mood, energy and anxiety ratings">'+guides+traces+ticks+'</svg>'+
+      '<svg viewBox="0 0 330 '+(personalAxis?160:150)+'" role="img" aria-label="'+(individual?'Individual':'Daily')+' mood, energy and anxiety ratings">'+guides+traces+ticks+'</svg>'+
       (showSummary?'<p class="chart-caption chart-missing">Blank dates and gaps mean no rating recorded. A recorded zero is a valid rating.</p>':'');
   }
   function render(){
@@ -438,7 +443,7 @@
     let cards=compact('Wellbeing',score)+compact('Sleep patterns','<strong class="personal-value">'+(avg===null?'—':duration(avg)+' average')+'</strong><p>'+nights.length+' recorded nights</p><p class="quiet">Regular days; estimated duration.</p>');
     cards+=compact('Day coverage','<strong class="personal-value">'+s.regular+' regular days</strong><p>'+s.work+' workdays · '+s.exception+' exception days</p><small>'+s.excludedRatings+' check-ins outside routine averages</small>');
     cards+=compact('Intention',o.intention?'<strong class="personal-value">'+o.intention.mean.toFixed(1)+' / 10</strong><p>'+o.intention.count+' rated moments</p><small>Me · Us · Partner</small>':'<p>No rated regular-day moments.</p>');
-    if(new Set(rows.map(r=>r.when.slice(0,10))).size>=2)cards+=wide('Daily trends',chart(rows,metrics,'daily',false));
+    if(new Set(rows.map(r=>r.when.slice(0,10))).size>=2)cards+=wide('Daily trends',chart(rows,metrics,'daily',false,null,true));
     cards+=wide('Activity patterns',o.activity.length?'<div class="personal-activity">'+o.activity.map(r=>'<div><span>'+esc(r.name)+'</span><strong>'+r.logged+' / '+r.observed+'</strong><progress max="'+r.observed+'" value="'+r.logged+'" aria-label="'+esc(r.name+' days logged')+'"></progress></div>').join('')+'</div>':'<p>No activity records for regular days.</p>');
     const grouped=BalanceReportLayout.groupedComparisons(o.comparisons);
     if(grouped.length){cards+='<h2 class="personal-wide">Lifestyle comparisons</h2>'+grouped.map(item=>card(esc(item.name),item.results.map(r=>'<div class="personal-factor-metric '+r.metric+'"><h3>'+esc(label(r.metric))+'</h3>'+comparisonCards(r)+'<p class="report-finding">'+esc(r.finding)+'</p>'+(r.note?'<p class="quiet">'+esc(r.note)+'</p>':'')+'</div>').join(''),true,['chart','wellbeing'])).join('');}

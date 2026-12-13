@@ -1,5 +1,9 @@
 # Balance — active handoff
 
+## v0.13.54 candidate · Final consistency audit: report day axes
+
+Baseline v0.13.53 merged in #93 (`91a2c876`); both candidate gates (49162071140 and 49162071151) and post-merge browser run (49162410296) passed. Audit found personal report preview still used date-only endpoints and the exported chart could omit the final day on longer ranges. Share the new `personalDayAxis` helper between preview and PDF/PNG: weekdays and dates, both observed endpoints, daily ticks for short ranges, at most seven adaptive labels for long ranges. Legacy encrypted charts retain their prior behavior. Single-day charts and unsupported comparisons remain omitted. Synthetic Node and narrow-screen light/dark regression added; full gates pending. No stored data, report scope or sync changes. The existing four-tab, editor, navigation, chart, export and privacy regressions remain in force. Next: check candidate gates, then verify hosted release and physical iPhone acceptance without clearing records. Do not treat a synthetic page count as the owner's actual export count.
+
 ## v0.13.53 · Personal report export spacing
 
 Releases v0.13.50, .51 and .52 merged in order through #90, #91 and #92, each with passing browser and visual checks. The compact date sheet passed its original height regression. The v0.13.52 synthetic report rendered to three PDF pages, retained all fourteen discussion topics and omitted thirty unsupported comparisons. A page-by-page review showed compact card titles touching the first value. Increased title clearance in the shared PDF and PNG layout and covered the first values and metric band with regression assertions. Rendered the corrected synthetic PDF again and checked all three pages. Physical iPhone acceptance and the owner's actual export length still require observation.
