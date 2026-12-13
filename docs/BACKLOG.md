@@ -2,6 +2,11 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.44 verification repair: inspect the generated Blob in tests rather than fetch a blob URL blocked by CSP; verify real Chromium download and cleanup. Both browser gates require rerun; visual passed on initial head.
+- v0.13.44 candidate: top-level ordinary report preview with persistent export controls and same selected model. Full gates pending. Native report selection editor, real device share/print and hosting verification remain open.
+- v0.13.43 merged in #82 (`97333a7`); both release gates passed on the head prior to retarget to the merged predecessor.
+- v0.13.42 merged in #81 (`6723634`); both release gates passed.
+
 - v0.13.43 candidate: native Mood report date handoff, single report editor, explicit content selection. Stacked on #81; merge/retarget in order. Fully native report presentation and actual iPhone acceptance remain open.
 
 - v0.13.42 candidate: native Mood date continuity and focus correction, secondary controls. Full release gates pending; native report presentation and installed-device acceptance remain open.
