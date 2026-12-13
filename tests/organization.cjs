@@ -432,6 +432,45 @@ module.exports=(test,expect,boot)=>{
     await expect(studio.locator('.mood-history li')).toHaveCount(0);
     expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
   });
+  for(const theme of ['light','dark'])test('native Mood shares readable calendar axes across short and long date ranges in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.workDays=['2026-12-08'];state.exceptionDays=['2026-12-09'];state.wellbeing={version:4,records:[
+      {id:'axis-first',when:'2026-12-08T09:00',mood:0,energy:null,anxiety:2},
+      {id:'axis-last',when:'2026-12-10T09:00',mood:8,energy:5,anxiety:null}
+    ],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    const chart=studio.getByRole('img',{name:'Daily wellbeing averages'});
+    for(const [range,first] of [['7','2026-12-04'],['14','2026-11-27'],['30','2026-11-11'],['90','2026-09-12']]){
+      await studio.locator('[data-mood-range="'+range+'"]').click();
+      const expected=await page.evaluate(start=>BalanceReportLayout.personalDayAxis(start,'2026-12-10'),first);
+      await expect(chart.locator('.mood-day-mark')).toHaveCount(Number(range));
+      await expect(chart.locator('.chart-day-label')).toHaveCount(7);
+      expect(await chart.locator('.chart-day-label').evaluateAll(nodes=>nodes.map(n=>n.dataset.chartDay))).toEqual(expected.labels.map(m=>m.day));
+      await expect(chart.locator('.chart-day-label').first()).toHaveAttribute('data-chart-day',first);
+      await expect(chart.locator('.chart-day-label').last().locator('.chart-date')).toHaveText('12/10');
+      await expect(chart.locator('[data-chart-tick="2026-12-08"]')).toHaveAttribute('data-day-type','work');
+      await expect(chart.locator('[data-chart-tick="2026-12-09"]')).toHaveAttribute('data-day-type','exception');
+      await expect(studio.locator('.mood-day-key')).toBeVisible();
+      await expect(chart.locator('.mood-trace')).toHaveCount(0);
+      for(const width of [320,390,430]){
+        await page.setViewportSize({width,height:844});
+        const bounds=await chart.locator('.chart-day-label').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};}));
+        expect(bounds.every(r=>r.width>0)).toBe(true);
+        for(let i=1;i<bounds.length;i++)expect(bounds[i].left).toBeGreaterThanOrEqual(bounds[i-1].right-.5);
+        expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+      }
+    }
+    await studio.getByRole('button',{name:'Individual readings',exact:true}).click();
+    const individual=studio.getByRole('img',{name:'Individual wellbeing readings'});
+    await expect(individual.locator('.chart-day-label')).toHaveCount(7);
+    await expect(individual.locator('.mood-point[data-series=mood]')).toHaveCount(2);
+    expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
+  });
+
   test('Mood date selection and history remain coherent after saving a backdated check-in',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await page.setViewportSize({width:320,height:568});

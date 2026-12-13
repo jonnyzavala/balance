@@ -2,7 +2,7 @@
 
 ## Shared calendar marks on ordinary review surfaces
 
-All calendar-day charts and matrices show weekday plus date for displayed day labels. Seven-day ranges label each day; longer continuous charts can use adaptive, non-overlapping labels with intermediate ticks and both endpoints. The ordinary personal report preview and PDF/PNG share date marks across the observed rating span. Missing observations remain gaps, and a single recorded day does not produce an ordinary report trend. Insufficient lifestyle comparisons are omitted, not exposed through collapsible sections. Preserve legacy encrypted report behavior.
+All calendar-day charts and matrices show weekday plus date for displayed day labels. Seven-day ranges label each day; longer continuous charts can use adaptive, non-overlapping labels with intermediate ticks and both endpoints. Native Mood and the ordinary personal report preview/PDF/PNG share the calendar-mark selection helper; Mood retains its selected window and report charts retain their observed rating span. Mood workday/exception ticks have descriptive titles and a contextual key only when such ticks are present. Missing observations remain gaps, and a single recorded day does not produce an ordinary report trend. Insufficient lifestyle comparisons are omitted, not exposed through collapsible sections. Preserve legacy encrypted report behavior.
 
 ## Approved integration roadmap · one editor, contextual entry points
 
