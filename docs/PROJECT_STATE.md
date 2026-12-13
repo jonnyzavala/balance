@@ -2,6 +2,8 @@
 
 ## v0.13.50 candidate · Stage 1: check-in and popup refinement
 
+Initial visual gate passed (49157442337); browser gate (49157441959) failed the new compact date-sheet height assertion in both themes. Hide the ordinary report coverage and intro blocks, as requested, and remove the date sheet's expanding flex behavior. Preserve internal coverage calculation, date validation and legacy review controls. Keep the compact height test unchanged.
+
 v0.13.49 merged in #89 (`4439f2f`); both release gates and post-merge browser suite passed. Owner iPhone evidence confirms installed v0.13.49, Synced display, 14 agenda topics, functional report preview and actual PDF export. Real-device review identified inconsistent shells, low visual hierarchy and excessively long analysis. Owner requested order: (1) check-in and discussion agenda, (2) Patterns review, (3) personal report. Stage 1 uses metric-colored outlined cards, distinctive icons, larger numeric readings, standard white handles rather than dashed outlines, explicit missingness and unchanged recording semantics. Ordinary agenda/report dialogs are inset rounded sheets matching other editors; agenda rows compact, date setup content-sized; legacy encrypted shell retained. No changes to stored data. Synthetic regression required. Stage 2 will consolidate by factor, use comprehensible grouped visuals and show only comparisons with enough observations; Stage 3 will reuse that analytical model and the established design language, remove redundant report coverage setup, group agenda entries and reduce report length. No personal topic text or actual report data stored in repo. Full gates pending.
 
 
