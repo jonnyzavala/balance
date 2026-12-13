@@ -269,6 +269,7 @@ for(const theme of ['light','dark'])test('studio history keeps backdated edits, 
   expect((await snapshot()).log.find(x=>x.id==='studio-linked')).toMatchObject({cat:'Household',source:'home:home',day:'2026-12-08',intention:5,together:false,duration:25});
   await studio.getByRole('button',{name:'Clear',exact:true}).click();
   await studio.getByRole('button',{name:'Log past'}).click();
+  await editor.getByRole('button',{name:'Custom',exact:true}).click();
   await editor.getByRole('textbox',{name:'Name',exact:true}).fill('Fictional earlier walk');
   await editor.getByLabel('Activity date').fill('2026-12-06');
   await editor.locator('[data-intention-pick="5"]').click();

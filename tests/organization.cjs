@@ -267,6 +267,37 @@ module.exports=(test,expect,boot)=>{
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
   });
 
+  for(const theme of ['light','dark'])test('shared date and slider controls preserve context at narrow widths in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'}),editor=studio.getByRole('dialog');
+    await studio.getByRole('button',{name:'Log sleep',exact:true}).click();
+    await expect(editor.getByRole('button',{name:'Yesterday',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(editor.locator('.stepped-choice .duration-ticks i')).toHaveCount(3);
+    await editor.getByRole('button',{name:'Today',exact:true}).click();
+    await expect(editor.getByLabel('Night starting on')).toHaveValue('2026-12-10');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await expect(editor.getByLabel('Night starting on')).toHaveValue('2026-12-09');
+    const fitting=()=>editor.evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('input:not([type=hidden])')].filter(x=>x.getClientRects().length).every(x=>{const b=x.getBoundingClientRect();return b.left>=p.left-1&&b.right<=p.right+1;});});
+    expect(await fitting()).toBe(true);
+    await editor.getByRole('button',{name:'Cancel'}).click();
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await expect(studio.locator('.chart-period .duration-ticks i')).toHaveCount(3);
+    await studio.getByRole('button',{name:'History',exact:true}).click();
+    await studio.getByRole('button',{name:'Log past',exact:true}).click();
+    await expect(editor).toHaveAttribute('data-editor','moment');
+    await expect(editor).toHaveAttribute('data-origin-tab','Balance');
+    await expect(editor.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await editor.getByLabel('Name',{exact:true}).fill('Fictional shared editor moment');
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Save moment'}).click();
+    await expect(editor).toBeHidden();
+    expect(await page.evaluate(()=>state.log.find(x=>x.name==='Fictional shared editor moment').day)).toBe('2026-12-09');
+    await expect(studio.getByRole('button',{name:'Log past',exact:true})).toBeFocused();
+  });
+
   test('new moments and recurring completions default to today and honor selected backdates',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await boot(page,'light',false,true);
