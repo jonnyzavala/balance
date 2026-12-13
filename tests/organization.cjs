@@ -607,7 +607,10 @@ module.exports=(test,expect,boot)=>{
     await expect(report).not.toContainText('Lifestyle comparisons');
     await expect(report).not.toContainText('Not enough recorded days in both groups');
     await expect(report).not.toContainText('Daily trends');
-    await expect(report.locator('.personal-card[data-tone=sleep] .personal-icon')).toHaveCount(1);
+    for(const title of ['Sleep patterns','Recorded sleep']){
+      const heading=report.locator('.personal-card[data-tone=sleep]').getByRole('heading',{name:title,exact:true});
+      await expect(heading.locator('.personal-icon')).toHaveCount(1);
+    }
     await expect(report).not.toContainText('Fictional excluded note');
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
     expect(await page.evaluate(()=>state.wellbeing.contexts)).toEqual([]);
