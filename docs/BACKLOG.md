@@ -2,6 +2,9 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.51: shared weekday/date axes and metric identities; sleep duration labels; grouped lifestyle comparison cards with a shared conservative display threshold; unsupported comparisons fully hidden in Patterns and personal reports. Full release gates pending; depends on v0.13.50.
+- Remaining: report visual hierarchy, grouped discussion agenda, phone-friendly export, remaining date/identity audit and real-device review.
+
 - v0.13.50 verification correction: ordinary report date-only sheet, no visible coverage block or expanding spacer. Keep narrow-device height assertion; rerun full gates.
 
 - v0.13.50 candidate: Stage 1 check-in cards and consistent popup shells, compact agenda. Full verification pending.

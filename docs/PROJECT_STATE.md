@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.51 candidate · Shared visual system and meaningful comparisons
+
+Stacked on v0.13.50 candidate. Owner requires unsupported comparisons completely hidden, no expandable backlog of empty analysis. Mood, Sleep and Activity Patterns use weekday/date labels; seven-day charts show all days, longer Mood ranges use adaptive date anchors and ticks; sleep totals align with the existing night-start date. Metric icons/colors reused in check-in, mood summaries and comparison cards. Fixed double-escaped Mood title. Lifestyle review groups supported metrics within a single factor card; require at least three distinct rated local days in each of at least two groups (display heuristic, not statistical significance); discard undersampled groups, omit unavailable factors, retain a single noninteractive explanation when no comparisons qualify. Workday comparison uses non-exception days, other routine comparisons exclude workdays/exceptions, matching personal reports. Shared filter also suppresses sparse cards in ordinary report preview/PDF/PNG. No changes to stored ratings or notes. Legacy explicit encrypted report choices unchanged. Full report visual redesign, grouped agenda export, shared report chart axes, full consistency audit and phone acceptance remain next. Full gates pending; do not merge stacked candidate before predecessor verification.
+
+
 ## v0.13.50 candidate · Stage 1: check-in and popup refinement
 
 Initial visual gate passed (49157442337); browser gate (49157441959) failed the new compact date-sheet height assertion in both themes. Hide the ordinary report coverage and intro blocks, as requested, and remove the date sheet's expanding flex behavior. Preserve internal coverage calculation, date validation and legacy review controls. Keep the compact height test unchanged.
