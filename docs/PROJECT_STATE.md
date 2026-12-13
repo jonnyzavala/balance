@@ -1,6 +1,10 @@
 # Balance — active handoff
 
-## v0.13.54 candidate · Final consistency audit: report day axes
+## v0.13.55 candidate · Close ordinary calendar-axis consistency audit
+
+v0.13.54 merged in #94 (`229a28c5`), candidate Chromium/WebKit browser (49164473253) and visual (49164473286) gates passed. Main manifest confirmed 0.13.54. Final source audit found native Mood still generated different label positions independently. It now uses the ordinary personal report calendar helper while retaining its selected date range and per-day/time plotting positions. Both endpoints, dated work/exception ticks, compact contextual legend only when relevant; no missing-value interpolation. Added light/dark browser regression at 320/390/430 widths, 7/14/30/90 days, both chart modes, no overlapping labels and unchanged records. No new tabs, report content choices, storage or sync behavior. Full gates pending. Hosted manifest probes at both existing public origins were inaccessible, and GitHub connector does not expose Pages/deployment metadata; cannot verify installed release. After both gates pass, physical iPhone acceptance and actual selected report export are the only planned acceptance work unless concrete defects emerge. No deletion, unpairing or reset of owner records.
+
+## v0.13.54 · Final consistency audit: report day axes (merged)
 
 Baseline v0.13.53 merged in #93 (`91a2c876`); both candidate gates (49162071140 and 49162071151) and post-merge browser run (49162410296) passed. Audit found personal report preview still used date-only endpoints and the exported chart could omit the final day on longer ranges. Share the new `personalDayAxis` helper between preview and PDF/PNG: weekdays and dates, both observed endpoints, daily ticks for short ranges, at most seven adaptive labels for long ranges. Legacy encrypted charts retain their prior behavior. Single-day charts and unsupported comparisons remain omitted. Synthetic Node and narrow-screen light/dark regression added; full gates pending. No stored data, report scope or sync changes. The existing four-tab, editor, navigation, chart, export and privacy regressions remain in force. Next: check candidate gates, then verify hosted release and physical iPhone acceptance without clearing records. Do not treat a synthetic page count as the owner's actual export count.
 
