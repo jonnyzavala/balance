@@ -2,6 +2,12 @@
 
 ## Active queue (supersedes historical checkpoints)
 
+- v0.13.40 verification repair: align canonical owner HTML/JS with the candidate, and reconcile five legacy browser assertions with the approved shared task editor and auto-selected History date. Prior visual checks passed; final browser/snapshot gates remain required. No additional runtime behavior changes in this repair.
+
+- v0.13.40 staged: shared notched controls, narrow date/time layouts, reduced spacing and canonical History moment logging, and direct shared completion editor for unrated Tasks (optional inline intention remains). Today action shortcuts route to the intended lists and History reveals newly saved moments instead of leaving them hidden by old filters. Plans preserve originating shortcuts and show the saved calendar date; completion cancellation returns focus to the original plan. Focused appointment reports return to the originating clinician agenda, use an explicit start date when no prior visit exists, and distinguish preview editing from closing the shell. Stage 03/04 partial; PR #79 targets main after #78 merged; final gates required. Remaining cross-tab review and density audit next.
+- v0.13.39 merged in #78 (a81d210); fresh Chromium, WebKit and snapshot gates passed. Live hosting remains unverified.
+- v0.13.38 merged in #76 (12770be), both gates passed.
+
 - v0.13.39 staged after #76: native Balance mood trends, metric toggles, compact dated history and native edits; focused report, clinician/lifestyle views and date-range improvements implemented; native report form and cross-tab audit remain. Do not merge before unified logging. Initial snapshots passed; repeat browser verification pending after inherited ritual fix.
 
 - Approved next: native check-in and shared date controls, then date-aware action completion, Balance-native mood/report review, common sliders/date range sizing, then cross-tab workflow reconciliation and full density audit. See current product specification for acceptance criteria. Preserve contextual shortcuts; one editor/data path per record type.

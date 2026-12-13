@@ -42,6 +42,88 @@ module.exports=(test,expect,boot)=>{
     expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBe(2);
   });
 
+  test('Today action shortcuts select the intended list instead of a previous Actions subview',async({page})=>{
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await studio.getByRole('button',{name:'Adventures',exact:true}).click();
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await nav.getByRole('button',{name:'Actions',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Adventures',exact:true})).toHaveAttribute('aria-pressed','true');
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await studio.getByRole('button',{name:'All actions',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Tasks',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(studio.getByRole('button',{name:'All',exact:true})).toHaveAttribute('aria-pressed','true');
+    await studio.getByRole('button',{name:'Little Rituals',exact:true}).click();
+    await nav.getByRole('button',{name:'Today',exact:true}).click();
+    await studio.getByRole('button',{name:'All actions',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Tasks',exact:true})).toHaveAttribute('aria-pressed','true');
+  });
+
+  test('History shows a newly saved moment even when the old search and date would hide it',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'History',exact:true}).click();
+    await studio.getByLabel('Search moments').fill('no matching records');
+    await studio.getByRole('button',{name:'Apply filters'}).click();
+    await studio.getByRole('button',{name:'Log past',exact:true}).click();
+    const editor=studio.getByRole('dialog');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await editor.getByLabel('Name',{exact:true}).fill('Fictional visible new moment');
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Save moment'}).click();
+    await expect(editor).toBeHidden();
+    await expect(studio.getByRole('button',{name:'Edit Fictional visible new moment'})).toBeVisible();
+    await expect(studio.getByLabel('Search moments')).toHaveValue('');
+    await expect(studio.getByLabel('Specific day')).toHaveValue('2026-12-09');
+  });
+
+  test('adventure planning preserves its originating view and selects the saved date in Plans',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:390,height:700});
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'}),editor=studio.getByRole('dialog');
+    await nav.getByRole('button',{name:'Plans',exact:true}).click();
+    await studio.getByRole('button',{name:'Saved ideas',exact:true}).click();
+    await studio.getByRole('button',{name:'Find an outing'}).click();
+    await expect(studio.getByRole('button',{name:'Adventures',exact:true})).toBeFocused();
+    const trigger=studio.getByRole('button',{name:'Plan this',exact:true});
+    const name=await studio.locator('.outing-idea h3').textContent();
+    await trigger.click();
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await editor.getByLabel('Date',{exact:true}).fill('2026-12-15');
+    await editor.getByRole('button',{name:'Save plan',exact:true}).click();
+    await expect(editor).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(nav.getByRole('button',{name:'Actions',exact:true})).toHaveAttribute('aria-current','page');
+    await nav.getByRole('button',{name:'Plans',exact:true}).click();
+    await expect(studio.getByRole('button',{name:'Calendar',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(studio.locator('[data-date="2026-12-15"]')).toHaveAttribute('aria-pressed','true');
+    await expect(studio.getByRole('button',{name:'Edit '+name,exact:true})).toBeVisible();
+    expect(await page.evaluate(name=>state.plans.filter(x=>x.name===name&&x.day==='2026-12-15').length,name)).toBe(1);
+  });
+
+  test('cancelling completion returns to the original calendar plan without changing records',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>state.plans=[{id:'cancel-completion',name:'Fictional scheduled outing',day:date(),time:'12:00'}]));
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'}),editor=studio.getByRole('dialog');
+    const before=await page.evaluate(()=>state.log.length);
+    await nav.getByRole('button',{name:'Plans',exact:true}).click();
+    const trigger=studio.getByRole('button',{name:'Edit Fictional scheduled outing',exact:true});
+    await trigger.click();
+    await editor.getByRole('button',{name:'Complete and log activity'}).click();
+    await expect(editor.getByRole('heading',{name:'Complete plan'})).toBeVisible();
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(()=>state.plans.some(x=>x.id==='cancel-completion'))).toBe(true);
+    expect(await page.evaluate(()=>state.log.length)).toBe(before);
+  });
+
   test('solar atmosphere changes without changing real daylight or shift timing',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,7,30));
     await page.setViewportSize({width:390,height:844});
@@ -267,6 +349,67 @@ module.exports=(test,expect,boot)=>{
     await outer.getByRole('button',{name:'Close private check-ins'}).click();
   });
 
+  test('focused report returns to the clinician agenda and never borrows another clinician’s dates',async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await boot(page,'light',false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[{id:'report-reading',when:'2026-12-09T12:00',mood:8,energy:null,anxiety:0}],topics:[],appointments:[{id:'therapist-visit',clinician:'therapist',day:'2026-12-01',takeaways:'',recommendations:''}],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
+    const frame=page.frameLocator('#balance-private-dialog iframe');
+    await frame.locator('#sinceVisit').click();
+    await expect(frame.locator('#reportClinician')).toHaveValue('therapist');
+    await expect(frame.getByLabel('Report start date')).toHaveValue('2026-12-01');
+    await expect(frame.locator('#returnAgenda')).toBeVisible();
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#sheet')).toBeVisible();
+    await frame.getByRole('button',{name:'Edit selection',exact:true}).click();
+    await expect(frame.locator('#reportSetup')).toBeVisible();
+    await frame.locator('#returnAgenda').click();
+    await expect(frame.locator('#clinical')).toBeVisible();
+    await expect(frame.locator('#sinceVisit')).toBeFocused();
+    await frame.getByRole('button',{name:'Psychiatrist',exact:true}).click();
+    await frame.locator('#sinceVisit').click();
+    await expect(frame.locator('#reportClinician')).toHaveValue('psychiatrist');
+    await expect(frame.getByLabel('Report start date')).toHaveValue('');
+    await expect(frame.locator('#reportSinceHint')).toContainText('No previous appointment');
+    await expect(frame.locator('#preview')).toBeDisabled();
+    await frame.getByLabel('Report start date').fill('2026-12-08');
+    await expect(frame.locator('#preview')).toBeEnabled();
+  });
+
+  for(const theme of ['light','dark'])test('shared date and slider controls preserve context at narrow widths in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'}),editor=studio.getByRole('dialog');
+    await studio.getByRole('button',{name:'Log sleep',exact:true}).click();
+    await expect(editor.getByRole('button',{name:'Yesterday',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(editor.locator('.stepped-choice .duration-ticks i')).toHaveCount(3);
+    await editor.getByRole('button',{name:'Today',exact:true}).click();
+    await expect(editor.getByLabel('Night starting on')).toHaveValue('2026-12-10');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await expect(editor.getByLabel('Night starting on')).toHaveValue('2026-12-09');
+    const fitting=()=>editor.evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('input:not([type=hidden])')].filter(x=>x.getClientRects().length).every(x=>{const b=x.getBoundingClientRect();return b.left>=p.left-1&&b.right<=p.right+1;});});
+    expect(await fitting()).toBe(true);
+    await editor.getByRole('button',{name:'Cancel'}).click();
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await expect(studio.locator('.chart-period .duration-ticks i')).toHaveCount(3);
+    await studio.getByRole('button',{name:'History',exact:true}).click();
+    await studio.getByRole('button',{name:'Log past',exact:true}).click();
+    await expect(editor).toHaveAttribute('data-editor','moment');
+    await expect(editor).toHaveAttribute('data-origin-tab','Balance');
+    await expect(editor.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
+    await editor.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await editor.getByLabel('Name',{exact:true}).fill('Fictional shared editor moment');
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Save moment'}).click();
+    await expect(editor).toBeHidden();
+    expect(await page.evaluate(()=>state.log.find(x=>x.name==='Fictional shared editor moment').day)).toBe('2026-12-09');
+    await expect(studio.getByRole('button',{name:'Log past',exact:true})).toBeFocused();
+  });
+
   test('new moments and recurring completions default to today and honor selected backdates',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await boot(page,'light',false,true);
@@ -483,6 +626,28 @@ module.exports=(test,expect,boot)=>{
     await editor.locator('[data-intention-pick="5"]').click();
     await editor.getByRole('button',{name:'Log action',exact:true}).click();
     await expect(editor).toHaveCount(0);
+    expect(await page.evaluate(()=>state.log.find(x=>x.source==='home:home').intention)).toBe(5);
+    expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBeUndefined();
+  });
+
+  test('Tasks uses the same one-step completion editor as Today for unrated actions',async({page})=>{
+    await boot(page,'light',false,true);
+    const studio=page.locator('#balance-studio');
+    const before=await page.evaluate(()=>state.log.length);
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Actions',exact:true}).click();
+    const complete=studio.getByRole('button',{name:'Complete Fictional responsibility',exact:true});
+    await complete.click();
+    const editor=studio.getByRole('dialog',{name:'Log action'});
+    await expect(editor).toBeVisible();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
+    await expect(editor.getByRole('alert')).toContainText('Choose who this was for');
+    await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+    expect(await page.evaluate(()=>state.log.length)).toBe(before);
+    await complete.click();
+    await editor.locator('[data-intention-pick="5"]').click();
+    await editor.getByRole('button',{name:'Log action',exact:true}).click();
+    await expect(editor).toHaveCount(0);
+    expect(await page.evaluate(()=>state.log.filter(x=>x.source==='home:home').length)).toBe(1);
     expect(await page.evaluate(()=>state.log.find(x=>x.source==='home:home').intention)).toBe(5);
     expect(await page.evaluate(()=>state.responsibilities.find(x=>x.id==='home').intention)).toBeUndefined();
   });
