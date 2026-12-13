@@ -169,7 +169,7 @@ module.exports=(test,expect,boot)=>{
     await page.reload();
     await nav.getByRole('button',{name:'Balance',exact:true}).click();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
-    await studio.getByRole('link',{name:'Open my check-ins'}).click();
+    await studio.getByRole('link',{name:'Check in',exact:false}).click();
     await expect(editor).toHaveAttribute('data-origin-tab','Balance');
     await editor.getByRole('button',{name:'Cancel'}).click();
     await studio.getByRole('link',{name:/Appointment report/}).click();
@@ -180,6 +180,49 @@ module.exports=(test,expect,boot)=>{
     await expect(frame.locator('#report')).not.toContainText('Fictional note');
     await page.getByRole('button',{name:'Close private check-ins'}).click();
     expect(outgoing).toEqual([]);await expect(page).toHaveURL(original);
+  });
+  for(const theme of ['light','dark'])test('Balance displays native wellbeing trends, missing ratings and dated edits in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
+      {id:'m1',when:'2026-12-04T09:00',mood:0,energy:null,anxiety:3},
+      {id:'m2',when:'2026-12-05T12:00',mood:8,energy:4,anxiety:null},
+      {id:'m3',when:'2026-12-08T12:00',mood:4,energy:8,anxiety:null,note:'Fictional note'}
+    ],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toHaveCount(0);
+    const chart=studio.getByRole('img',{name:'Daily wellbeing averages'});
+    await expect(chart.locator('.mood-point[data-series=mood]')).toHaveCount(3);
+    await expect(chart.locator('.mood-trace[data-series=mood]')).toHaveCount(1);
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('4.0');
+    await expect(studio.locator('[data-mood-metric=energy]')).toContainText('6.0');
+    await expect(studio.locator('[data-mood-metric=energy]')).toContainText('2 rated');
+    await expect(chart.locator('.mood-point[data-series=mood]').first()).toHaveAttribute('cy','122');
+    await studio.locator('[data-mood-metric=energy]').click();
+    await expect(chart.locator('[data-series=energy]')).toHaveCount(0);
+    await studio.getByRole('button',{name:'Individual readings',exact:true}).click();
+    await expect(studio.getByRole('img',{name:'Individual wellbeing readings'}).locator('.mood-trace')).toHaveCount(0);
+    await studio.getByRole('button',{name:'Custom',exact:true}).click();
+    await studio.getByLabel('From',{exact:true}).fill('2026-12-08');
+    await studio.getByLabel('Through',{exact:true}).fill('2026-12-08');
+    await expect(studio.locator('.mood-history li')).toHaveCount(1);
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('4.0');
+    expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await studio.getByRole('button',{name:'Edit check-in 2026-12-08 12:00'}).click();
+    const editor=studio.locator('dialog[data-editor=checkin]');
+    await expect(editor.getByRole('slider',{name:'Mood rating'})).toHaveValue('4');
+    await editor.getByRole('slider',{name:'Mood rating'}).fill('9');
+    await editor.getByRole('button',{name:'Save changes'}).click();
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('9.0');
+    expect(await page.evaluate(()=>state.wellbeing.records.find(r=>r.id==='m3'))).toMatchObject({when:'2026-12-08T12:00',mood:9,energy:8,anxiety:null,note:'Fictional note'});
+    await studio.getByRole('button',{name:'Edit check-in 2026-12-08 12:00'}).click();
+    await editor.getByText('Remove check-in',{exact:true}).click();
+    await editor.getByRole('button',{name:'Confirm removal'}).click();
+    await expect(studio.locator('.mood-history li')).toHaveCount(0);
+    expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
   });
   test('new moments and recurring completions default to today and honor selected backdates',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
