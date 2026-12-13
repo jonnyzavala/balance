@@ -1,5 +1,10 @@
 # Balance — active handoff
 
+## v0.13.42 candidate · Mood date continuity
+
+v0.13.41 merged as `c8568ed` (#80), Chromium/WebKit and visual gates passed (49084034419 / 49084034413). Complete a secondary-control correction: when saving from native Mood, preserve current range, chart mode and metrics if the saved reading is included; otherwise switch to its exact saved day. Ensure the saved reading belongs to the rendered history page, without changing the record or its timestamp. Preserve focus on the custom date field across a local re-render. Synthetic regression covers new and edited readings, cancellation, retained chart mode/metric selection and date field focus. Full release gates required. Native report presentation, physical iPhone acceptance and independent hosting verification remain open.
+
+
 ## v0.13.41 candidate · Stage 05 density pass
 
 v0.13.40 merged as `80d0658` (#79), final Chromium/WebKit and snapshot gates passed (49082655969 / 49082656048). This next release reduces repeated chapter and card spacing, Today context spacing, report/pending shortcuts, History filter padding and calendar agenda spacing. Preserve all four tabs, atmospheric card, charts, quick dock, existing interactive hit areas and all data flows. Add a synthetic narrow-width density and touch-target regression. Full browser and snapshot gates required. Further visual review, report form native parity and physical iPhone/hosting acceptance remain open. No data, storage or sync changes.
