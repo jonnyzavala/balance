@@ -169,7 +169,7 @@ module.exports=(test,expect,boot)=>{
     await page.reload();
     await nav.getByRole('button',{name:'Balance',exact:true}).click();
     await studio.getByRole('button',{name:'Mood',exact:true}).click();
-    await studio.getByRole('link',{name:'Open my check-ins'}).click();
+    await studio.getByRole('link',{name:'Check in',exact:false}).click();
     await expect(editor).toHaveAttribute('data-origin-tab','Balance');
     await editor.getByRole('button',{name:'Cancel'}).click();
     await studio.getByRole('link',{name:/Appointment report/}).click();
@@ -181,6 +181,92 @@ module.exports=(test,expect,boot)=>{
     await page.getByRole('button',{name:'Close private check-ins'}).click();
     expect(outgoing).toEqual([]);await expect(page).toHaveURL(original);
   });
+  for(const theme of ['light','dark'])test('Balance displays native wellbeing trends, missing ratings and dated edits in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[
+      {id:'m1',when:'2026-12-04T09:00',mood:0,energy:null,anxiety:3},
+      {id:'m2',when:'2026-12-05T12:00',mood:8,energy:4,anxiety:null},
+      {id:'m3',when:'2026-12-08T12:00',mood:4,energy:8,anxiety:null,note:'Fictional note'}
+    ],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio');
+    await studio.getByRole('navigation',{name:'Balance screens'}).getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await expect(page.locator('#balance-private-dialog')).toHaveCount(0);
+    const chart=studio.getByRole('img',{name:'Daily wellbeing averages'});
+    await expect(chart.locator('.mood-point[data-series=mood]')).toHaveCount(3);
+    await expect(chart.locator('.mood-trace[data-series=mood]')).toHaveCount(1);
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('4.0');
+    await expect(studio.locator('[data-mood-metric=energy]')).toContainText('6.0');
+    await expect(studio.locator('[data-mood-metric=energy]')).toContainText('2 rated');
+    await expect(chart.locator('.mood-point[data-series=mood]').first()).toHaveAttribute('cy','122');
+    await studio.locator('[data-mood-metric=energy]').click();
+    await expect(chart.locator('[data-series=energy]')).toHaveCount(0);
+    await studio.getByRole('button',{name:'Individual readings',exact:true}).click();
+    await expect(studio.getByRole('img',{name:'Individual wellbeing readings'}).locator('.mood-trace')).toHaveCount(0);
+    await studio.getByRole('button',{name:'Custom',exact:true}).click();
+    await studio.getByLabel('From',{exact:true}).fill('2026-12-08');
+    await studio.getByLabel('Through',{exact:true}).fill('2026-12-08');
+    await expect(studio.locator('.mood-history li')).toHaveCount(1);
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('4.0');
+    expect(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await studio.getByRole('button',{name:'Edit check-in 2026-12-08 12:00'}).click();
+    const editor=studio.locator('dialog[data-editor=checkin]');
+    await expect(editor.getByRole('slider',{name:'Mood rating'})).toHaveValue('4');
+    await editor.getByRole('slider',{name:'Mood rating'}).fill('9');
+    await editor.getByRole('button',{name:'Save changes'}).click();
+    await expect(studio.locator('[data-mood-metric=mood]')).toContainText('9.0');
+    expect(await page.evaluate(()=>state.wellbeing.records.find(r=>r.id==='m3'))).toMatchObject({when:'2026-12-08T12:00',mood:9,energy:8,anxiety:null,note:'Fictional note'});
+    await studio.getByRole('button',{name:'Edit check-in 2026-12-08 12:00'}).click();
+    await editor.getByText('Remove check-in',{exact:true}).click();
+    await editor.getByRole('button',{name:'Confirm removal'}).click();
+    await expect(studio.locator('.mood-history li')).toHaveCount(0);
+    expect(await page.evaluate(()=>state.wellbeing.records.length)).toBe(2);
+  });
+  for(const theme of ['light','dark'])test('ordinary appointment preparation opens focused sections with safe custom dates in '+theme,async({page})=>{
+    await page.clock.setFixedTime(new Date(2026,11,10,12));
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,theme,false,true);
+    await page.evaluate(()=>commit(()=>{state.wellbeing={version:4,records:[{id:'focused-mood',when:'2026-12-09T12:00',mood:8,energy:5,anxiety:0,note:'Fictional excluded note'}],topics:[],appointments:[],contexts:[]};}));
+    const studio=page.locator('#balance-studio'),nav=studio.getByRole('navigation',{name:'Balance screens'});
+    await nav.getByRole('button',{name:'Balance',exact:true}).click();
+    await studio.getByRole('link',{name:/Appointment report/}).click();
+    const outer=page.locator('#balance-private-dialog'),frame=page.frameLocator('#balance-private-dialog iframe');
+    await expect(outer).toHaveAttribute('aria-label','Appointment report');
+    await expect(frame.locator('#reportSetup')).toBeVisible();
+    for(const id of ['editor','ratings','clinical','lifestyle','ownerToolbar'])await expect(frame.locator('#'+id)).toBeHidden();
+    await expect(frame.locator('.section-switch')).toBeHidden();
+    await expect(frame.locator('#reportCustomDates')).toBeHidden();
+    await expect(frame.locator('#reportPeriod')).toHaveValue('0');
+    await expect(frame.locator('.report-period-ticks i')).toHaveCount(6);
+    await frame.getByRole('button',{name:'Custom',exact:true}).click();
+    await frame.getByLabel('Report start date').fill('2026-12-09');
+    await frame.getByLabel('Report end date').fill('2026-12-09');
+    const bounds=await frame.locator('#reportCustomDates').evaluate(el=>{const p=el.getBoundingClientRect(),inputs=[...el.querySelectorAll('input')].map(x=>x.getBoundingClientRect());return {inside:inputs.every(x=>x.left>=p.left-1&&x.right<=p.right+1),separate:inputs[0].bottom<=inputs[1].top+1||inputs[0].right<=inputs[1].left+1};});
+    expect(bounds).toEqual({inside:true,separate:true});
+    await expect(frame.locator('#reportSelectionSummary')).toContainText('1 check-ins selected');
+    await frame.locator('#preview').click();
+    await expect(frame.locator('#report')).toContainText('Mood: 8.0 / 10');
+    await expect(frame.locator('#report')).not.toContainText('Fictional excluded note');
+    await frame.locator('#close').click();
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    await studio.getByRole('button',{name:'Mood',exact:true}).click();
+    await studio.getByRole('link',{name:/Discussion topics & appointments/}).click();
+    await expect(frame.locator('#clinical')).toBeVisible();
+    await expect(frame.locator('#clinicalDetails')).toHaveAttribute('open','');
+    await expect(frame.locator('#reportSetup')).toBeHidden();
+    await expect(frame.locator('#editor')).toBeHidden();
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+    await studio.getByRole('button',{name:'Patterns',exact:true}).click();
+    await studio.getByRole('link',{name:/Lifestyle comparisons/}).click();
+    await expect(frame.locator('#lifestyle')).toBeVisible();
+    await expect(frame.locator('#reportDatePreset')).toBeVisible();
+    await expect(frame.locator('#ratings')).toBeHidden();
+    await expect(frame.locator('#reportSetup')).toBeHidden();
+    await outer.getByRole('button',{name:'Close private check-ins'}).click();
+  });
+
   test('new moments and recurring completions default to today and honor selected backdates',async({page})=>{
     await page.clock.setFixedTime(new Date(2026,11,10,12));
     await boot(page,'light',false,true);
